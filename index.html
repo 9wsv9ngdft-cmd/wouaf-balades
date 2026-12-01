@@ -983,6 +983,11 @@
   .bt.rank .live.red{color:#d43c41} body.nuit .bt.rank .live.red{color:#ff8a8d}
   .hero .hi.long,html.homeb2 .hero .hi.long,body.nuit .hero .hi.long{font-size:15px}
   .chatpill{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:4px 11px 4px 9px;border-radius:14px 14px 14px 4px;font-size:12.5px;font-weight:700;cursor:pointer;background:rgba(42,157,120,.13);color:#1f6f5a;border:1px solid rgba(42,157,120,.35);-webkit-tap-highlight-color:transparent}
+  .chatpill.say{white-space:normal;text-align:left;line-height:1.3;font-size:13.5px;padding:7px 11px;max-width:100%}
+  .enqpill{all:unset;position:relative;box-sizing:border-box;width:44px;height:44px;border-radius:50%;background:#c9a46a;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .enqpill[hidden]{display:none} .enqpill .dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#ff7b72;border:2px solid #fff;box-sizing:border-box} .enqpill .dot[hidden]{display:none}
+  body.nuit .enqpill .dot{border-color:#141c1a}
+  .minimap.bw .lg.fresh{border-color:rgba(255,255,255,.7)} .minimap.bw .lg.fresh i{background:#fff;box-shadow:0 0 6px rgba(255,255,255,.85)} .minimap.bw .lg.usual i{background:#7b7f85}
   .chatpill[hidden]{display:none} body.nuit .chatpill{background:rgba(127,209,174,.12);color:#9fe0c3;border-color:rgba(127,209,174,.32)}
   .chatpill .dots{display:inline-flex;gap:2px} .chatpill .dots i{width:3.5px;height:3.5px;border-radius:50%;background:currentColor;opacity:.4;animation:chatdot 1.4s infinite} .chatpill .dots i:nth-child(2){animation-delay:.2s} .chatpill .dots i:nth-child(3){animation-delay:.4s}
   @keyframes chatdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:.9;transform:translateY(-2px)}}
@@ -1023,7 +1028,7 @@
       <div class="heroTxt"><div class="hi" id="whoText"></div><div class="sub" id="heroSub"></div><button class="chatpill" id="chatPill" type="button" hidden aria-label="Poser une question à Roxy">💬 Demande-moi <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></button><button class="linkish" id="editWho" hidden>renseigner</button></div>
       <button class="lvlRow" id="lvlRow" aria-label="Roxy : son niveau, ses stats"><b id="lvlName"></b><span class="lb"><i id="lvlFill"></i></span><span class="ln" id="lvlNext"></span><span class="chev" aria-hidden="true">›</span></button>
     </div>
-    <div class="purseCol"><button class="purse" id="purse" aria-label="Ma tirelire"><b id="purseV">🪙 0</b><small id="purseL">TIRELIRE</small></button><button class="purseUp" id="purseUp" aria-label="Ce que tu peux gagner aujourd'hui"></button></div>
+    <div class="purseCol"><button class="purse" id="purse" aria-label="Ma tirelire"><b id="purseV">🪙 0</b><small id="purseL">TIRELIRE</small></button><button class="purseUp" id="purseUp" aria-label="Ce que tu peux gagner aujourd'hui"></button><button class="enqpill" id="enqPill" type="button" hidden aria-label="Enquête de Roxy : le dossier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2a1d0c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h5M8 16h3"/><circle cx="16.5" cy="14.5" r="2.2"/></svg><i class="dot" id="enqDot" hidden></i></button></div>
     </div>
     <div id="heroSay"></div>
     <div class="flabel" id="durLabel">Combien de temps ?</div>
@@ -1129,7 +1134,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-11-27.154204";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-01.030340";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2123,7 +2128,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50 };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true };
   const opt = k => { let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; const applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -3300,6 +3305,7 @@
     renderGoCard(); renderFoot(); loadWx(); try{ renderEvDeco(); }catch(e){}
     document.documentElement.classList.toggle("xmas", xmasOn());   // 🎄 v4.8 : guirlande en décembre
     try{ renderLvl(); }catch(e){}
+    try{ renderBubble(); renderEnqPill(); }catch(e){}
     setTimeout(fitHome, 0);
     bindLots();
   }
@@ -3314,7 +3320,7 @@
   // toucher la bulle (ailleurs que sur la photo, la cagnotte ou la petite ligne) = Roxy, ses stats
   { const hero = document.querySelector(".hero"); if (hero) hero.addEventListener("click", e => {
       if (!document.documentElement.classList.contains("homeb2")) return;
-      if (e.target.closest && e.target.closest("#heroDog, #purse, #purseUp, #hLine, #crownBtn, #editWho, #whoText, #chatPill")) return;   // v4.8 : « Salut … » n'ouvre plus rien (journal déjà dans l'onglet Roxy)
+      if (e.target.closest && e.target.closest("#heroDog, #purse, #purseUp, #hLine, #crownBtn, #editWho, #whoText, #chatPill, #enqPill")) return;   // v4.8 : « Salut … » n'ouvre plus rien (journal déjà dans l'onglet Roxy)
       sheetRoxy();
     }); }
 
@@ -3389,7 +3395,28 @@
       }, 550);
     });
   }
-  { const cp = document.getElementById("chatPill"); if (cp) cp.addEventListener("click", e => { e.stopPropagation(); sheetChat(); }); }
+  // v4.9.3 (maquette G1) : la bulle de Roxy est dans la carte du haut, avec une phrase du moment ; la toucher = « Propose-moi » ; Parle-moi reste dans l'onglet Roxy
+  function bubbleLine(){
+    let w = null; try{ w = wxNow(); }catch(e){}
+    const snow = w && ((w.code >= 71 && w.code <= 77) || w.code === 85 || w.code === 86);
+    let a = "";
+    if (w){ if (snow) a = "Il neige."; else if (w.rainNow) a = "Il pleut… des billets vont tomber !"; else if (w.t <= 3) a = "Il caille !"; else if (w.day && w.code <= 2) a = `${w.t}°, grand soleil.`; }
+    let b = "On sort ?";
+    try{ const S = chatSectors(); if (S){ const best = S.sec.slice().sort((x, y) => y.fresh - x.fresh)[0]; if (best && best.fresh >= 2) b = `On file vers ${best.dir} ?`; } }catch(e){}
+    return (a + " " + b).trim();
+  }
+  function renderBubble(){
+    const cp = $("#chatPill"); if (!cp) return;
+    if (!opt("bubble")){ cp.classList.remove("say"); cp.innerHTML = '💬 Demande-moi <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>'; cp.dataset.m = "chat"; return; }
+    cp.classList.add("say"); cp.dataset.m = "go"; cp.textContent = bubbleLine(); cp.setAttribute("aria-label", "Roxy : " + cp.textContent + " Toucher pour qu'elle te propose un parcours");
+  }
+  function renderEnqPill(){
+    const b = $("#enqPill"); if (!b) return;
+    let on = false, dot = false; try{ on = opt("enqPill") && enqOn() && !!profile.walker && !isTester(); dot = on && enqCanWalk(); }catch(e){}
+    b.hidden = !on; $("#enqDot").hidden = !dot;
+  }
+  { const ep = document.getElementById("enqPill"); if (ep) ep.addEventListener("click", e => { e.stopPropagation(); sheetEnquetes(); }); }
+  { const cp = document.getElementById("chatPill"); if (cp) cp.addEventListener("click", e => { e.stopPropagation(); if (cp.dataset.m === "go") startQuestion(); else sheetChat(); }); }
   // ---------- ❓ Aide (v2.4) : tuto, règles, questions fréquentes, bulles d'aide ----------
   function sheetHelp(){
     const q = (t, a) => `<details class="entry" style="display:block"><summary style="font-weight:700;cursor:pointer">${t}</summary><p style="margin:8px 0 2px">${a}</p></details>`;
@@ -4003,6 +4030,8 @@
       ${sw("jabPen", "Pénalité si on zappe le pop-up", "éteinte par défaut, une fois par jour")}${nb("jabAmt", "Montant de la pénalité", "🪙")}
       <h3 class="optt">💸 Amende</h3>
       ${sw("fine", "Amende un jour sans balade")}${nb("fineAmt", "Montant", "🪙", "dès le 1er décembre")}
+      <h3 class="optt">🏠 Accueil</h3>
+      ${sw("bubble", "Bulle de Roxy dans la carte du haut", "une phrase du moment ; toucher = « Propose-moi »")}${sw("miniBW", "Mini-carte en noir et blanc", "pour ne pas la confondre avec la grande carte")}${sw("enqPill", "Pastille du dossier d'enquête", "point rouge tant que l'épisode n'est pas écouté")}
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
       <h3 class="optt">🕵️ Les Enquêtes de ${esc(DOG)}</h3>
@@ -7185,8 +7214,8 @@
     $("#miniNone").textContent = c ? "" : "🗺️ Ton quartier apparaîtra ici après ta première balade";
     const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const g = cv.getContext && cv.getContext("2d"); if (!g) return;
-    const nuit = document.body.classList.contains("nuit");
-    g.scale(dpr, dpr); g.fillStyle = nuit ? "#10151d" : "#e6ece3"; g.fillRect(0, 0, W, H);
+    const nuit = document.body.classList.contains("nuit"), bw = !!opt("miniBW"); box.classList.toggle("bw", bw);
+    g.scale(dpr, dpr); g.fillStyle = bw ? (nuit ? "#0b0b0c" : "#ececec") : nuit ? "#10151d" : "#e6ece3"; g.fillRect(0, 0, W, H);
     const dog = $("#miniDog");
     if (!c){ dog.style.display = "none"; $("#miniPct").textContent = ""; $("#miniTr").textContent = ""; return; }
     const mpp = 1700 / W, cx = W / 2, cy = H * .55, kx = 111320 * Math.cos(c.lat * Math.PI / 180);
@@ -7194,7 +7223,7 @@
     g.strokeStyle = nuit ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.05)"; g.lineWidth = 1;
     for (let x = (cx % 26); x < W; x += 26){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     for (let y = (cy % 26); y < H; y += 26){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-    g.fillStyle = nuit ? "rgba(243,239,230,.06)" : "rgba(79,154,124,.13)";
+    g.fillStyle = bw ? (nuit ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.07)") : nuit ? "rgba(243,239,230,.06)" : "rgba(79,154,124,.13)";
     for (const k in game.seen || {}){
       const [i, j] = k.split(":").map(Number), [x1, y1] = XY({ lat: i * 0.0009, lon: j * 0.0013 }), [x2, y2] = XY({ lat: (i + 1) * 0.0009, lon: (j + 1) * 0.0013 });
       if (x2 < 0 || x1 > W || y1 < 0 || y2 > H) continue; g.fillRect(x1, y2, x2 - x1, y1 - y2);
@@ -7206,9 +7235,9 @@
         for (let i = 1; i < pts.length; i++){ const a = pts[i - 1], b2 = pts[i], seg = [XY(a), XY(b2)];
           if ((seg[0][0] < -20 && seg[1][0] < -20) || (seg[0][0] > W + 20 && seg[1][0] > W + 20) || (seg[0][1] < -20 && seg[1][1] < -20) || (seg[0][1] > H + 20 && seg[1][1] > H + 20)) continue;
           (isNewCell(cellOf({ lat: (a.lat + b2.lat) / 2, lon: (a.lon + b2.lon) / 2 })) ? fresh : usual).push(seg); } }
-      const draw = (list, col, w, glow) => { if (!list.length) return; g.save(); g.strokeStyle = col; g.lineWidth = w; if (glow){ g.shadowColor = "rgba(198,255,61,.8)"; g.shadowBlur = 6; }
+      const draw = (list, col, w, glow) => { if (!list.length) return; g.save(); g.strokeStyle = col; g.lineWidth = w; if (glow){ g.shadowColor = bw ? (nuit ? "rgba(255,255,255,.85)" : "rgba(0,0,0,.4)") : "rgba(198,255,61,.8)"; g.shadowBlur = 6; }
         g.beginPath(); for (const [p1, p2] of list){ g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); } g.stroke(); g.restore(); };
-      draw(usual, nuit ? "#3d6e5d" : "#4f9a7c", 3.2, false); draw(fresh, nuit ? "#c6ff3d" : "#8bc400", 3.4, true);
+      draw(usual, bw ? (nuit ? "#6f7378" : "#9a9da2") : nuit ? "#3d6e5d" : "#4f9a7c", 3.2, false); draw(fresh, bw ? (nuit ? "#ffffff" : "#111111") : nuit ? "#c6ff3d" : "#8bc400", 3.4, true);
       nFresh = fresh.length; nUsual = usual.length; }catch(e){}
     const leg = $("#miniLeg"); if (leg){ leg.hidden = !(nFresh || nUsual); leg.querySelector(".fresh").hidden = !nFresh; leg.querySelector(".usual").hidden = !nUsual; }
     const hu = huntLive();
@@ -7406,7 +7435,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
       if (!j || !j.current) return;
       const hr = ((j.hourly && j.hourly.time) || []).map((t, i) => ({ t, p: (j.hourly.precipitation || [])[i] || 0 }));
       wx = { at: Date.now(), t: Math.round(j.current.temperature_2m), p: j.current.precipitation || 0, code: j.current.weather_code, day: j.current.is_day, hr };
-      store.set("wouaf-meteo", wx); sayCur = null; renderWho();
+      store.set("wouaf-meteo", wx); sayCur = null; renderWho(); try{ renderBubble(); }catch(e){}
     }catch(e){}
   }
   function sayWeather(){   // le « bon moment » seulement si Roxy attend depuis au moins 3 h
@@ -7869,7 +7898,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.2";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.3";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
