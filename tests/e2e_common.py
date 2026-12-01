@@ -25,7 +25,8 @@ NO_POP = "try{ if (!window.__wantPop){ const d = new Date(Date.now() - 4*3600000
 # v4.4 : l'écran d'entrée (comptes) s'affiche une fois par téléphone ; les anciens tests le passent (acc=True pour le tester)
 NO_ACC = "try{ localStorage.setItem('wouaf-acc-skip', '1'); }catch(e){}"
 
-def new_phone(pw, name=None, errors=None, init=None, pop=False, acc=False):
+LEGACY = os.environ.get('NEWMENUS') != '1'   # 4.9.4 : les anciens tests vérifient l'ancien rangement (option « rangement » éteinte) ; v61 et v65 testent le nouveau
+def new_phone(pw, name=None, errors=None, init=None, pop=False, acc=False, legacy=None):
     """Un « téléphone » = un contexte de navigateur isolé (son propre localStorage / IndexedDB)."""
     b = pw.chromium.launch()
     ctx = b.new_context(viewport={"width": 390, "height": 800}, geolocation={"latitude": 48.8566, "longitude": 2.3522}, permissions=["geolocation"])
@@ -35,6 +36,7 @@ def new_phone(pw, name=None, errors=None, init=None, pop=False, acc=False):
         if "leaflet.min.js" in u: route.fulfill(body=stub, content_type="application/javascript")
         elif "leaflet.min.css" in u: route.fulfill(body="", content_type="text/css")
         else: route.abort()
+    if (LEGACY if legacy is None else legacy): ctx.add_init_script("window.__OPT = { rangement: false };")
     ctx.route("**/cdnjs.cloudflare.com/**", route_cdn)
     ctx.route("**/fonts.googleapis.com/**", lambda r: r.abort())
     ctx.route("**/fonts.gstatic.com/**", lambda r: r.abort())
@@ -54,7 +56,8 @@ def new_phone(pw, name=None, errors=None, init=None, pop=False, acc=False):
     if not acc: ctx.add_init_script(NO_ACC)
     return b, ctx, page
 
-def open_app(page, wait=2200):
+def open_app(page, wait=2200, legacy=None):
     page.goto(SITE)
     page.wait_for_function("window.__wouaf !== undefined", timeout=15000)
     page.wait_for_timeout(wait)
+

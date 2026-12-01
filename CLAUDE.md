@@ -803,3 +803,11 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - ⚠️ Écran verrouillé : l'iPhone coupe la voix d'une page web → garder l'écran allumé (le mode poche 🌙 le fait ; la balade demande déjà le Wake Lock). Non vérifié sur un vrai iPhone.
 - Tests : `tests/e2e_v62.py` (voix simulée, horloge décalée avec `enqShift`) ; tests passés à `wouaf-vu` = 62, libellé 4.9 (`e2e_accueil`, `e2e_v49`, `e2e_v61`).
   `e2e_v51.py` (« addMoney … coupée deux fois ») et `e2e_balade.py` (flèche du trésor, Overpass) échouaient déjà avant la 4.9.
+
+## Version 4.9.4 « Croquette » (APP_NUM 64, libellé 4.9.4, « code tout » d'Éric le 1/12 ~3 h 15 : rangement G2–G4)
+- 🗺️ **Onglet « Balades »** (`sheetBalades`) : Ta semaine, Chaleur / Exploration / Mon mois, liste unique des balades (carnet, cliquables), lien « sorties de la famille ».
+- 📸 **Onglet Album** = fiche (`sheetAlbum`) : photos, trophées, carnet d'enquête, Avent. 🐶 Fiche Roxy : « 🧭 Propose-moi un chemin » + « 🐕 Copains », plus de série ; Missions du jour dans le pop-up (« Point du jour »).
+- ☰ Moi allégé : Tirelire, Aide, Bug, Superviseur + réglages. Plus de 🔥 dans la petite ligne.
+- 🎛️ Tout ça derrière l'option **`rangement`** (Superviseur › Options › Accueil, allumée par défaut) : l'éteindre rend l'ancien rangement. `window.__OPT` = surcharge pour les tests.
+- ↩️ **Revenir en arrière** : tags `v4.9.2` (`3a6ffeb`) et `v4.9.3` (`9bde0b6`) + branche `ancienne-4.9.3` ; ou `git revert` du commit 4.9.4.
+- Tests : `tests/e2e_v65.py` ; les anciens tests tournent avec `rangement` éteint (`new_phone(..., legacy=...)`, `NEWMENUS=1` pour l'inverse).

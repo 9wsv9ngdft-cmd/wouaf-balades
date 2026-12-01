@@ -968,7 +968,7 @@
   header h1,body.nuit header h1{color:var(--glass-ink)} #menuBtn{display:none !important}
   #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:space-around;padding:6px 6px calc(env(safe-area-inset-bottom) + 4px);background:var(--glass);color:var(--glass-ink);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid var(--glass-line)}
   #tabbar button{all:unset;box-sizing:border-box;flex:1;max-width:96px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:14px;cursor:pointer;font-size:11.5px;font-weight:700;opacity:.72;-webkit-tap-highlight-color:transparent}
-  #tabbar button i{font-style:normal;font-size:22px;line-height:1.1} #tabbar button.on{opacity:1;background:rgba(127,150,180,.22)}
+  #tabbar button[hidden]{display:none} #tabbar button i{font-style:normal;font-size:22px;line-height:1.1} #tabbar button.on{opacity:1;background:rgba(127,150,180,.22)}
   body.walking #tabbar,body.recap #tabbar,body.choosing #tabbar,body.hasmap #tabbar,body.explore #tabbar,body.propose #tabbar{display:none}
   body:not(.walking):not(.recap):not(.choosing):not(.hasmap):not(.explore):not(.propose) main.wrap{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
   html.homeb2 main.wrap{padding-bottom:0 !important}
@@ -1091,7 +1091,7 @@
   </details></footer>
 </main>
 
-<nav id="tabbar" aria-label="Navigation"><button data-t="home" class="on"><i>🏠</i><span>Accueil</span></button><button data-t="duel"><i>⚔️</i><span>Défier</span></button><button data-t="roxy"><i>🐶</i><span>Roxy</span></button><button data-t="album"><i>📸</i><span>Album</span></button><button data-t="moi"><i>👤</i><span>Moi</span></button></nav>
+<nav id="tabbar" aria-label="Navigation"><button data-t="home" class="on"><i>🏠</i><span>Accueil</span></button><button data-t="balades" id="tabBal"><i>🗺️</i><span>Balades</span></button><button data-t="duel"><i>⚔️</i><span>Défier</span></button><button data-t="roxy"><i>🐶</i><span>Roxy</span></button><button data-t="album"><i>📸</i><span>Album</span></button><button data-t="moi"><i>👤</i><span>Moi</span></button></nav>
 
 <div id="walkbar" role="region" aria-label="Balade en cours">
   <div id="walkBanner" class="wbanner" hidden><span id="wbText"></span><div class="wbb"><button id="wbA"></button><button id="wbB"></button></div></div>
@@ -1134,7 +1134,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-01.030340";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-01.033422";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2021,7 +2021,7 @@
       else if (l && dayKey(l.t) === today){ const d = new Date(l.t); p.push(`<b>✓</b> sortie à ${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`); }
       else if (l){ const h = (Date.now() - l.t) / 3600000; p.push(`attend depuis ${h >= 48 ? Math.floor(h / 24) + " j" : Math.max(1, Math.round(h)) + " h"}`); }
       else p.push("1re balade !");
-      if (n >= 1 && (done || streakAlive(game.streak.day))) p.push(`🔥 ${n}`);
+      if (!opt("rangement") && n >= 1 && (done || streakAlive(game.streak.day))) p.push(`🔥 ${n}`);
     }catch(e){ p.push(`${esc(DOG)} t'attend !`); }
     return p.join(" · ");
   }
@@ -2128,8 +2128,8 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true };
-  const opt = k => { let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} return (k in o) ? o[k] : OPT_DEF[k]; };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true };
+  const opt = k => { let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; const applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
   const walkRaw = min => REF_EUR * Math.pow(min / REF_MIN, MONEY_POW);
@@ -3305,7 +3305,7 @@
     renderGoCard(); renderFoot(); loadWx(); try{ renderEvDeco(); }catch(e){}
     document.documentElement.classList.toggle("xmas", xmasOn());   // 🎄 v4.8 : guirlande en décembre
     try{ renderLvl(); }catch(e){}
-    try{ renderBubble(); renderEnqPill(); }catch(e){}
+    try{ renderBubble(); renderEnqPill(); const tb = $("#tabBal"); if (tb) tb.hidden = !opt("rangement"); }catch(e){}
     setTimeout(fitHome, 0);
     bindLots();
   }
@@ -4032,6 +4032,7 @@
       ${sw("fine", "Amende un jour sans balade")}${nb("fineAmt", "Montant", "🪙", "dès le 1er décembre")}
       <h3 class="optt">🏠 Accueil</h3>
       ${sw("bubble", "Bulle de Roxy dans la carte du haut", "une phrase du moment ; toucher = « Propose-moi »")}${sw("miniBW", "Mini-carte en noir et blanc", "pour ne pas la confondre avec la grande carte")}${sw("enqPill", "Pastille du dossier d'enquête", "point rouge tant que l'épisode n'est pas écouté")}
+      ${sw("rangement", "Nouveau rangement des menus", "onglet Mes balades, Album en fiche, menu Moi allégé, Roxy avec Propose-moi, plus de série")}
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
       <h3 class="optt">🕵️ Les Enquêtes de ${esc(DOG)}</h3>
@@ -4238,17 +4239,19 @@
   function openMenu(){   // v2.2 : une courte liste, les réglages en icônes. v4.6 (Éric, 20/11 19 h 59–20 h 07) : plus de Tirelire, Duels, Exploration ni Palmarès (tout est sur l'accueil)
     const li = (id, ic, t, sub) => `<button id="${id}"><span>${ic}</span>${t}${sub ? `<small>${sub}</small>` : ""}</button>`;
     const ic = (id, e, t) => `<button id="${id}">${e}<small>${t}</small></button>`;
+    const R = rang();
     openSheet(`<h2>☰ Menu</h2>
       <div class="mlist">
-      ${li("muProg", "🏆", "Progrès", esc(levelOf(game.total).name))}
-      ${li("muOuts", "🐾", "Dernières sorties", "")}
-      ${li("muLog", "📒", "Carnet", "")}
-      ${li("muHeat", "🔥", "Carte de chaleur", "")}
-      ${li("muCop", "🐕", "Copains", "")}
-      ${li("muAlbum", "📸", "Album photo", "")}
-      ${li("muEvt", "🎄", "Événements spéciaux", aventDayNum() ? (aventPending() ? "ta case t'attend !" : "calendrier de l'Avent") : "")}
-      ${li("muToday", "📋", "Missions du jour", "")}
-      ${enqOn() ? li("muEnq", "🕵️", "Les Enquêtes de " + esc(DOG), "carnet d'enquête") : ""}
+      ${R ? li("muMoney", "🪙", "Tirelire", "la cagnotte et les paies") : ""}
+      ${R ? "" : li("muProg", "🏆", "Progrès", esc(levelOf(game.total).name))}
+      ${R ? "" : li("muOuts", "🐾", "Dernières sorties", "")}
+      ${R ? "" : li("muLog", "📒", "Carnet", "")}
+      ${R ? "" : li("muHeat", "🔥", "Carte de chaleur", "")}
+      ${R ? "" : li("muCop", "🐕", "Copains", "")}
+      ${R ? "" : li("muAlbum", "📸", "Album photo", "")}
+      ${R ? "" : li("muEvt", "🎄", "Événements spéciaux", aventDayNum() ? (aventPending() ? "ta case t'attend !" : "calendrier de l'Avent") : "")}
+      ${R ? "" : li("muToday", "📋", "Missions du jour", "")}
+      ${!R && enqOn() ? li("muEnq", "🕵️", "Les Enquêtes de " + esc(DOG), "carnet d'enquête") : ""}
       ${li("muHelp", "❓", "Aide", "comment ça marche, règles, questions")}
       ${PUSH_API ? li("muBug", bugIcon(22), "Signaler un bug", "") : ""}
       ${PUSH_API && supToken() ? li("muSupAll", "🔑", "Superviseur", "") : ""}
@@ -4301,6 +4304,38 @@
     if (duelOK()) return sheetDuels();
     toast(profile.walker ? "⚔️ Les défis ont besoin du réseau : réessaie dans un moment" : "⚔️ Dis-nous d'abord qui tu es pour défier les autres", 2800);
   }
+  // v4.9.4 (maquette G4, « Où va quoi ») : Accueil · Mes balades · Défier · Roxy · Album · Moi
+  const rang = () => !!opt("rangement");
+  function sheetBalades(){
+    try{ useTrack("🗺️ Mes balades"); }catch(e){}
+    ensureGame();
+    const w = weekStats(Date.now()), goal = Math.max(30, +opt("weekMin") || 210), pct = Math.min(100, Math.round(100 * w.min / goal));
+    const list = getLog().filter(e => e.min >= 2).slice().sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 40);
+    openSheet(`<h2>🗺️ Mes balades</h2>
+      <div class="tb" style="margin:4px 0 10px"><span class="tbl">📅 Ta semaine</span><div class="tbb"><i style="width:${Math.max(4, pct)}%;background:#2a7de1"></i></div><span class="tbv">${fmtMin(w.min)} sur ${fmtMin(goal)}</span></div>
+      <div class="btns" style="margin:0 0 8px"><button class="ghost" id="mbHeat">🔥 Chaleur</button><button class="ghost" id="mbExplo">☁️ Exploration</button><button class="ghost" id="mbMonth">📱 Mon mois</button></div>
+      ${list.length ? `<div class="props">${list.map(e => `<div class="entry tap" data-mb="${e.id}"><div><h4>${e.void ? "❌ " : ""}${e.icon || "🐾"} ${new Date(e.date).toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"short" })} à ${fmtHour(new Date(e.date))}</h4><div class="when">⏱️ ${fmtMin(e.min)} · 📏 ${fmtKm(e.m)}${e.recap && e.recap.eu ? ` · 🪙 +${Math.round(e.recap.eu * CS)}` : ""}${e.recap && e.recap.pp ? " · 💧" : ""}${e.recap && e.recap.cc ? " · 💩" : ""}</div></div></div>`).join("")}</div>` : `<p class="howto">Aucune balade pour l'instant : touche la carte de l'accueil pour partir 🐾</p>`}
+      <div class="btns"><button class="ghost" id="mbFam">👥 Les sorties de la famille</button><button class="ghost" id="mbX">Fermer</button></div>`);
+    document.querySelectorAll("#sheet [data-mb]").forEach(n => n.onclick = () => sheetWalk(n.dataset.mb, sheetBalades));
+    $("#mbHeat").onclick = () => { closeSheet(); setTimeout(sheetHeat, 120); };
+    $("#mbExplo").onclick = () => { closeSheet(); setTimeout(openExplore, 120); };
+    $("#mbMonth").onclick = () => { closeSheet(); setTimeout(() => monthCard(monthKey(Date.now())), 120); };
+    $("#mbFam").onclick = () => { closeSheet(); setTimeout(sheetOuts, 120); };
+    $("#mbX").onclick = closeSheet;
+  }
+  function sheetAlbum(){
+    try{ useTrack("📸 Album"); }catch(e){}
+    ensureGame();
+    const row = (id, ic, t, sub) => `<button class="rxlog" id="${id}" style="margin-bottom:8px"><b>${ic} ${t}</b>${sub ? `<small>${sub}</small>` : ""}</button>`;
+    openSheet(`<h2>📸 Album</h2>
+      ${row("alPh", "📸", "Photos", "les photos de balade")}${row("alTr", "🏆", "Trophées et album de la saison", esc(levelOf(game.total).name))}
+      ${enqOn() ? row("alEnq", "🕵️", "Carnet d'enquête", "les épisodes de " + esc(DOG)) : ""}${row("alEvt", "🎄", "Calendrier de l'Avent et événements", aventDayNum() ? (aventPending() ? "ta case t'attend !" : "ouvert") : "")}
+      <div class="btns"><button class="ghost" id="alX">Fermer</button></div>`);
+    const go = (id, fn) => { const b = $("#" + id); if (b) b.onclick = () => { closeSheet(); setTimeout(fn, 120); }; };
+    go("alPh", () => { switchTab("prog"); setTimeout(() => { const g = $("#phGrid"); if (g) g.scrollIntoView({ behavior:"smooth", block:"center" }); }, 80); });
+    go("alTr", () => switchTab("prog")); go("alEnq", sheetEnquetes); go("alEvt", () => sheetEvents());
+    $("#alX").onclick = closeSheet;
+  }
   function tabGo(t){
     const sheetOpen = $("#modal") && $("#modal").classList.contains("open");
     if (sheetOpen) closeSheet();
@@ -4310,9 +4345,11 @@
       else if (t === "roxy") sheetRoxy();
       else if (t === "rank") sheetRanks();
       else if (t === "duel") tabDuel();
+      else if (t === "balades") sheetBalades();
+      else if (t === "album" && rang()) sheetAlbum();
       else if (t === "album"){ switchTab("prog"); setTimeout(() => { const g = $("#phGrid"); if (g) g.scrollIntoView({ behavior:"smooth", block:"center" }); }, 80); }
       else if (t === "moi") openMenu();
-      mark(t === "roxy" || t === "rank" || t === "moi" || t === "duel" ? "home" : t);
+      mark(t === "roxy" || t === "rank" || t === "moi" || t === "duel" || t === "balades" ? "home" : t);
     }, sheetOpen ? 140 : 0);
   }
   document.querySelectorAll("#tabbar button").forEach(b => b.addEventListener("click", () => tabGo(b.dataset.t)));
@@ -4358,7 +4395,7 @@
     const anim = m.p >= 75 ? "happy" : m.p >= 50 ? "ok" : "sad";
     openSheet(`<div class="tama">
         <div class="rxtop"><button class="rxlog" id="rxJournal"><b>📖 Journal de bord</b><small>le rapport de ${DOG} : où elle en est, qui la sort, ce que tu peux viser</small></button>
-          <div class="rxmini"><button id="rxPop">🗒️ Point du jour</button><button id="rxOuts">🐾 Dernières sorties</button><button id="rxSay">💬 Parle-moi</button></div></div>
+          <div class="rxmini"><button id="rxPop">🗒️ Point du jour</button>${rang() ? `<button id="rxProp">🧭 Propose-moi un chemin</button>` : `<button id="rxOuts">🐾 Dernières sorties</button>`}<button id="rxSay">💬 Parle-moi</button></div></div>
         <div class="tama-screen ${anim}">
           <div class="tama-bub">${m.e}</div>
           <div class="tama-dog" id="tamaDog">${roxyHTML(game.acc)}</div>
@@ -4373,19 +4410,21 @@
         </div>
         <div class="tama-grid">
           <div><b>🪙 ${Math.round(moneyThisMonth() * CS).toLocaleString("fr-FR")}</b><span>cagnotte de ${monthName(Date.now())}</span></div>
-          <div><b>🔥 ${alive ? n : 0} j</b><span>série</span></div>
+          ${rang() ? "" : `<div><b>🔥 ${alive ? n : 0} j</b><span>série</span></div>`}
           <div><b>${lv.next ? "🪙 " + Math.round(lv.next[0] - game.total).toLocaleString("fr-FR") : "✓"}</b><span>${lv.next ? `pour ${esc(lv.next[1])} 🎁` : "niveau max"}</span></div>
         </div>
-        <div class="btns"><button id="tamaGo">▶️ Sortir ${DOG}</button><button class="ghost" id="tamaProg">🏆 Tous mes progrès</button><button class="ghost" id="tamaClose">Fermer</button></div>
+        <div class="btns"><button id="tamaGo">▶️ Sortir ${DOG}</button>${rang() ? `<button class="ghost" id="tamaCop">🐕 Copains</button>` : `<button class="ghost" id="tamaProg">🏆 Tous mes progrès</button>`}<button class="ghost" id="tamaClose">Fermer</button></div>
       </div>`);
     bindPet($("#tamaDog"));
     $("#tamaDog").onclick = () => { if (Date.now() - petAt < 600) return; const d = $("#tamaDog"); d.classList.remove("pet"); void d.offsetWidth; d.classList.add("pet"); ding(); };
     $("#tamaGo").onclick = () => { closeSheet(); setTimeout(() => $("#freeWalk").click(), 300); };
     $("#rxJournal").onclick = () => { closeSheet(); setTimeout(sheetJournal, 120); };
     $("#rxPop").onclick = () => { closeSheet(); setTimeout(dailyPop, 120); };
-    $("#rxOuts").onclick = () => { closeSheet(); setTimeout(sheetOuts, 120); };
+    { const b = $("#rxOuts"); if (b) b.onclick = () => { closeSheet(); setTimeout(sheetOuts, 120); }; }
+    { const b = $("#rxProp"); if (b) b.onclick = () => { closeSheet(); setTimeout(startQuestion, 150); }; }
+    { const b = $("#tamaCop"); if (b) b.onclick = () => { closeSheet(); setTimeout(sheetCopains, 120); }; }
     $("#rxSay").onclick = () => { closeSheet(); setTimeout(sheetChat, 160); };   // v4.8 : « Parle-moi » = le tchat
-    $("#tamaProg").onclick = () => { closeSheet(); switchTab("prog"); setTimeout(() => $("#views").scrollIntoView({ behavior:"smooth" }), 50); };
+    { const b = $("#tamaProg"); if (b) b.onclick = () => { closeSheet(); switchTab("prog"); setTimeout(() => $("#views").scrollIntoView({ behavior:"smooth" }), 50); }; }
     $("#tamaClose").onclick = closeSheet;
   }
 
@@ -4822,7 +4861,7 @@
         <p class="poplead">${walked ? `✓ Tu m'as sortie aujourd'hui. Merci ! 💛` : `Je dois sortir aujourd'hui. Toi : <b>pas encore de balade</b>.`}</p>
         <p class="popduty">${duty}</p>
         <button class="ghost" id="popJournal">📖 Mon journal de bord</button>`,
-      `<div class="dc-ic">🎁</div><h2>À gagner aujourd'hui</h2>${avHTML}<ul class="popgain">${gains.map(x => `<li>${x}</li>`).join("")}</ul>`,
+      `<div class="dc-ic">🎁</div><h2>À gagner aujourd'hui</h2>${avHTML}<ul class="popgain">${gains.map(x => `<li>${x}</li>`).join("")}</ul>${rang() ? `<button class="ghost" id="popMis">📋 Toutes les missions du jour</button>` : ""}`,
       `<div class="dc-ic">💡</div><h2>Le savais-tu ?</h2><p class="poptip">${esc(POP_TIPS[doy % POP_TIPS.length])}</p>
         <p class="popwhy">🐕 ${esc(POP_WHY[doy % POP_WHY.length])}</p>
         <p class="howto">À demain ! Ouvre-moi chaque jour 🐾</p>`
@@ -4837,6 +4876,7 @@
       const n = $("#popNext"); if (n) n.onclick = () => { if (i < cards.length - 1){ i++; draw(); } else closeSheet(); };
       const p = $("#popPrev"); if (p) p.onclick = () => { i--; draw(); };
       const j = $("#popJournal"); if (j) j.onclick = () => { popOpen = false; closeSheet(); setTimeout(sheetJournal, 150); };
+      const pm = $("#popMis"); if (pm) pm.onclick = () => { popOpen = false; closeSheet(); setTimeout(sheetToday, 150); };
       const av = $("#popAvent"); if (av) av.onclick = () => { popOpen = false; closeSheet(); setTimeout(() => { const d = aventDayNum(); if (d && aventPending()) aventOpen(d); else sheetEvents(); }, 150); };
     };
     draw();
@@ -7898,7 +7938,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.3";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.4";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
