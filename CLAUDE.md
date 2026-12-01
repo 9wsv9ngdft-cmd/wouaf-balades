@@ -821,3 +821,10 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - Tout dans Superviseur › Options › Accueil (4 interrupteurs). Pas encore fait : écrans Défier / Album au style G, suppression de la page Progrès, avatar du niveau.
 - ↩️ Retour en arrière : branche `ancienne-4.9.4` (= 4.9.4) ; ou éteindre les 4 options.
 - Tests : `tests/e2e_v66.py`.
+
+## Version 4.9.6 « Croquette » (APP_NUM 64, libellé 4.9.6, mis en ligne le 1/12 à ~9 h 50 : accueil G1 sans tuiles du bas)
+- Option **`tuiles`** (Superviseur › Options › Accueil, **éteinte par défaut**) : éteinte = `html.notiles` : plus de tuiles trésor / billets / classement ni de « Ta semaine »
+  en bas ; trésor et cadeau argenté = icônes au bord (`#edTr` → `sheetTreasure`, `#edSv` → `sheetSilver`) ; place de la semaine dans la bulle, à côté de la tirelire
+  (`#rankPill`, `renderRankPill` → `sheetRanks("week")`). Allumée = anciennes tuiles. L'arène (duel en cours) reste.
+- Le 1/12, la 4.9.6 avait été codée mais pas envoyée sur GitHub (en ligne : 4.9.5, avec les tuiles) : poussée ensuite.
+- Tests : `tests/e2e_v66.py` ; les anciens tests forcent `tuiles: true` (`e2e_common.py`).

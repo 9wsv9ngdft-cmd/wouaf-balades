@@ -836,6 +836,12 @@
   .edgeico.silver i::before{color:#c4ccd6}
   .edgeico b{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;font-size:12px;font-weight:800;color:#f3efe6;background:rgba(0,0,0,.65);border-radius:99px;padding:1px 7px;white-space:nowrap}
   html.edgeon #miniTr{display:none !important}
+  html.notiles .gofloat .btiles,html.notiles #weekBar{display:none !important}
+  html.notiles .gofloat:not(:has(.arena)){background:none;padding-top:0}
+  html.notiles .edgeico{pointer-events:auto;cursor:pointer}
+  .rankpill{all:unset;box-sizing:border-box;height:34px;min-width:44px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:800;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+  html.notiles .heroRow .purseCol{display:grid;grid-template-columns:auto auto;justify-items:center;align-items:center;gap:6px} html.notiles .heroRow .purse{grid-column:1/-1}
+  .rankpill[hidden]{display:none} body:not(.nuit) .rankpill{background:rgba(0,0,0,.07)}
   #goCard:has(.hiermap:not([hidden])) .mtap{left:62%}
   body:not(.nuit) #goCard .minimap::after{background:linear-gradient(transparent,var(--hb-card))}
   body:not(.nuit) #goCard .minimap{background:#e6ece3} body:not(.nuit) #goCard .minimap .mnone{color:#4d5549}
@@ -1045,14 +1051,14 @@
       <div class="heroTxt"><div class="hi" id="whoText"></div><div class="sub" id="heroSub"></div><button class="chatpill" id="chatPill" type="button" hidden aria-label="Poser une question à Roxy">💬 Demande-moi <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></button><button class="linkish" id="editWho" hidden>renseigner</button></div>
       <button class="lvlRow" id="lvlRow" aria-label="Roxy : son niveau, ses stats"><b id="lvlName"></b><span class="lb"><i id="lvlFill"></i></span><span class="ln" id="lvlNext"></span><span class="chev" aria-hidden="true">›</span></button>
     </div>
-    <div class="purseCol"><button class="purse" id="purse" aria-label="Ma tirelire"><b id="purseV">🪙 0</b><small id="purseL">TIRELIRE</small></button><button class="purseUp" id="purseUp" aria-label="Ce que tu peux gagner aujourd'hui"></button><button class="enqpill" id="enqPill" type="button" hidden aria-label="Enquête de Roxy : le dossier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2a1d0c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h5M8 16h3"/><circle cx="16.5" cy="14.5" r="2.2"/></svg><i class="dot" id="enqDot" hidden></i></button></div>
+    <div class="purseCol"><button class="purse" id="purse" aria-label="Ma tirelire"><b id="purseV">🪙 0</b><small id="purseL">TIRELIRE</small></button><button class="purseUp" id="purseUp" aria-label="Ce que tu peux gagner aujourd'hui"></button><button class="enqpill" id="enqPill" type="button" hidden aria-label="Enquête de Roxy : le dossier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2a1d0c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h5M8 16h3"/><circle cx="16.5" cy="14.5" r="2.2"/></svg><i class="dot" id="enqDot" hidden></i></button><button class="rankpill" id="rankPill" type="button" hidden aria-label="Classement de la semaine"></button></div>
     </div>
     <div id="heroSay"></div>
     <div class="flabel" id="durLabel">Combien de temps ?</div>
     <div class="gocard" id="goCard">
       <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><canvas id="miniCv"></canvas><span class="mdog" id="miniDog"></span><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
       <button class="hiermap" id="hierMap" aria-label="Hier : revoir ta dernière balade" hidden><canvas id="hierCv" width="216" height="216"></canvas><span id="hierCap"></span></button>
-      <canvas id="wxFx" aria-hidden="true"></canvas><span class="edgeico gold" id="edTr" hidden></span><span class="edgeico silver" id="edSv" hidden></span>
+      <canvas id="wxFx" aria-hidden="true"></canvas><span class="edgeico gold" id="edTr" role="button" aria-label="Le trésor de la semaine" hidden></span><span class="edgeico silver" id="edSv" role="button" aria-label="Le cadeau argenté" hidden></span>
       <button class="mexplo" id="miniExplo" aria-label="Carte d'exploration : regarder ton quartier et les nuages, sans partir">☁️</button>
       <button class="gobj" id="goObj" aria-label="Mes objectifs du jour"></button>
       <button id="freeWalk" class="big go"><span class="gl"><span id="goText">▶️ C'est parti</span><span class="glot" id="goLot"></span></span><span class="gain" id="goGain"></span><span class="pcrown" id="goCrown" hidden aria-hidden="true">👑</span></button>
@@ -1153,7 +1159,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-01.093205";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-01.095233";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2147,7 +2153,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false };
   const opt = k => { let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; const applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -3339,7 +3345,7 @@
   // toucher la bulle (ailleurs que sur la photo, la cagnotte ou la petite ligne) = Roxy, ses stats
   { const hero = document.querySelector(".hero"); if (hero) hero.addEventListener("click", e => {
       if (!document.documentElement.classList.contains("homeb2")) return;
-      if (e.target.closest && e.target.closest("#heroDog, #purse, #purseUp, #hLine, #crownBtn, #editWho, #whoText, #chatPill, #enqPill")) return;   // v4.8 : « Salut … » n'ouvre plus rien (journal déjà dans l'onglet Roxy)
+      if (e.target.closest && e.target.closest("#heroDog, #purse, #purseUp, #hLine, #crownBtn, #editWho, #whoText, #chatPill, #enqPill, #rankPill")) return;   // v4.8 : « Salut … » n'ouvre plus rien (journal déjà dans l'onglet Roxy)
       sheetRoxy();
     }); }
 
@@ -3433,7 +3439,17 @@
     const b = $("#enqPill"); if (!b) return;
     let on = false, dot = false; try{ on = opt("enqPill") && enqOn() && !!profile.walker && !isTester(); dot = on && enqCanWalk(); }catch(e){}
     b.hidden = !on; $("#enqDot").hidden = !dot;
+    renderRankPill();
   }
+  // v4.9.6 : accueil G1 sans tuiles du bas (option « tuiles » éteinte) : la place de la semaine passe dans la bulle, à côté de la tirelire
+  function renderRankPill(){
+    const off = !opt("tuiles"); document.documentElement.classList.toggle("notiles", off);
+    const b = $("#rankPill"); if (!b) return;
+    let txt = ""; try{ const { mine, rank } = exploMe(); if (mine) txt = (mine.r === 1 ? "👑 " : "") + (mine.r === 1 ? "1er" : mine.r + "e"); else if (!rank.length) txt = "🏆"; else txt = "🏆"; }catch(e){ txt = "🏆"; }
+    b.hidden = !off; b.textContent = txt; b.setAttribute("aria-label", "Classement de la semaine" + (/\d/.test(txt) ? " : tu es " + txt.replace("👑 ", "") : "") + ". Toucher pour voir le podium");
+  }
+  { const rp = document.getElementById("rankPill"); if (rp) rp.addEventListener("click", e => { e.stopPropagation(); sheetRanks("week"); }); }
+  document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("#edTr, #edSv"); if (!t || !document.documentElement.classList.contains("notiles")) return; e.stopPropagation(); t.id === "edTr" ? sheetTreasure() : sheetSilver(); }, true);
   { const ep = document.getElementById("enqPill"); if (ep) ep.addEventListener("click", e => { e.stopPropagation(); sheetEnquetes(); }); }
   { const cp = document.getElementById("chatPill"); if (cp) cp.addEventListener("click", e => { e.stopPropagation(); if (cp.dataset.m === "go") startQuestion(); else sheetChat(); }); }
   // ---------- ❓ Aide (v2.4) : tuto, règles, questions fréquentes, bulles d'aide ----------
@@ -4051,7 +4067,7 @@
       ${sw("fine", "Amende un jour sans balade")}${nb("fineAmt", "Montant", "🪙", "dès le 1er décembre")}
       <h3 class="optt">🏠 Accueil</h3>
       ${sw("bubble", "Bulle de Roxy dans la carte du haut", "une phrase du moment ; toucher = « Propose-moi »")}${sw("miniBW", "Mini-carte en noir et blanc", "pour ne pas la confondre avec la grande carte")}${sw("enqPill", "Pastille du dossier d'enquête", "point rouge tant que l'épisode n'est pas écouté")}
-      ${sw("neon", "Grande carte néon", "fond sombre, ta dernière balade en néon (il s'éteint doucement si Roxy attend, se rallume au retour), couleur selon la saison")}${sw("hier", "Mini-carte ronde « Hier »", "ta dernière balade qui se redessine, toucher = Mes balades")}${sw("edgeIco", "Trésor et billets au bord de l'écran", "une flèche vers le trésor, une flèche et la distance vers le cadeau argenté")}${sw("wxFx", "Météo animée sur la carte", "pluie, neige (pluie = neige du 1er décembre au 31 janvier), brouillard")}
+      ${sw("neon", "Grande carte néon", "fond sombre, ta dernière balade en néon (il s'éteint doucement si Roxy attend, se rallume au retour), couleur selon la saison")}${sw("hier", "Mini-carte ronde « Hier »", "ta dernière balade qui se redessine, toucher = Mes balades")}${sw("edgeIco", "Trésor et billets au bord de l'écran", "une flèche vers le trésor, une flèche et la distance vers le cadeau argenté")}${sw("wxFx", "Météo animée sur la carte", "pluie, neige (pluie = neige du 1er décembre au 31 janvier), brouillard")}${sw("tuiles", "Anciennes tuiles en bas (trésor, billets, classement, Ta semaine)", "éteint = accueil G1 : trésor et billets au bord, place dans la bulle")}
       ${sw("rangement", "Nouveau rangement des menus", "onglet Mes balades, Album en fiche, menu Moi allégé, Roxy avec Propose-moi, plus de série")}
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
@@ -8062,7 +8078,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.5";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.6";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
