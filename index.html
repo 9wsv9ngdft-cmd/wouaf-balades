@@ -1040,19 +1040,15 @@
   .g1top{display:none}
   .tama-grid .tgain{all:unset;box-sizing:border-box;cursor:pointer;display:block;text-align:center;background:#f6f2ea;border-radius:12px;padding:9px 8px} @media (prefers-color-scheme: dark){ .tama-grid .tgain{background:#242b26} }
   html.homeb2.g1 .heroRow{display:none !important}
-  html.homeb2.g1 .g1top{display:block;position:relative;z-index:7;margin-top:14px;background:rgba(20,28,26,.82);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:14px 16px;color:#e8ecf2;font-family:-apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  html.homeb2.g1 body:not(.nuit) .g1top{background:rgba(255,255,255,.88);border-color:rgba(0,0,0,.08);color:#1a2130}
-  .g1r1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-  .g1hi{font-size:24px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .g1wx{all:unset;font-size:15px;color:#c9d2df;white-space:nowrap;cursor:pointer} body:not(.nuit) .g1wx{color:#4d5549} .g1wx:empty{display:none}
-  .g1say{all:unset;box-sizing:border-box;margin-top:8px;width:100%;background:rgba(255,255,255,.07);border-radius:14px;padding:8px 10px;display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.3;cursor:pointer;text-align:left}
-  body:not(.nuit) .g1say{background:rgba(0,0,0,.05)}
-  .g1say img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
-  .g1pills{display:flex;gap:8px;margin-top:10px;align-items:center}
-  .g1p{all:unset;box-sizing:border-box;flex:1;height:34px;border-radius:999px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+  html.homeb2.g1 .g1top{display:flex;align-items:center;gap:6px;position:relative;z-index:7;margin-top:12px;background:rgba(20,28,26,.82);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:5px 5px 5px 6px;color:#e8ecf2;font-family:-apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px -8px rgba(0,0,0,.5)}
+  html.homeb2.g1 body:not(.nuit) .g1top{background:rgba(255,255,255,.9);border-color:rgba(0,0,0,.08);color:#1a2130}
+  .g1say{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.25;cursor:pointer;min-height:40px;padding-right:4px}
+  .g1say span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .g1say img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none}
+  .g1p{all:unset;box-sizing:border-box;flex:none;height:40px;min-width:44px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
   body:not(.nuit) .g1p{background:rgba(0,0,0,.06)}
   .g1p.gold{color:#f0c24b} body:not(.nuit) .g1p.gold{color:#8a6410}
-  .g1enq{all:unset;position:relative;width:44px;height:44px;flex:none;border-radius:50%;background:#c9a46a;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .g1enq{all:unset;position:relative;width:40px;height:40px;flex:none;border-radius:50%;background:#c9a46a;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .g1enq[hidden]{display:none}
   .g1enq .dot{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#ff7b72;border:2px solid #141c1a}
   .g1enq .dot[hidden]{display:none}
@@ -1062,9 +1058,22 @@
   html.homeb2.g1 #goCard .minimap .mleg{top:calc(var(--mapTop,260px) + 10px)}
   html.homeb2.g1 #heroSay,html.homeb2.g1 body.nuit #heroSay{top:calc(var(--mapTop,260px) + 10px)}
   html.homeb2.g1 .edgeico,html.homeb2.g1 #miniTr{display:none !important}
-  html.homeb2.g1 .hiermap #hierCap{left:100%;top:50%;transform:translateY(-50%);margin:0 0 0 12px;background:none;padding:0;font-size:15px;text-align:left;white-space:pre-line;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+  html.homeb2.g1 .hiermap #hierCap{left:100%;top:50%;transform:translateY(-50%);margin:0 0 0 12px;background:none;padding:0;font-size:15px;text-align:left;white-space:pre;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.8)}
   html.homeb2.g1 .gofloat:not(:has(.arena)),html.homeb2.g1 body:not(.nuit) .gofloat:not(:has(.arena)){background:none !important}
-  html.homeb2.g1 #goCard:has(.hiermap:not([hidden])) .minimap .mtap{left:50%;bottom:calc(var(--floatH,60px) + 156px)}
+  html.homeb2.g1 #goCard .minimap .mtap,html.homeb2.g1 #goCard .minimap .mtap.up,html.homeb2.g1 #goCard:has(.hiermap:not([hidden])) .minimap .mtap{left:50%;top:calc(var(--mapTop,260px) + 96px);bottom:auto}
+  html.homeb2.g1 #goCard .minimap .mleg{flex-direction:row;flex-wrap:wrap;gap:6px;right:64px}
+  html.homeb2.g1 .minimap .lg{padding:3px 8px;font-size:12px;font-weight:600;border-radius:99px;background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.12)}
+  html.homeb2.g1 .minimap.neon .lg.fresh i{background:repeating-linear-gradient(90deg,#f0c24b 0 3px,transparent 3px 6px);box-shadow:none}
+  html.homeb2.g1 .minimap.neon .lg.usual i{background:#4a5a52}
+  html.homeb2.g1 body:not(.nuit) .minimap .lg{background:rgba(255,255,255,.85);color:#1a2130;border-color:rgba(0,0,0,.08)}
+  html.homeb2.g1 body:not(.nuit) .minimap.neon .lg.fresh i{background:repeating-linear-gradient(90deg,#c48a0c 0 3px,transparent 3px 6px)}
+  html.homeb2.g1 body:not(.nuit) .minimap.neon .lg.usual i{background:#b6c2b6}
+  html.homeb2.g1 body:not(.nuit) .hiermap #hierCap{color:#1a2130;text-shadow:none}
+  html.homeb2.g1 body:not(.nuit) #miniExplo{background:rgba(255,255,255,.85);border-color:rgba(0,0,0,.08)}
+  html.homeb2.g1 body:not(.nuit) #goCard .minimap .mpct{background:rgba(255,255,255,.85);color:#1a2130;border-color:rgba(0,0,0,.08)}
+  html.homeb2.g1 body:not(.nuit) #goCard .minimap .mtap{background:rgba(255,255,255,.9);color:#1a2130}
+  html.homeb2.g1 body:not(.nuit) .lotline button{background:rgba(255,255,255,.9);color:#1a2130;border-color:rgba(0,0,0,.08)} html.homeb2.g1 body:not(.nuit) .lotline .gold{color:#8a6410}
+  #tabbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:inherit;pointer-events:none}   /* v4.9.8 : la bande que l'iPhone garde sous la page prend la couleur des onglets */
   html.homeb2.g1 #goCard .minimap .mpct{background:rgba(0,0,0,.45);color:#f3efe6;border:1px solid rgba(255,255,255,.12)}
   .lotline{display:none}
   html.homeb2.g1 .lotline:not([hidden]){display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
@@ -1085,9 +1094,8 @@
   <div id="recapbox"></div>
   <div class="panel">
     <div class="g1top" id="g1Top">
-      <div class="g1r1"><span class="g1hi" id="g1Hi"></span><button class="g1wx" id="g1Wx" type="button" aria-label="Météo · dernières sorties"></button></div>
       <button class="g1say" id="g1Say" type="button"><img id="g1Av" alt=""><span id="g1SayT"></span></button>
-      <div class="g1pills"><button class="g1p gold" id="g1Purse" type="button"></button><button class="g1p" id="g1Rank" type="button"></button><button class="g1enq" id="g1Enq" type="button" hidden aria-label="Enquête de Roxy : le dossier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2a1d0c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h5M8 16h3"/><circle cx="16.5" cy="14.5" r="2.2"/></svg><i class="dot" id="g1EnqDot" hidden></i></button></div>
+      <button class="g1p gold" id="g1Purse" type="button"></button><button class="g1p" id="g1Rank" type="button"></button><button class="g1enq" id="g1Enq" type="button" hidden aria-label="Enquête de Roxy : le dossier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2a1d0c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h5M8 16h3"/><circle cx="16.5" cy="14.5" r="2.2"/></svg><i class="dot" id="g1EnqDot" hidden></i></button>
     </div>
     <div class="heroRow"><div class="hero">
       <button class="heroDog" id="heroDog" aria-label="Caresser Roxy"></button>
@@ -1204,7 +1212,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-01.102122";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-01.111447";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2099,19 +2107,17 @@
   function renderG1(){
     const box = $("#g1Top"); if (!box) return;
     const walker = !!profile.walker;
-    $("#g1Hi").textContent = walker ? `Salut ${myName()}` : `Qui promène ${DOG} ?`;
-    let wt = ""; try{ const w = wxNow(); if (w) wt = `${w.t}° · ${w.rainNow ? "pluie" : (wxCode(w.code, w.day)[1] || "")}`.replace(/ · $/, ""); }catch(e){}
-    const wb = $("#g1Wx"); wb.textContent = walker ? wt : ""; wb.onclick = sheetOuts;
     const av = $("#g1Av"); try{ if (av.getAttribute("src") !== avatar()) av.src = avatar(); }catch(e){}
     const say = $("#g1Say"), cp = $("#chatPill");
-    if (!walker){ $("#g1SayT").textContent = "Touche ici pour dire qui tu es"; say.onclick = e => { e.stopPropagation(); $("#editWho").click(); }; say.setAttribute("aria-label", "Dire qui tu es"); }
-    else { const t = cp && cp.dataset.m === "go" ? cp.textContent : "💬 Demande-moi"; $("#g1SayT").textContent = t;
-      say.setAttribute("aria-label", "Roxy : " + t + (cp && cp.dataset.m === "go" ? " Toucher pour qu'elle te propose un parcours" : ""));
-      say.onclick = e => { e.stopPropagation(); if (cp && cp.dataset.m === "go") startQuestion(); else sheetChat(); }; }
+    // v4.9.8 : une bande fine = parler à Roxy (le tchat) ; on part en touchant la grande carte
+    if (!walker){ $("#g1SayT").textContent = `Qui promène ${DOG} ? Touche ici`; say.onclick = e => { e.stopPropagation(); $("#editWho").click(); }; say.setAttribute("aria-label", "Dire qui tu es"); }
+    else { let t = ""; try{ t = opt("bubble") ? bubbleLine() : ""; }catch(e){} t = t || "Demande-moi ce que tu veux 💬";
+      $("#g1SayT").textContent = t; say.setAttribute("aria-label", `${DOG} : ${t} Toucher pour lui parler`);
+      say.onclick = e => { e.stopPropagation(); sheetChat(); }; }
     const pu = $("#g1Purse"); let v = 0; try{ v = Math.round(moneyThisMonth() * CS); }catch(e){}
-    pu.textContent = v.toLocaleString("fr-FR"); pu.setAttribute("aria-label", `Ma tirelire : ${v} clebsous`); pu.onclick = e => { e.stopPropagation(); $("#purse").click(); };
-    const rk = $("#g1Rank"); let txt = "🏆"; try{ const { mine } = exploMe(); if (mine) txt = (mine.r === 1 ? "👑 1er" : mine.r + "e"); }catch(e){}
-    rk.textContent = txt; rk.setAttribute("aria-label", "Classement de la semaine" + (/\d/.test(txt) ? " : tu es " + txt.replace("👑 ", "") : "")); rk.onclick = e => { e.stopPropagation(); sheetRanks("week"); };
+    pu.textContent = "🪙 " + v.toLocaleString("fr-FR"); pu.setAttribute("aria-label", `Ma tirelire : ${v} clebsous`); pu.onclick = e => { e.stopPropagation(); $("#purse").click(); };
+    const rk = $("#g1Rank"); let txt = "🏆"; try{ const { mine } = exploMe(); if (mine) txt = (mine.r === 1 ? "👑 1er" : "🏆 " + mine.r + "e"); }catch(e){}
+    rk.textContent = txt; rk.setAttribute("aria-label", "Classement de la semaine" + (/\d/.test(txt) ? " : tu es " + txt.replace(/^\S+ /, "") : "")); rk.onclick = e => { e.stopPropagation(); sheetRanks("week"); };
     const ep = $("#enqPill"), ge = $("#g1Enq"); ge.hidden = !ep || ep.hidden; $("#g1EnqDot").hidden = !$("#enqDot") || $("#enqDot").hidden; ge.onclick = e => { e.stopPropagation(); sheetEnquetes(); };
   }
   // v2.5 : « ☀️ 14° · ✓ sortie ce matin · 🔥 5 » ou « ☀️ 14° · attend depuis 6 h · 🔥 4 »
@@ -2235,9 +2241,9 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30 };
   const opt = k => { let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
-  const MONEY_MIN = 20; const applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
+  const MONEY_MIN = 20; let applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
   const walkRaw = min => REF_EUR * Math.pow(min / REF_MIN, MONEY_POW);
   const walkEuros = min => min <= MONEY_MIN ? 0 : Math.round((walkRaw(min) - walkRaw(MONEY_MIN)) * 100) / 100;
@@ -2498,7 +2504,7 @@
   const weekKey = t => dayKey(weekStart(t).getTime() + 5*3600000);
 
   // 🎯 Défi du jour : le même pour tout le monde, il change chaque jour
-  const DEFI_PTS = 10;   // en clebsous
+  let DEFI_PTS = 10;   // en clebsous (v4.9.8 : réglable dans Options)
   const DEFIS = [
     { t:"Une balade d'au moins 30 min",       ok: x => x.min >= 30 },
     { t:"Passe par 5 rues neuves",   ok: x => x.cells >= 5 },
@@ -2672,7 +2678,7 @@
   }
 
   // ---------- Progrès : coffre, saisons, trophées, niveaux, brouillard, accessoires, les autres ----------
-  const CHEST_EUR = 1, CHEST_GAP_DAYS = 3, CHEST_MONTH = 6, CHEST_SMALL = 0.5;   // v48 : plus souvent ; v3.9 : 100 clebsous (décidé le 17/11, sous le cadeau argenté à 250) ; au-delà de 6 €/mois, petits coffres de 50
+  let CHEST_EUR = 1; const CHEST_GAP_DAYS = 3, CHEST_MONTH = 6, CHEST_SMALL = 0.5;   // v48 : plus souvent ; v3.9 : 100 clebsous (décidé le 17/11, sous le cadeau argenté à 250) ; au-delà de 6 €/mois, petits coffres de 50
   const chestMonth = k => ((game.chestM || {})[k || monthKey(Date.now())] || 0);
   const chestValue = () => chestMonth() + CHEST_EUR <= CHEST_MONTH ? CHEST_EUR : CHEST_SMALL;
   function ensureGame(){
@@ -3132,7 +3138,7 @@
   // Jour sans balade d'au moins 15 min avec l'app : −0,20 € (2 jokers par mois) ; dès la 3e balade de moins de 15 min
   // dans la semaine : −0,10 € chacune ; semaine de moins de 4 jours de balade : −0,50 €. Pas pendant une pause du superviseur.
   // La tirelire affichée = gains − malus du mois, jamais sous 0 €.
-  const MALUS_START = "2026-11-16", MALUS_DAY_OLD = 0.3, MALUS_SHORT = 0.1, MALUS_WEEK = 0.5, JOKERS = 1, WEEK_DAYS = 6, PERFECT_WEEK = 0.3;
+  const MALUS_START = "2026-11-16", MALUS_DAY_OLD = 0.3, MALUS_SHORT = 0.1, MALUS_WEEK = 0.5, JOKERS = 1, WEEK_DAYS = 6; let PERFECT_WEEK = 0.3;
   const pad2 = n => String(n).padStart(2, "0");
   // 💸 v4.0 (décidé le 20/11) : jour sans balade d'au moins 20 min avec l'app = 150 clebsous à partir du 1er décembre (30 avant) ; annoncé dans le pop-up du jour
   const FINE_FROM = "2026-12-01", MALUS_DAY_NEW = 1.5;
@@ -3508,7 +3514,7 @@
     const snow = w && ((w.code >= 71 && w.code <= 77) || w.code === 85 || w.code === 86);
     let a = "";
     if (w){ if (snow) a = "Il neige."; else if (w.rainNow) a = "Il pleut… des billets vont tomber !"; else if (w.t <= 3) a = "Il caille !"; else if (w.day && w.code <= 2) a = `${w.t}°, grand soleil.`; }
-    let b = "On sort ?";
+    let b = opt("g1") ? "Tu me parles ?" : "On sort ?";
     try{ const S = chatSectors(); if (S){ const best = S.sec.slice().sort((x, y) => y.fresh - x.fresh)[0]; if (best && best.fresh >= 2) b = `On file vers ${best.dir} ?`; } }catch(e){}
     return (a + " " + b).trim();
   }
@@ -3608,7 +3614,7 @@
     $("#exGo").onclick = () => { closeSheet(); setTimeout(() => $("#freeWalk").click(), 250); };
   }
   // ---------- 💎 Les gros lots sur l'accueil (v2.1) : trésor (tant qu'il n'est pas gagné), coffre, record, duel ----------
-  const RECORD_CS = 50;
+  let RECORD_CS = 50;
   function lotsHTML(){   // v4.5 (maquette B) : 3 tuiles de même taille : or = trésor · argent = billets (cadeau argenté + coffre) · classement en direct
     const hu = (() => { try{ return weekHunt(); }catch(e){ return null; } })();
     const gone = (store.get("wouaf-tresor", []) || []).some(x => x.wk === weekKey(Date.now()));
@@ -4148,9 +4154,12 @@
       ${sw("jabPen", "Pénalité si on zappe le pop-up", "éteinte par défaut, une fois par jour")}${nb("jabAmt", "Montant de la pénalité", "🪙")}
       <h3 class="optt">💸 Amende</h3>
       ${sw("fine", "Amende un jour sans balade")}${nb("fineAmt", "Montant", "🪙", "dès le 1er décembre")}
+      <h3 class="optt">💰 Montants</h3>
+      ${nb("huntCs", "Trésor de la semaine", "🪙", "un seul gagnant")}${nb("silverCs", "Cadeau argenté", "🪙", "un seul gagnant")}${nb("chestCs", "Coffre", "🪙", "au-delà de 600 dans le mois : petits coffres de 50")}
+      ${nb("defiCs", "Défi du jour", "🪙")}${nb("recordCs", "Record du mois battu", "🪙")}${nb("duoCs", "Balade à deux", "🪙", "chacun")}${nb("perfectCs", "Semaine parfaite (7 jours sur 7)", "🪙")}
       <h3 class="optt">🏠 Accueil</h3>
-      ${sw("bubble", "Bulle de Roxy dans la carte du haut", "une phrase du moment ; toucher = « Propose-moi »")}${sw("miniBW", "Mini-carte en noir et blanc", "pour ne pas la confondre avec la grande carte")}${sw("enqPill", "Pastille du dossier d'enquête", "point rouge tant que l'épisode n'est pas écouté")}
-      ${sw("neon", "Grande carte néon", "fond sombre, ta dernière balade en néon (il s'éteint doucement si Roxy attend, se rallume au retour), couleur selon la saison")}${sw("hier", "Mini-carte ronde « Hier »", "ta dernière balade qui se redessine, toucher = Mes balades")}${sw("edgeIco", "Trésor et billets au bord de l'écran", "une flèche vers le trésor, une flèche et la distance vers le cadeau argenté")}${sw("wxFx", "Météo animée sur la carte", "pluie, neige (pluie = neige du 1er décembre au 31 janvier), brouillard")}${sw("g1", "Haut et carte comme la maquette G1", "une seule carte en haut (Salut, météo, phrase de Roxy, tirelire, place, dossier), la carte en plein écran derrière")}${sw("tuiles", "Anciennes tuiles en bas (trésor, billets, classement, Ta semaine)", "éteint = accueil G1 : trésor et billets au bord, place dans la bulle")}
+      ${sw("bubble", "Phrase de Roxy en haut", "la météo et une rue à aller voir ; la toucher = parler à Roxy")}${sw("enqPill", "Pastille du dossier d'enquête", "point rouge tant que l'épisode n'est pas écouté")}
+      ${sw("neon", "Grande carte néon", "ta dernière balade en néon (elle s'éteint doucement si Roxy attend, se rallume au retour), couleur selon la saison")}${sw("hier", "Mini-carte ronde « Hier »", "ta dernière balade qui se redessine, toucher = Mes balades")}${sw("wxFx", "Météo animée sur la carte", "pluie, neige (pluie = neige du 1er décembre au 31 janvier), brouillard")}
       ${sw("rangement", "Nouveau rangement des menus", "onglet Mes balades, Album en fiche, menu Moi allégé, Roxy avec Propose-moi, plus de série")}
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
@@ -5260,7 +5269,7 @@
   // tiré au sort avec la semaine, puis posé sur une rue ou un chemin ouvert à tous (Overpass : pas de voie privée, pas de résidence).
   // Éric peut le placer à la main (Superviseur › Carte du trésor, Worker « hpos ») : il est alors le même pour tout le monde.
   // UN SEUL gagnant : le premier de la maison à l'atteindre gagne 500 clebsous, en plus du plafond (Worker POST /treasure).
-  const HUNT_ZONE = 200, HUNT_FIRST = 500, HUNT_CLOUD = 400, HUNT_MIN = 800, HUNT_MAX = 1500;
+  let HUNT_FIRST = 500; const HUNT_ZONE = 200, HUNT_CLOUD = 400, HUNT_MIN = 800, HUNT_MAX = 1500;
   const OVERPASS = "https://overpass-api.de/api/interpreter";
   // ☁️ centre du nuage du trésor : décalé de 100 à 300 m du trésor, le même sur tous les téléphones (tiré avec la semaine)
   function huntCloud(h){
@@ -5399,7 +5408,7 @@
   // Même principe que le trésor doré : UN SEUL cadeau pour toute la maison, UN SEUL gagnant (Worker POST /silver-found), caché sous un nuage argenté.
   // Il vaut 250 clebsous hors plafond. Il est posé À LA MAIN par Éric (Superviseur › Carte du superviseur › « Cadeau argenté ici ») et reste
   // jusqu'à ce qu'on le trouve (ou qu'Éric le retire). Le téléphone ne reçoit que sa position (comme le trésor) et n'envoie jamais la sienne.
-  const SILVER_CS = 250, SILVER_CLOUD = 350;
+  let SILVER_CS = 250; const SILVER_CLOUD = 350;
   const silverSrv = () => { const sv = store.get("wouaf-silver", null); return sv && sv.id && sv.lat != null ? sv : null; };
   function silverCenter(sv){   // centre du nuage : décalé de 80 à 200 m, le même sur tous les téléphones (tiré avec l'identifiant)
     let x = 13; for (const c of "argent" + sv.id) x = (x * 31 + c.charCodeAt(0)) >>> 0;
@@ -5870,7 +5879,7 @@
       </div></div>`;
     };
     const alerts = (j.alerts || []).map(a => `<div class="warnline">🚨 <b>${escN(a.walker)}</b> a trouvé ${a.kind === "silver" ? "le cadeau argenté" : "le trésor de la semaine"} puis annulé sa balade : personne n'a été payé.
-        <div class="btns" style="flex-direction:row;gap:8px;margin-top:6px"><button data-al="${a.id}" data-give="1" style="flex:1">Redonner ${a.kind === "silver" ? SILVER_CS : HUNT_FIRST}</button><button class="ghost" data-al="${a.id}" style="flex:1">Ignorer</button></div></div>`).join("");
+        <div class="btns" style="flex-direction:row;gap:8px;margin-top:6px"><button data-al="${a.id}" data-give="1" style="flex:1">Redonner ${a.cs || (a.kind === "silver" ? SILVER_CS : HUNT_FIRST)}</button><button class="ghost" data-al="${a.id}" style="flex:1">Ignorer</button></div></div>`).join("");
     // 💶 paies de la semaine à verser (v2.6)
     const toPay = []; for (const pw of j.pays || []) for (const wk in pw.w || {}){ const x = pw.w[wk]; if (x.eur > 0) toPay.push({ walker: pw.walker, wk, eur: x.eur, paid: x.paid }); }
     toPay.sort((a, b) => (a.paid ? 1 : 0) - (b.paid ? 1 : 0) || b.wk.localeCompare(a.wk));
@@ -6026,7 +6035,7 @@
   });
 
   // ---------- 👯 Balade à deux ----------
-  const DUO_PTS = 15;
+  let DUO_PTS = 15;
   async function duoCheck(press){
     if (!PUSH_API || !gw || !profile.walker) return null;
     try{ const j = await (await api("/duo", { walker: profile.walker, s: t0, press: press ? 1 : 0 })).json(); return j.partner || null; }catch(e){ return null; }
@@ -6363,8 +6372,8 @@
   function cancelWalk(){
     shadowClear();
     // 🏴‍☠️ trésor trouvé puis balade annulée : personne n'est payé, on prévient le superviseur (il peut redonner les 500 clebsous)
-    if (gw && gw.hunt && !isTester() && PUSH_API && profile.walker && game.hunt) api("/alert", { walker: profile.walker, kind: "hunt", week: game.hunt.wk }).catch(() => {});
-    if (gw && gw.silver && !isTester() && PUSH_API && profile.walker && gw.silverId) api("/alert", { walker: profile.walker, kind: "silver", week: gw.silverId }).catch(() => {});   // 🥈 pareil pour le cadeau argenté
+    if (gw && gw.hunt && !isTester() && PUSH_API && profile.walker && game.hunt) api("/alert", { walker: profile.walker, kind: "hunt", week: game.hunt.wk, cs: gw.hunt }).catch(() => {});
+    if (gw && gw.silver && !isTester() && PUSH_API && profile.walker && gw.silverId) api("/alert", { walker: profile.walker, kind: "silver", week: gw.silverId, cs: gw.silver }).catch(() => {});   // 🥈 pareil pour le cadeau argenté
     if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
     watchId = null; clearInterval(tick); clearInterval(stillTimer); stillTimer = null; cancelHome(); hideBanner(); pocketOff(); $("#radar").textContent = ""; clearWalkFog(); walkUIEnd();
     try{ if (wakeLock) wakeLock.release(); }catch(e){} wakeLock = null;
@@ -7375,8 +7384,8 @@
     $("#miniNone").textContent = c ? "" : "🗺️ Ton quartier apparaîtra ici après ta première balade";
     const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const g = cv.getContext && cv.getContext("2d"); if (!g) return;
-    const neon = !!opt("neon"), nuit = neon || document.body.classList.contains("nuit"), bw = !neon && !!opt("miniBW"); box.classList.toggle("bw", bw); box.classList.toggle("neon", neon); const NC = neon ? neonState() : null;
-    g.scale(dpr, dpr); g.fillStyle = neon ? "#070b09" : bw ? (nuit ? "#0b0b0c" : "#ececec") : nuit ? "#10151d" : "#e6ece3"; g.fillRect(0, 0, W, H);
+    const neon = !!opt("neon"), dark = document.body.classList.contains("nuit"), nlight = neon && !dark, nuit = (neon && dark) || dark, bw = !neon && !!opt("miniBW"); box.classList.toggle("bw", bw); box.classList.toggle("neon", neon); const NC = neon ? neonState() : null;   // v4.9.8 : néon clair (nlight) quand le téléphone est en mode clair
+    g.scale(dpr, dpr); g.fillStyle = nlight ? "#e9ede7" : neon ? "#070b09" : bw ? (nuit ? "#0b0b0c" : "#ececec") : nuit ? "#10151d" : "#e6ece3"; g.fillRect(0, 0, W, H);
     const dog = $("#miniDog");
     if (!c){ dog.style.display = "none"; $("#miniPct").textContent = ""; $("#miniTr").textContent = ""; return; }
     const G1 = !!opt("g1") && document.documentElement.classList.contains("homeb2"), mT = G1 ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mapTop")) || 0) : 0;
@@ -7385,7 +7394,7 @@
     g.strokeStyle = nuit ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.05)"; g.lineWidth = 1;
     for (let x = (cx % 26); x < W; x += 26){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     for (let y = (cy % 26); y < H; y += 26){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-    g.fillStyle = neon ? "rgba(110,240,143,.045)" : bw ? (nuit ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.07)") : nuit ? "rgba(243,239,230,.06)" : "rgba(79,154,124,.13)";
+    g.fillStyle = nlight ? "rgba(47,93,58,.07)" : neon ? "rgba(110,240,143,.045)" : bw ? (nuit ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.07)") : nuit ? "rgba(243,239,230,.06)" : "rgba(79,154,124,.13)";
     for (const k in game.seen || {}){
       const [i, j] = k.split(":").map(Number), [x1, y1] = XY({ lat: i * 0.0009, lon: j * 0.0013 }), [x2, y2] = XY({ lat: (i + 1) * 0.0009, lon: (j + 1) * 0.0013 });
       if (x2 < 0 || x1 > W || y1 < 0 || y2 > H) continue; g.fillRect(x1, y2, x2 - x1, y1 - y2);
@@ -7400,11 +7409,12 @@
       const draw = (list, col, w, glow) => { if (!list.length) return; g.save(); g.strokeStyle = col; g.lineWidth = w; if (glow){ g.shadowColor = bw ? (nuit ? "rgba(255,255,255,.85)" : "rgba(0,0,0,.4)") : "rgba(198,255,61,.8)"; g.shadowBlur = 6; }
         g.beginPath(); for (const [p1, p2] of list){ g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); } g.stroke(); g.restore(); };
       if (neon){
-        draw(usual, "#26322d", 3, false);
-        g.save(); g.globalAlpha = NC.a; g.strokeStyle = NC.col; g.lineWidth = 3.4; g.shadowColor = NC.col; g.shadowBlur = 12 * NC.a;
+        draw(usual, nlight ? "#b6c2b6" : "#26322d", 3, false);
+        const col = nlight ? NC.light : NC.col;
+        g.save(); g.globalAlpha = NC.a; g.strokeStyle = col; g.lineWidth = 3.4; g.shadowColor = col; g.shadowBlur = (nlight ? 3 : 12) * NC.a;
         try{ const tr = getTraces(); const lt = tr.length ? tr[tr.length - 1] : null; if (lt){ const pts = decPoly(lt.s, 5); g.beginPath(); pts.forEach((q, i2) => { const [x, y] = XY(q); i2 ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); } }catch(e){}
         g.restore();
-        g.save(); g.setLineDash([2, 7]); draw(fresh, "#f0c24b", 3.2, true); g.restore(); }
+        g.save(); g.setLineDash([2, 7]); draw(fresh, nlight ? "#c48a0c" : "#f0c24b", 3.2, !nlight); g.restore(); }
       else{ draw(usual, bw ? (nuit ? "#6f7378" : "#9a9da2") : nuit ? "#3d6e5d" : "#4f9a7c", 3.2, false); draw(fresh, bw ? (nuit ? "#ffffff" : "#111111") : nuit ? "#c6ff3d" : "#8bc400", 3.4, true); }
       nFresh = fresh.length; nUsual = usual.length; }catch(e){}
     const leg = $("#miniLeg"); if (leg){ leg.hidden = !(nFresh || nUsual); leg.querySelector(".fresh").hidden = !nFresh; leg.querySelector(".usual").hidden = !nUsual; }
@@ -7446,9 +7456,9 @@
   }
   // v4.9.5 néon : couleur selon la saison, s'éteint doucement si Roxy attend (de 24 h à 4 jours), se rallume dès qu'une balade est faite
   function neonState(){
-    const m = new Date().getMonth() + 1, col = (m === 12 || m <= 2) ? "#7fd4ff" : m <= 5 ? "#6ef08f" : m <= 8 ? "#ffd25a" : "#ff9a5a";
+    const m = new Date().getMonth() + 1, col = (m === 12 || m <= 2) ? "#7fd4ff" : m <= 5 ? "#6ef08f" : m <= 8 ? "#ffd25a" : "#ff9a5a", light = (m === 12 || m <= 2) ? "#2a7fc0" : m <= 5 ? "#2f9d55" : m <= 8 ? "#c4900f" : "#d0662a";
     let h = 0; try{ const l = lastWalk(); h = l ? (Date.now() - l.t) / 3600000 : 0; }catch(e){}
-    return { col, a: Math.max(.3, Math.min(1, 1 - (h - 24) / 96 * .7)) };
+    return { col, light, a: Math.max(.3, Math.min(1, 1 - (h - 24) / 96 * .7)) };
   }
   // mini-carte ronde « Hier » : la dernière balade (avant aujourd'hui, sinon la dernière) se redessine en boucle
   let hierRaf = 0, hierT0 = 0, hierPts = null;
@@ -7460,7 +7470,10 @@
     const pts = decPoly(t.s, 5); if (pts.length < 2) return null;
     const lg = getLog().find(e => !e.void && Math.abs((e.id || 0) - (t.t || 0)) < 20 * 60000) || null;
     const isY = t.d != null && t.d === today - 1;
-    return { pts, min: lg ? lg.min : 0, km: lg ? (lg.m || lg.routeM || 0) / 1000 : 0, lab: isY ? "Hier" : "Dernière" };
+    let km = lg ? (lg.m || lg.routeM || 0) / 1000 : 0;
+    if (!km){ let m = 0; for (let i = 1; i < pts.length; i++) m += dist(pts[i - 1], pts[i]); km = m / 1000; }   // v4.9.8 : sinon, la longueur du trajet
+    const when = t.t ? new Date(t.t) : null, lab = isY ? "Hier" : t.d === today ? "Aujourd'hui" : when ? `Le ${when.getDate()}/${when.getMonth() + 1}` : "Dernière";
+    return { pts, min: lg ? lg.min : 0, km: km >= 0.05 ? km : 0, lab };
   }
   function hierDraw(ts){
     const cv = $("#hierCv"), box = $("#hierMap"); if (!cv || !box || box.hidden || !hierPts){ hierRaf = 0; return; }
@@ -7534,7 +7547,8 @@
     const g = cv.getContext("2d"); g.clearRect(0, 0, W, H);
     if (wxKind === "fog"){ const gr = g.createLinearGradient(0, 0, 0, H); const o = .12 + .05 * Math.sin(ts / 2500); gr.addColorStop(0, `rgba(220,226,230,${o})`); gr.addColorStop(1, `rgba(220,226,230,${o * 2})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); wxRaf = requestAnimationFrame(wxTick); return; }
     const N = wxKind === "snow" ? 60 : 80; while (wxP.length < N) wxP.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.2, v: .5 + Math.random(), p: Math.random() * 6 });
-    g.fillStyle = "rgba(255,255,255,.85)"; g.strokeStyle = "rgba(170,205,255,.55)"; g.lineWidth = 1.2;
+    const lt = !document.body.classList.contains("nuit");
+    g.fillStyle = lt ? "rgba(140,160,185,.85)" : "rgba(255,255,255,.85)"; g.strokeStyle = lt ? "rgba(70,110,170,.5)" : "rgba(170,205,255,.55)"; g.lineWidth = 1.2;
     for (const q of wxP){
       if (wxKind === "snow"){ q.y += q.v * 1.3; q.x += Math.sin(ts / 900 + q.p) * .5; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 6.3); g.fill(); }
       else { q.y += q.v * 11; q.x -= q.v * 2; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 2.5, q.y - 11); g.stroke(); }
@@ -8180,7 +8194,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.7";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.8";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -8489,6 +8503,11 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
   }
   window.addEventListener("hashchange", () => { if (location.hash === "#go") goFromShortcut(); });
 
+  // 💰 v4.9.8 : montants réglables par le superviseur (Options › Montants), à partir de maintenant seulement
+  applyOpts = () => { const n = (k, d) => { const v = +opt(k); return isFinite(v) && v >= 0 ? Math.round(v) : d; };
+    HUNT_FIRST = n("huntCs", 500); SILVER_CS = n("silverCs", 250); CHEST_EUR = n("chestCs", 100) / CS; DEFI_PTS = n("defiCs", 10);
+    RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS; };
+  try{ applyOpts(); }catch(e){}
   window.__wouaf = { renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>

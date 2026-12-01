@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     check("pluie en décembre/janvier = neige, sinon pluie", k in ("snow", "rain"), k)
     P.screenshot(path="/tmp/g1.png")
     check("canvas météo visible", not P.evaluate("document.querySelector('#wxFx').hidden"))
-    # v4.9.7 : plus de tuiles en bas (comme la maquette G1), place dans la bulle
+    # v4.9.8 : plus de tuiles en bas (comme la maquette G1), place dans la bulle
     g = P.evaluate("""() => { const v = s => { const e = document.querySelector(s); return !!(e && e.offsetParent); };
       return { tiles: v('#goFloat .btiles'), week: v('#weekBar'), pill: v('#g1Rank'), cls: document.documentElement.classList.contains('notiles') }; }""")
     check("pas de tuiles ni de « Ta semaine » en bas", g["cls"] and not g["tiles"] and not g["week"], g)

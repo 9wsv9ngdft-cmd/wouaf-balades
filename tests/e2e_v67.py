@@ -1,4 +1,4 @@
-"""v4.9.7 : haut et carte comme la maquette G1, ligne trésor / cadeau sous la carte, superviseur sans brouillard (vraie carte pour les pixels).
+"""v4.9.8 : haut et carte comme la maquette G1, ligne trésor / cadeau sous la carte, superviseur sans brouillard (vraie carte pour les pixels).
 Lancer d'abord tests/build-leaflet.sh (vraie carte), node tests/serve-worker.mjs et python3 -m http.server 8000."""
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,13 +25,13 @@ with sync_playwright() as pw:
     P.evaluate(SETUP); P.wait_for_timeout(1200)
     r = lambda s: P.evaluate("(" + R + ")(" + json.dumps(s) + ")")
     g1, card, tab, hero = r("#g1Top"), r("#goCard"), r("#tabbar"), r(".heroRow")
-    check("une seule carte en haut (l'ancienne bulle est cachée)", g1["d"] == "block" and hero["d"] == "none", (g1, hero))
+    check("une bande fine en haut (l'ancienne bulle est cachée)", g1["d"] == "flex" and hero["d"] == "none" and g1["b"] - g1["t"] <= 64, (g1, hero))
     check("la carte prend tout l'écran : du haut jusqu'aux onglets, sans marges", card["t"] == 0 and card["l"] == 0 and card["r"] == 390 and abs(card["b"] - tab["t"]) <= 1, (card, tab))
     check("la carte du haut flotte par-dessus la carte", P.evaluate("(() => { const b = document.querySelector('#g1Top').getBoundingClientRect(); const e = document.elementFromPoint(b.left + 20, b.top + 20); return !!e.closest('#g1Top'); })()"))
     t = P.inner_text("#g1Top")
-    check("ligne 1 : Salut + météo", "Salut Marguerite" in t and "-1° · neige" in t, t)
+    check("plus de « Salut » ni de prénom coupé", "Salut" not in t, t)
     check("ligne 2 : la phrase de Roxy avec sa photo", "neige" in P.inner_text("#g1SayT") and P.evaluate("!!document.querySelector('#g1Av').getAttribute('src')"), P.inner_text("#g1SayT"))
-    check("ligne 3 : tirelire, place, dossier", P.inner_text("#g1Purse").strip() != "" and P.inner_text("#g1Rank").strip() != "", t)
+    check("tirelire et place en petit, assez grandes pour le doigt", P.evaluate("['#g1Purse','#g1Rank'].every(s => { const b = document.querySelector(s).getBoundingClientRect(); return b.height >= 40 && b.width >= 44 && b.width <= 110; })"))
     check("plus de barre de niveau ni de « jusqu'à + » sur l'accueil", not P.locator("#lvlRow").is_visible() and not P.locator("#purseUp").is_visible())
     lot = P.inner_text("#lotLine") if P.locator("#lotLine").is_visible() else ""
     check("cadeau argenté = ligne fixe en bas (direction + distance)", "🥈" in lot and ("m" in lot), lot)
@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     check("toucher la place = classement", "Semaine" in P.inner_text("#sheet"), P.inner_text("#sheet")[:80])
     P.click("#sheetX"); P.wait_for_timeout(500)
     P.click("#g1Say"); P.wait_for_timeout(600)
-    check("toucher la phrase de Roxy = question du départ", "Tu gères ta balade" in P.inner_text("#sheet"), P.inner_text("#sheet")[:120])
+    check("toucher la phrase de Roxy = lui parler (tchat)", "rien n'est envoyé" in P.inner_text("#sheet") and "Tu gères ta balade" not in P.inner_text("#sheet"), P.inner_text("#sheet")[:120])
     P.click("#sheetX"); P.wait_for_timeout(500)
     P.mouse.click(300, 500); P.wait_for_timeout(600)
     check("toucher la carte (sous la carte du haut) = question du départ", "Tu gères ta balade" in P.inner_text("#sheet"), P.inner_text("#sheet")[:120])
@@ -55,6 +55,17 @@ with sync_playwright() as pw:
     P.click("#sheetX"); P.wait_for_timeout(400)
     check("pas de bouton Brouillard chez un promeneur", not P.evaluate("document.body.classList.contains('supfog')"))
     P.evaluate("window.__OPT = { g1: false }; window.__wouaf.renderHome(); window.__wouaf.placeHome(); window.__wouaf.drawMiniMap();"); P.wait_for_timeout(600)
+    P.emulate_media(color_scheme="light"); P.wait_for_timeout(800); P.evaluate("window.__wouaf.drawMiniMap()"); P.wait_for_timeout(400)
+    import io; from PIL import Image
+    bg = Image.open(io.BytesIO(P.screenshot())).convert("RGB").getpixel((330, 450))
+    check("mode clair : la grande carte est claire (plus noire)", bg[0] > 200 and bg[1] > 200, bg)
+    P.emulate_media(color_scheme="dark"); P.evaluate("window.__wouaf.drawMiniMap()"); P.wait_for_timeout(400)
+    o = P.evaluate("window.__wouaf.sheetOptions(), document.querySelector('#sheet').innerText")
+    check("Options : plus de « maquette G1 », montants réglables", "G1" not in o and "Trésor de la semaine" in o and "Cadeau argenté" in o and "Défi du jour" in o, o[:400])
+    P.click("#sheetX"); P.wait_for_timeout(400)
+    P.evaluate("localStorage.setItem('wouaf-opts', JSON.stringify({ huntCs: 300, defiCs: 20 })); window.__wouaf.applyOpts();")
+    P.evaluate("window.__wouaf.sheetBonus ? 0 : 0")
+    check("montants des options appliqués", P.evaluate("window.__wouaf.missions().some(m => /\+20/.test(m.t))"), P.evaluate("window.__wouaf.missions().map(m => m.t)"))
     check("option g1 éteinte : l'ancien haut revient", r(".heroRow")["d"] != "none" and r("#g1Top")["d"] == "none" and r("#goCard")["t"] > 100, (r(".heroRow"), r("#goCard")))
     check("aucune erreur JavaScript", not errs, errs)
     b.close()

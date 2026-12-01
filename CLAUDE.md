@@ -843,3 +843,18 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   téléphone). Rien ne change pour les promeneurs.
 - Tests : `tests/e2e_v67.py` (vraie carte pour le brouillard : lancer `tests/build-leaflet.sh`) ; anciens tests avec `g1: false` (`e2e_common.py`, `e2e_v61.py`, `e2e_v66.py`).
   `e2e_realmap.py` échouait déjà avant (1er écran).
+
+## Version 4.9.8 « Croquette » (APP_NUM 64, libellé 4.9.8, retours d'Éric le 1/12 entre 11 h 01 et 11 h 04, capture de sa 4.9.7)
+- 🫧 **Bande fine en haut** (`#g1Top`, une ligne, `renderG1`) : petite photo de Roxy + sa phrase (`bubbleLine`, « … Tu me parles ? ») → **toucher = parler à Roxy** (`sheetChat`) ;
+  on ne part plus depuis là (on touche la grande carte). Au bout : 🪙 tirelire (`#g1Purse`) et 🏆 place (`#g1Rank`), petites mais ≥ 44 × 40 px, puis le dossier d'enquête. Plus de « Salut X » (prénom coupé) ni de météo à part.
+- 🌗 **Carte en mode clair** : le néon a une version claire (`nlight` dans `drawMiniMap` : fond #e9ede7, couleurs de saison foncées `neonState().light`, pointillés #c48a0c) ;
+  légende, ☁️, %, « Touche la carte », ligne trésor / cadeau, neige en clair aussi. Avant : carte noire sous un haut clair.
+- Légende compacte (pastilles sur une ligne) ; « Touche la carte pour partir » sous la légende (`--mapTop` + 96), plus sur la patte de la maison.
+- ⭕ Rond « Hier » : km tirés du trajet s'il n'y a pas d'entrée au carnet ; étiquette « Hier » / « Aujourd'hui » / « Le 28/11 » ; minutes et km à droite sur deux lignes.
+- Bande vide sous les onglets (zone que l'iPhone garde sous la page) : `#tabbar::after` la peint de la couleur des onglets.
+- 🎛️ **Options** : retirés « maquette G1 », « Anciennes tuiles », « Trésor au bord », « Mini-carte noir et blanc » (plus d'effet ; les réglages restent ceux d'avant) ; texte de la phrase de Roxy mis à jour.
+  **💰 Montants** (nouveau, à partir de maintenant) : trésor `huntCs` 500 · cadeau argenté `silverCs` 250 · coffre `chestCs` 100 · défi du jour `defiCs` 10 · record `recordCs` 50 ·
+  balade à deux `duoCs` 15 · semaine parfaite `perfectCs` 30. `applyOpts()` remplit `HUNT_FIRST`, `SILVER_CS`, `CHEST_EUR`, `DEFI_PTS`, `RECORD_CS`, `DUO_PTS`, `PERFECT_WEEK` (devenus `let`).
+  `/alert` envoie le montant réel (`cs`) et `/alert-resolve` le redonne (avant : 500 / 250 en dur).
+- Revenir en arrière : branches `ancienne-4.9.7` et `ancienne-4.9.6` sur GitHub.
+- Tests : `tests/e2e_v67.py` (bande, tchat, carte claire, options, montants).

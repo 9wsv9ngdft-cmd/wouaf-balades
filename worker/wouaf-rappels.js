@@ -613,7 +613,8 @@ export default {
       const w = String(b.walker || "").slice(0, 30), wk = String(b.week || "").slice(0, 12);
       if (!w || (b.kind !== "hunt" && b.kind !== "silver")) return json({ error:"bad" }, 400);
       const l = (await env.WOUAF.get("alerts", "json")) || [];
-      if (!l.some(a => a.walker === w && a.kind === b.kind && a.week === wk)) l.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), walker: w, kind: b.kind, week: wk, t: Date.now() });
+      const acs = Math.max(0, Math.min(10000, Math.round(+b.cs || 0)));   // v4.9.8 : montant réel (réglable dans Options)
+      if (!l.some(a => a.walker === w && a.kind === b.kind && a.week === wk)) l.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), walker: w, kind: b.kind, week: wk, t: Date.now(), ...(acs ? { cs: acs } : {}) });
       await env.WOUAF.put("alerts", JSON.stringify(l.slice(-30)));
       return json({ ok:true });
     }
@@ -752,7 +753,7 @@ export default {
         if (!a) return json({ error:"not found" }, 404);
         if (b.give){
           const k = "a:" + slug(a.walker), adj = (await env.WOUAF.get(k, "json")) || [];
-          adj.push(a.kind === "silver" ? { id: "g" + a.id, cs: 250, why: "Cadeau argenté redonné par le superviseur", t: Date.now() } : { id: "g" + a.id, cs: 500, why: "Trésor de la semaine redonné par le superviseur", t: Date.now() });
+          adj.push(a.kind === "silver" ? { id: "g" + a.id, cs: a.cs || 250, why: "Cadeau argenté redonné par le superviseur", t: Date.now() } : { id: "g" + a.id, cs: a.cs || 500, why: "Trésor de la semaine redonné par le superviseur", t: Date.now() });
           await env.WOUAF.put(k, JSON.stringify(adj.slice(-50)));
         }
         await env.WOUAF.put("alerts", JSON.stringify(l.filter(x => x.id !== a.id)));
