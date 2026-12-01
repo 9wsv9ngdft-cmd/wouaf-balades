@@ -811,3 +811,13 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🎛️ Tout ça derrière l'option **`rangement`** (Superviseur › Options › Accueil, allumée par défaut) : l'éteindre rend l'ancien rangement. `window.__OPT` = surcharge pour les tests.
 - ↩️ **Revenir en arrière** : tags `v4.9.2` (`3a6ffeb`) et `v4.9.3` (`9bde0b6`) + branche `ancienne-4.9.3` ; ou `git revert` du commit 4.9.4.
 - Tests : `tests/e2e_v65.py` ; les anciens tests tournent avec `rangement` éteint (`new_phone(..., legacy=...)`, `NEWMENUS=1` pour l'inverse).
+
+## Version 4.9.5 « Croquette » (APP_NUM 64, libellé 4.9.5, « code la mini-carte, la carte néon, plein écran » d'Éric le 1/12 : reste de la maquette G1)
+- 🌃 **Carte néon** (option `neon`) : fond #070b09, rues habituelles sombres, dernière balade en néon (`neonState` : couleur selon la saison, bleu glace l'hiver / vert / jaune / orange ;
+  s'éteint doucement de 24 h à 4 jours sans balade, jusqu'à 30 %, se rallume dès qu'une balade est faite), rues pas faites depuis 7 jours en pointillés dorés. Toucher la carte = `startQuestion` (inchangé).
+- ⭕ **Mini-carte ronde « Hier »** (option `hier`, `#hierMap`, `renderHier`, `hierDraw`) : la dernière balade (celle d'hier, sinon la dernière) se redessine en boucle (5 s) ; légende « Hier · N min · X km » ; toucher = `sheetBalades`. Rien envoyé.
+- 🧭 **Icônes de bord** (option `edgeIco`, `#edTr` `#edSv`, `edgePlace`) : trésor 🏴‍☠️ (flèche seule), cadeau argenté 🥈 (flèche + distance) sur le bord de la carte, dans la direction depuis la maison ; remplacent « ☁️🏴‍☠️ x km ».
+- 🌧️ **Météo animée** (option `wxFx`, `#wxFx`, `wxKindNow`) : pluie, neige (la pluie devient neige du 1er décembre au 31 janvier), brouillard ; 30 images/s, seulement sur l'accueil.
+- Tout dans Superviseur › Options › Accueil (4 interrupteurs). Pas encore fait : écrans Défier / Album au style G, suppression de la page Progrès, avatar du niveau.
+- ↩️ Retour en arrière : branche `ancienne-4.9.4` (= 4.9.4) ; ou éteindre les 4 options.
+- Tests : `tests/e2e_v66.py`.
