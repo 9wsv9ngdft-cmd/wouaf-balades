@@ -36,7 +36,7 @@ def new_phone(pw, name=None, errors=None, init=None, pop=False, acc=False, legac
         if "leaflet.min.js" in u: route.fulfill(body=stub, content_type="application/javascript")
         elif "leaflet.min.css" in u: route.fulfill(body="", content_type="text/css")
         else: route.abort()
-    if (LEGACY if legacy is None else legacy): ctx.add_init_script("window.__OPT = { rangement: false, tuiles: true };")
+    if (LEGACY if legacy is None else legacy): ctx.add_init_script("window.__OPT = { rangement: false, tuiles: true, g1: false };")
     ctx.route("**/cdnjs.cloudflare.com/**", route_cdn)
     ctx.route("**/fonts.googleapis.com/**", lambda r: r.abort())
     ctx.route("**/fonts.gstatic.com/**", lambda r: r.abort())

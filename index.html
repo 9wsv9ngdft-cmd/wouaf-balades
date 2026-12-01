@@ -120,6 +120,10 @@
   .pick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px} .pick button{flex:1 1 auto;min-width:64px;background:var(--card);color:var(--ink);border:1px solid var(--line)} .pick button.on{background:var(--green,#2f5d3a);color:#fff;border-color:transparent} .pick button:disabled{opacity:.35}
   #recenter{position:fixed;right:12px;bottom:calc(var(--wbh,200px) + 12px);z-index:900;width:48px;height:48px;border-radius:50%;background:#fff;color:#000;font-size:22px;box-shadow:0 3px 10px rgba(0,0,0,.3);padding:0}
   body:not(.walking) #recenter{display:none}
+  #fogBtn{display:none;position:fixed;right:12px;z-index:1100;height:40px;padding:0 14px;border-radius:99px;border:0;background:rgba(20,25,34,.86);color:#fff;font-size:14px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer}
+  #fogBtn.on{background:#f3f4f1;color:#1a2130}
+  body.supfog.explore #fogBtn{display:block;bottom:calc(env(safe-area-inset-bottom) + 92px)}
+  body.supfog.walking #fogBtn{display:block;bottom:calc(var(--wbh,200px) + 70px)}
   #pocket{position:fixed;inset:0;background:#000;z-index:5000;display:flex;align-items:center;justify-content:center;text-align:center;color:#b5b5b5;user-select:none;-webkit-user-select:none}
   #pocket[hidden]{display:none}
   #pocket .pk{display:flex;flex-direction:column;gap:10px;font-size:17px;padding:0 24px} #pocket b{font-size:22px;color:#d0d0d0} #pocket small{font-size:15px;line-height:1.5;color:#c4c4c4}
@@ -1031,6 +1035,41 @@
   /* 🎅 bonnet de Noël dessiné (décembre), petite couronne sur le pompon si on l'a */
   .roxy .a-xmas{margin-top:-.42em;margin-left:.12em} .roxy .a-xmas svg{display:block;width:1.95em;height:auto;transform:rotate(-8deg);filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
   html.homeb2 .heroDog .roxy .a-xmas{font-size:18px;top:-19px}
+
+  /* v4.9.7 (maquette G1) : une seule carte en haut + la carte en plein écran derrière tout (option g1) */
+  .g1top{display:none}
+  .tama-grid .tgain{all:unset;box-sizing:border-box;cursor:pointer;display:block;text-align:center;background:#f6f2ea;border-radius:12px;padding:9px 8px} @media (prefers-color-scheme: dark){ .tama-grid .tgain{background:#242b26} }
+  html.homeb2.g1 .heroRow{display:none !important}
+  html.homeb2.g1 .g1top{display:block;position:relative;z-index:7;margin-top:14px;background:rgba(20,28,26,.82);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:14px 16px;color:#e8ecf2;font-family:-apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  html.homeb2.g1 body:not(.nuit) .g1top{background:rgba(255,255,255,.88);border-color:rgba(0,0,0,.08);color:#1a2130}
+  .g1r1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .g1hi{font-size:24px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .g1wx{all:unset;font-size:15px;color:#c9d2df;white-space:nowrap;cursor:pointer} body:not(.nuit) .g1wx{color:#4d5549} .g1wx:empty{display:none}
+  .g1say{all:unset;box-sizing:border-box;margin-top:8px;width:100%;background:rgba(255,255,255,.07);border-radius:14px;padding:8px 10px;display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.3;cursor:pointer;text-align:left}
+  body:not(.nuit) .g1say{background:rgba(0,0,0,.05)}
+  .g1say img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+  .g1pills{display:flex;gap:8px;margin-top:10px;align-items:center}
+  .g1p{all:unset;box-sizing:border-box;flex:1;height:34px;border-radius:999px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+  body:not(.nuit) .g1p{background:rgba(0,0,0,.06)}
+  .g1p.gold{color:#f0c24b} body:not(.nuit) .g1p.gold{color:#8a6410}
+  .g1enq{all:unset;position:relative;width:44px;height:44px;flex:none;border-radius:50%;background:#c9a46a;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .g1enq[hidden]{display:none}
+  .g1enq .dot{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#ff7b72;border:2px solid #141c1a}
+  .g1enq .dot[hidden]{display:none}
+  html.homeb2.g1 #goCard{left:0;right:0;top:0;border-radius:0 !important;border:0 !important;box-shadow:none !important}
+  html.homeb2.g1 #goCard .minimap{border-radius:0 !important;border:0 !important}
+  html.homeb2.g1 #miniExplo{top:calc(var(--mapTop,260px) + 10px)}
+  html.homeb2.g1 #goCard .minimap .mleg{top:calc(var(--mapTop,260px) + 10px)}
+  html.homeb2.g1 #heroSay,html.homeb2.g1 body.nuit #heroSay{top:calc(var(--mapTop,260px) + 10px)}
+  html.homeb2.g1 .edgeico,html.homeb2.g1 #miniTr{display:none !important}
+  html.homeb2.g1 .hiermap #hierCap{left:100%;top:50%;transform:translateY(-50%);margin:0 0 0 12px;background:none;padding:0;font-size:15px;text-align:left;white-space:pre-line;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+  html.homeb2.g1 .gofloat:not(:has(.arena)),html.homeb2.g1 body:not(.nuit) .gofloat:not(:has(.arena)){background:none !important}
+  html.homeb2.g1 #goCard:has(.hiermap:not([hidden])) .minimap .mtap{left:50%;bottom:calc(var(--floatH,60px) + 156px)}
+  html.homeb2.g1 #goCard .minimap .mpct{background:rgba(0,0,0,.45);color:#f3efe6;border:1px solid rgba(255,255,255,.12)}
+  .lotline{display:none}
+  html.homeb2.g1 .lotline:not([hidden]){display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+  .lotline button{all:unset;box-sizing:border-box;height:30px;padding:0 12px;border-radius:99px;background:rgba(10,14,12,.72);border:1px solid rgba(255,255,255,.12);color:#e8ecf2;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+  .lotline .gold{color:#f0c24b} .lotline .silver{color:#dfe5ee}
 </style>
 </head>
 <body>
@@ -1045,6 +1084,11 @@
 <main class="wrap">
   <div id="recapbox"></div>
   <div class="panel">
+    <div class="g1top" id="g1Top">
+      <div class="g1r1"><span class="g1hi" id="g1Hi"></span><button class="g1wx" id="g1Wx" type="button" aria-label="Météo · dernières sorties"></button></div>
+      <button class="g1say" id="g1Say" type="button"><img id="g1Av" alt=""><span id="g1SayT"></span></button>
+      <div class="g1pills"><button class="g1p gold" id="g1Purse" type="button"></button><button class="g1p" id="g1Rank" type="button"></button><button class="g1enq" id="g1Enq" type="button" hidden aria-label="Enquête de Roxy : le dossier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2a1d0c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h5M8 16h3"/><circle cx="16.5" cy="14.5" r="2.2"/></svg><i class="dot" id="g1EnqDot" hidden></i></button></div>
+    </div>
     <div class="heroRow"><div class="hero">
       <button class="heroDog" id="heroDog" aria-label="Caresser Roxy"></button>
       <button class="crownBtn ghost" id="crownBtn" hidden aria-label="Classement des explorateurs">👑</button>
@@ -1072,7 +1116,7 @@
       <div class="dbar" aria-hidden="true"><i id="durFill"></i></div>
       <button class="gostat" id="goStat" aria-label="Où j'en suis aujourd'hui · dernières sorties de Roxy"></button>
       <button class="weekbar" id="weekBar" aria-label="Ta semaine avec Roxy"><span class="wt"><b>Ta semaine</b><span id="weekTxt"></span></span><span class="wb"><i id="weekFill"></i></span></button>
-      <div class="gofloat" id="goFloat"></div>
+      <div class="gofloat" id="goFloat"><div class="lotline" id="lotLine" hidden></div></div>
     </div>
     <div class="gohint" id="goHint" hidden></div>
     <button id="locate" class="ghost" style="display:none">🗺️ Proposer des parcours</button>
@@ -1140,6 +1184,7 @@
 </div>
 
 <button id="recenter" aria-label="Recentrer la carte sur moi" hidden>📍</button>
+<button id="fogBtn" type="button" aria-pressed="false">👁️ Brouillard</button>
 <div id="wChips" aria-live="polite"></div>
 <div id="wFlair" hidden></div>
 <button id="wTreasure" hidden aria-label="Direction du trésor"></button>
@@ -1159,7 +1204,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-01.095233";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-01.102122";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -1256,13 +1301,15 @@
   const FogCanvas = L.Canvas.extend({
     _draw(){   // toujours repeindre tout le nuage avant d'effacer les chemins
       const b = this._redrawBounds || this._bounds;
-      if (b){ const c = this._ctx, z = b.getSize(); c.save(); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = FOG_COLOR; c.fillRect(b.min.x - 1, b.min.y - 1, z.x + 2, z.y + 2);
+      if (b){ const c = this._ctx, z = b.getSize(), clear = fogClear(); c.save(); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = FOG_COLOR;
+        if (clear) c.clearRect(b.min.x - 1, b.min.y - 1, z.x + 2, z.y + 2); else c.fillRect(b.min.x - 1, b.min.y - 1, z.x + 2, z.y + 2);   // v4.9.7 : superviseur = carte claire
+        if (clear) c.globalAlpha = .45;   // les nuages du trésor / cadeau / coffre restent, en transparence
         try{ const m = this._map; for (const zo of fogZones()){
           const p = m.latLngToLayerPoint([zo.lat, zo.lon]), e = m.latLngToLayerPoint([zo.lat, zo.lon + zo.r / (111320 * Math.cos(zo.lat * Math.PI / 180))]), rr = Math.max(8, Math.abs(e.x - p.x));
           const col = FOG_ZONE[zo.k], g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr * 1.15);
           g.addColorStop(0, col[0]); g.addColorStop(.7, col[1]); g.addColorStop(1, col[2]);
           c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, rr * 1.15, 0, 2 * Math.PI); c.fill(); } }catch(e){}
-        const pat = fogPattern(c); if (pat){ c.fillStyle = pat; c.fillRect(b.min.x - 1, b.min.y - 1, z.x + 2, z.y + 2); }
+        const pat = clear ? null : fogPattern(c); if (pat){ c.fillStyle = pat; c.fillRect(b.min.x - 1, b.min.y - 1, z.x + 2, z.y + 2); }
         c.restore(); }
       L.Canvas.prototype._draw.call(this);
     },
@@ -1272,9 +1319,19 @@
       ctx.restore();
     }
   });
+  // 👁️ v4.9.7 : sur le téléphone du superviseur, pas de brouillard (carte claire) ; le bouton « 👁️ Brouillard » montre la carte comme les promeneurs
+  const SUPFOG_KEY = "wouaf-supfog";
+  const fogClear = () => { try{ return !!supToken() && !store.get(SUPFOG_KEY, 0); }catch(e){ return false; } };
+  function fogBtnSync(){
+    const b = document.getElementById("fogBtn"); let sup = false; try{ sup = !!supToken(); }catch(e){}
+    document.body.classList.toggle("supfog", sup); if (!b) return;
+    const on = !fogClear(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = on ? "👁️ Brouillard : vu comme les promeneurs" : "👁️ Brouillard";
+  }
   const lampPx = () => { const z = map.getZoom(), c = map.getCenter(); const mpp = 40075016.686 * Math.cos(c.lat * Math.PI / 180) / Math.pow(2, z + 8); return Math.max(2, 2 * LAMP_M / mpp); };
   // fog = { r: toile, line: chemins, cells: anciennes cases sans chemin }
   function fogMake(lines, cells){
+    try{ fogBtnSync(); }catch(e){}
     const r = new FogCanvas({ pane:"fog", padding:.6 }); map.addLayer(r);
     const o = { renderer:r, interactive:false, color:"#000", fillColor:"#000" };
     const line = L.polyline(lines, Object.assign({ weight: lampPx(), opacity:1, lineCap:"round", lineJoin:"round", fill:false, smoothFactor:1.5 }, o)).addTo(map);
@@ -1282,6 +1339,11 @@
     for (const k of cells){ const [i, j] = k.split(":").map(Number); cs.push(L.circle([(i + .5) * 0.0009, (j + .5) * 0.0013], Object.assign({ radius: CELL_LAMP_M, stroke:false, fill:true, fillOpacity:1 }, o)).addTo(map)); }
     return { r, line, cs };
   }
+  document.getElementById("fogBtn").addEventListener("click", () => {
+    store.set(SUPFOG_KEY, store.get(SUPFOG_KEY, 0) ? 0 : 1); fogBtnSync();
+    fogs.forEach(f => { try{ f.r._update(); }catch(e){} });
+    toast(fogClear() ? "🗺️ Carte claire (superviseur)" : "☁️ Tu vois la carte comme les promeneurs", 2200);
+  });
   function fogKill(f){ if (!f) return; map.removeLayer(f.line); f.cs.forEach(c => map.removeLayer(c)); map.removeLayer(f.r); }
   const fogs = new Set();
   map.on("zoomend", () => { const w = lampPx(); fogs.forEach(f => f.line.setStyle({ weight:w })); });
@@ -2030,7 +2092,27 @@
     try{ const up = $("#purseUp"); if (up){ up.textContent = profile.walker && !isTester() ? `jusqu'à +${gainEst(propDur())} aujourd'hui` : ""; up.onclick = sheetBonus; } }catch(e){}
     try{ $("#heroDog").innerHTML = roxyHTML(accList(game.acc)); }catch(e){ $("#heroDog").innerHTML = roxyHTML([]); }
     try{ $("#heroDog").classList.toggle("ping", aventPending()); }catch(e){}   // 🎄 pastille : case de l'Avent pas encore ouverte
+    try{ renderG1(); }catch(e){}
     clearTimeout(renderWho._t); renderWho._t = setTimeout(() => { try{ fitHome(); }catch(e){} }, 60);
+  }
+  // v4.9.7 (maquette G1) : la carte du haut = « Salut X · météo », la phrase de Roxy, puis tirelire · place · dossier ; recopie l'ancienne bulle (cachée)
+  function renderG1(){
+    const box = $("#g1Top"); if (!box) return;
+    const walker = !!profile.walker;
+    $("#g1Hi").textContent = walker ? `Salut ${myName()}` : `Qui promène ${DOG} ?`;
+    let wt = ""; try{ const w = wxNow(); if (w) wt = `${w.t}° · ${w.rainNow ? "pluie" : (wxCode(w.code, w.day)[1] || "")}`.replace(/ · $/, ""); }catch(e){}
+    const wb = $("#g1Wx"); wb.textContent = walker ? wt : ""; wb.onclick = sheetOuts;
+    const av = $("#g1Av"); try{ if (av.getAttribute("src") !== avatar()) av.src = avatar(); }catch(e){}
+    const say = $("#g1Say"), cp = $("#chatPill");
+    if (!walker){ $("#g1SayT").textContent = "Touche ici pour dire qui tu es"; say.onclick = e => { e.stopPropagation(); $("#editWho").click(); }; say.setAttribute("aria-label", "Dire qui tu es"); }
+    else { const t = cp && cp.dataset.m === "go" ? cp.textContent : "💬 Demande-moi"; $("#g1SayT").textContent = t;
+      say.setAttribute("aria-label", "Roxy : " + t + (cp && cp.dataset.m === "go" ? " Toucher pour qu'elle te propose un parcours" : ""));
+      say.onclick = e => { e.stopPropagation(); if (cp && cp.dataset.m === "go") startQuestion(); else sheetChat(); }; }
+    const pu = $("#g1Purse"); let v = 0; try{ v = Math.round(moneyThisMonth() * CS); }catch(e){}
+    pu.textContent = v.toLocaleString("fr-FR"); pu.setAttribute("aria-label", `Ma tirelire : ${v} clebsous`); pu.onclick = e => { e.stopPropagation(); $("#purse").click(); };
+    const rk = $("#g1Rank"); let txt = "🏆"; try{ const { mine } = exploMe(); if (mine) txt = (mine.r === 1 ? "👑 1er" : mine.r + "e"); }catch(e){}
+    rk.textContent = txt; rk.setAttribute("aria-label", "Classement de la semaine" + (/\d/.test(txt) ? " : tu es " + txt.replace("👑 ", "") : "")); rk.onclick = e => { e.stopPropagation(); sheetRanks("week"); };
+    const ep = $("#enqPill"), ge = $("#g1Enq"); ge.hidden = !ep || ep.hidden; $("#g1EnqDot").hidden = !$("#enqDot") || $("#enqDot").hidden; ge.onclick = e => { e.stopPropagation(); sheetEnquetes(); };
   }
   // v2.5 : « ☀️ 14° · ✓ sortie ce matin · 🔥 5 » ou « ☀️ 14° · attend depuis 6 h · 🔥 4 »
   function heroLine(){
@@ -2153,7 +2235,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true };
   const opt = k => { let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; const applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -3434,12 +3516,13 @@
     const cp = $("#chatPill"); if (!cp) return;
     if (!opt("bubble")){ cp.classList.remove("say"); cp.innerHTML = '💬 Demande-moi <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>'; cp.dataset.m = "chat"; return; }
     cp.classList.add("say"); cp.dataset.m = "go"; cp.textContent = bubbleLine(); cp.setAttribute("aria-label", "Roxy : " + cp.textContent + " Toucher pour qu'elle te propose un parcours");
+    try{ renderG1(); }catch(e){}
   }
   function renderEnqPill(){
     const b = $("#enqPill"); if (!b) return;
     let on = false, dot = false; try{ on = opt("enqPill") && enqOn() && !!profile.walker && !isTester(); dot = on && enqCanWalk(); }catch(e){}
     b.hidden = !on; $("#enqDot").hidden = !dot;
-    renderRankPill();
+    renderRankPill(); try{ renderG1(); }catch(e){}
   }
   // v4.9.6 : accueil G1 sans tuiles du bas (option « tuiles » éteinte) : la place de la semaine passe dans la bulle, à côté de la tirelire
   function renderRankPill(){
@@ -4067,7 +4150,7 @@
       ${sw("fine", "Amende un jour sans balade")}${nb("fineAmt", "Montant", "🪙", "dès le 1er décembre")}
       <h3 class="optt">🏠 Accueil</h3>
       ${sw("bubble", "Bulle de Roxy dans la carte du haut", "une phrase du moment ; toucher = « Propose-moi »")}${sw("miniBW", "Mini-carte en noir et blanc", "pour ne pas la confondre avec la grande carte")}${sw("enqPill", "Pastille du dossier d'enquête", "point rouge tant que l'épisode n'est pas écouté")}
-      ${sw("neon", "Grande carte néon", "fond sombre, ta dernière balade en néon (il s'éteint doucement si Roxy attend, se rallume au retour), couleur selon la saison")}${sw("hier", "Mini-carte ronde « Hier »", "ta dernière balade qui se redessine, toucher = Mes balades")}${sw("edgeIco", "Trésor et billets au bord de l'écran", "une flèche vers le trésor, une flèche et la distance vers le cadeau argenté")}${sw("wxFx", "Météo animée sur la carte", "pluie, neige (pluie = neige du 1er décembre au 31 janvier), brouillard")}${sw("tuiles", "Anciennes tuiles en bas (trésor, billets, classement, Ta semaine)", "éteint = accueil G1 : trésor et billets au bord, place dans la bulle")}
+      ${sw("neon", "Grande carte néon", "fond sombre, ta dernière balade en néon (il s'éteint doucement si Roxy attend, se rallume au retour), couleur selon la saison")}${sw("hier", "Mini-carte ronde « Hier »", "ta dernière balade qui se redessine, toucher = Mes balades")}${sw("edgeIco", "Trésor et billets au bord de l'écran", "une flèche vers le trésor, une flèche et la distance vers le cadeau argenté")}${sw("wxFx", "Météo animée sur la carte", "pluie, neige (pluie = neige du 1er décembre au 31 janvier), brouillard")}${sw("g1", "Haut et carte comme la maquette G1", "une seule carte en haut (Salut, météo, phrase de Roxy, tirelire, place, dossier), la carte en plein écran derrière")}${sw("tuiles", "Anciennes tuiles en bas (trésor, billets, classement, Ta semaine)", "éteint = accueil G1 : trésor et billets au bord, place dans la bulle")}
       ${sw("rangement", "Nouveau rangement des menus", "onglet Mes balades, Album en fiche, menu Moi allégé, Roxy avec Propose-moi, plus de série")}
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
@@ -4448,6 +4531,7 @@
           <div><b>🪙 ${Math.round(moneyThisMonth() * CS).toLocaleString("fr-FR")}</b><span>cagnotte de ${monthName(Date.now())}</span></div>
           ${rang() ? "" : `<div><b>🔥 ${alive ? n : 0} j</b><span>série</span></div>`}
           <div><b>${lv.next ? "🪙 " + Math.round(lv.next[0] - game.total).toLocaleString("fr-FR") : "✓"}</b><span>${lv.next ? `pour ${esc(lv.next[1])} 🎁` : "niveau max"}</span></div>
+          ${opt("g1") && profile.walker && !isTester() ? `<button class="tgain" id="tamaGain"><b>🪙 +${gainEst(propDur())}</b><span>à gagner aujourd'hui</span></button>` : ""}
         </div>
         <div class="btns"><button id="tamaGo">▶️ Sortir ${DOG}</button>${rang() ? `<button class="ghost" id="tamaCop">🐕 Copains</button>` : `<button class="ghost" id="tamaProg">🏆 Tous mes progrès</button>`}<button class="ghost" id="tamaClose">Fermer</button></div>
       </div>`);
@@ -4462,6 +4546,7 @@
     $("#rxSay").onclick = () => { closeSheet(); setTimeout(sheetChat, 160); };   // v4.8 : « Parle-moi » = le tchat
     { const b = $("#tamaProg"); if (b) b.onclick = () => { closeSheet(); switchTab("prog"); setTimeout(() => $("#views").scrollIntoView({ behavior:"smooth" }), 50); }; }
     $("#tamaClose").onclick = closeSheet;
+    { const b = $("#tamaGain"); if (b) b.onclick = () => { closeSheet(); setTimeout(sheetBonus, 120); }; }
   }
 
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !state.walk) renderHome(); });
@@ -7294,7 +7379,8 @@
     g.scale(dpr, dpr); g.fillStyle = neon ? "#070b09" : bw ? (nuit ? "#0b0b0c" : "#ececec") : nuit ? "#10151d" : "#e6ece3"; g.fillRect(0, 0, W, H);
     const dog = $("#miniDog");
     if (!c){ dog.style.display = "none"; $("#miniPct").textContent = ""; $("#miniTr").textContent = ""; return; }
-    const mpp = 1700 / W, cx = W / 2, cy = H * .55, kx = 111320 * Math.cos(c.lat * Math.PI / 180);
+    const G1 = !!opt("g1") && document.documentElement.classList.contains("homeb2"), mT = G1 ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mapTop")) || 0) : 0;
+    const mpp = 1700 / W, cx = W / 2, cy = G1 ? mT + (H - mT) * .45 : H * .55, kx = 111320 * Math.cos(c.lat * Math.PI / 180);
     const XY = p => [cx + (p.lon - c.lon) * kx / mpp, cy - (p.lat - c.lat) * 110540 / mpp];
     g.strokeStyle = nuit ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.05)"; g.lineWidth = 1;
     for (let x = (cx % 26); x < W; x += 26){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
@@ -7324,18 +7410,18 @@
     const leg = $("#miniLeg"); if (leg){ leg.hidden = !(nFresh || nUsual); leg.querySelector(".fresh").hidden = !nFresh; leg.querySelector(".usual").hidden = !nUsual; }
     const hu = huntLive();
     const hz = hu && hu.lat != null ? huntCloud(hu) : null, cc = chestCloud();
-    if (cc){ const [x, y] = XY(cc);
+    if (cc && !G1){ const [x, y] = XY(cc);
       if (x > -40 && x < W + 40 && y > -40 && y < H + 40){
         const [x2] = XY({ lat: cc.lat, lon: cc.lon + CHEST_CLOUD / (111320 * Math.cos(cc.lat * Math.PI / 180)) }), rr = Math.max(12, Math.abs(x2 - x));
         const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, "rgba(240,130,90,.45)"); gr.addColorStop(1, "rgba(240,130,90,0)");
         g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 2 * Math.PI); g.fill(); g.font = "16px system-ui"; g.textAlign = "center"; g.fillText("💰", x, y + 5); } }
     const svl = silverLive(), sz = svl ? silverCenter(svl) : null;
-    if (sz){ const [x, y] = XY(sz);
+    if (sz && !G1){ const [x, y] = XY(sz);
       if (x > -40 && x < W + 40 && y > -40 && y < H + 40){
         const [x2] = XY({ lat: sz.lat, lon: sz.lon + SILVER_CLOUD / (111320 * Math.cos(sz.lat * Math.PI / 180)) }), rr = Math.max(12, Math.abs(x2 - x));
         const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, "rgba(176,188,201,.6)"); gr.addColorStop(1, "rgba(176,188,201,0)");
         g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 2 * Math.PI); g.fill(); g.font = "16px system-ui"; g.textAlign = "center"; g.fillText("🥈", x, y + 5); } }
-    if (hz){ const [x, y] = XY(hz);
+    if (hz && !G1){ const [x, y] = XY(hz);
       if (x > -40 && x < W + 40 && y > -40 && y < H + 40){
         const [x2] = XY({ lat: hz.lat, lon: hz.lon + HUNT_CLOUD / (111320 * Math.cos(hz.lat * Math.PI / 180)) }), rr = Math.max(14, Math.abs(x2 - x));
         const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, "rgba(227,177,61,.42)"); gr.addColorStop(1, "rgba(227,177,61,0)");
@@ -7345,6 +7431,18 @@
     try{ $("#miniPct").textContent = game.home ? `${fogStats().pct} %` : ""; }catch(e){}
     $("#miniTr").textContent = hz ? `${arrowTo(c, hz)} ☁️🏴‍☠️ ${fmtKm(Math.max(0, dist(c, hz) - HUNT_CLOUD))}` : "";    try{ miniTapPlace(); }catch(e){}
     try{ extrasHome(c, hz, sz); }catch(e){}
+    try{ lotLine(c, G1 ? hz : null, G1 ? sz : null); }catch(e){}
+  }
+  // v4.9.7 : trésor et cadeau argenté = une petite ligne fixe en bas de la carte (direction depuis la maison), plus rien qui bouge sur la carte
+  function lotLine(c, hz, sz){
+    const el = $("#lotLine"); if (!el) return;
+    const parts = [];
+    if (c && hz) parts.push(`<button class="gold" id="llTr" aria-label="Le trésor de la semaine : par là, ${fmtKm(Math.max(0, dist(c, hz) - HUNT_CLOUD))}">🏴‍☠️ ${arrowTo(c, hz)} trésor par là</button>`);
+    if (c && sz) parts.push(`<button class="silver" id="llSv" aria-label="Le cadeau argenté : ${fmtM(Math.max(0, dist(c, sz) - SILVER_CLOUD))}">🥈 ${arrowTo(c, sz)} ${fmtM(Math.max(0, dist(c, sz) - SILVER_CLOUD))}</button>`);
+    const html = parts.join(""); if (el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
+    el.hidden = !html;
+    const a = $("#llTr"), b = $("#llSv"); if (a) a.onclick = e => { e.stopPropagation(); sheetTreasure(); }; if (b) b.onclick = e => { e.stopPropagation(); sheetSilver(); };
+    try{ const fl = $("#goFloat"); if (fl) document.documentElement.style.setProperty("--floatH", Math.round(fl.getBoundingClientRect().height) + "px"); }catch(e){}
   }
   // v4.9.5 néon : couleur selon la saison, s'éteint doucement si Roxy attend (de 24 h à 4 jours), se rallume dès qu'une balade est faite
   function neonState(){
@@ -7384,7 +7482,8 @@
     const on = !!opt("hier") && homeB2On() && !!(game && game.home || true);
     let d = null; if (on){ try{ d = hierData(); }catch(e){} }
     box.hidden = !d; if (!d){ hierPts = null; return; }
-    hierPts = d; $("#hierCap").textContent = `${d.lab}${d.min ? " · " + d.min + " min" : ""}${d.km ? " · " + d.km.toFixed(1).replace(".", ",") + " km" : ""}`;
+    hierPts = d; { const rest = [d.min ? d.min + " min" : "", d.km ? d.km.toFixed(1).replace(".", ",") + " km" : ""].filter(Boolean).join(" · ");
+      $("#hierCap").textContent = opt("g1") ? d.lab + (rest ? "\n" + rest : "") : `${d.lab}${rest ? " · " + rest : ""}`; }
     if (!hierRaf){ hierT0 = 0; hierRaf = requestAnimationFrame(hierDraw); }
   }
   // icônes au bord de la grande carte : trésor (flèche seule), cadeau argenté (flèche + distance)
@@ -7480,19 +7579,22 @@
   }
   function placeHome(){
     const h = document.documentElement, on = homeB2On();
-    h.classList.toggle("homeb2", on);
+    h.classList.toggle("homeb2", on); h.classList.toggle("g1", !!opt("g1"));
     const fl = $("#goFloat");
     if (fl && !fl.dataset.ok){ fl.dataset.ok = 1; ["#weekBar", "#home"].forEach(sel => { const e = $(sel); if (e) fl.appendChild(e); }); }
     { const tb = $("#tabbar"), hf = $("#homeFoot"); if (tb && hf && hf.parentNode !== tb) tb.appendChild(hf); }   // v4.8 : « v4.8 · CROQUETTE » tout en bas, sous les onglets
     if (!on) return;
     const hero = document.querySelector(".hero"); if (!hero) return;
     const tb = $("#tabbar"), tbOn = !!(tb && getComputedStyle(tb).display !== "none");   // v4.7 : le bas = le haut de la barre d'onglets telle qu'elle est dessinée (plus la hauteur de l'écran : l'iPhone ne dessine rien sous 793)
-    const top = Math.round(hero.getBoundingClientRect().bottom + 12), bot = tbOn ? Math.round(tb.getBoundingClientRect().top) : Math.round(visBottom()), safeB = 34;
-    const gh = Math.max(220, bot - 8 - top);
+    const g1 = !!opt("g1"), g1t = $("#g1Top");
+    const mapTop = g1 && g1t ? Math.round(g1t.getBoundingClientRect().bottom) : 0;
+    const top = g1 ? 0 : Math.round(hero.getBoundingClientRect().bottom + 12), bot = tbOn ? Math.round(tb.getBoundingClientRect().top) : Math.round(visBottom()), safeB = 34;
+    const gh = g1 ? Math.max(220, bot - top) : Math.max(220, bot - 8 - top);   // v4.9.7 (G1) : la carte en plein écran, derrière la carte du haut
+    h.style.setProperty("--mapTop", mapTop + "px");
     let padB = 10;
     try{ const pr = document.createElement("div"); pr.style.cssText = "position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)"; document.body.appendChild(pr); padB = Math.max(10, (parseFloat(getComputedStyle(pr).paddingBottom) || 0) - 8 + 4); pr.remove(); }catch(e){}
     if (tbOn) padB = 10;
-    const key = top + "/" + gh + "/" + padB;
+    const key = top + "/" + gh + "/" + padB + "/" + mapTop;
     h.style.setProperty("--goTop", top + "px"); h.style.setProperty("--goH", gh + "px"); h.style.setProperty("--goPadB", padB + "px");
     if (fl) h.style.setProperty("--floatH", Math.round(fl.getBoundingClientRect().height) + "px");
     if (placeHome.key !== key){ placeHome.key = key; try{ drawMiniMap(); miniTapPlace(); }catch(e){} }
@@ -8078,7 +8180,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.6";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.7";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -8387,7 +8489,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
   }
   window.addEventListener("hashchange", () => { if (location.hash === "#go") goFromShortcut(); });
 
-  window.__wouaf = { wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>

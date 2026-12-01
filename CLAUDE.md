@@ -828,3 +828,18 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   (`#rankPill`, `renderRankPill` → `sheetRanks("week")`). Allumée = anciennes tuiles. L'arène (duel en cours) reste.
 - Le 1/12, la 4.9.6 avait été codée mais pas envoyée sur GitHub (en ligne : 4.9.5, avec les tuiles) : poussée ensuite.
 - Tests : `tests/e2e_v66.py` ; les anciens tests forcent `tuiles: true` (`e2e_common.py`).
+
+## Version 4.9.7 « Croquette » (APP_NUM 64, libellé 4.9.7, décidé par Éric le 1/12 entre 10 h 02 et 10 h 07, « Code » à 10 h 07)
+- 🗺️ **Accueil comme la maquette G1** (option **`g1`**, allumée ; Superviseur › Options › Accueil) : `html.g1` (posé par `placeHome`). **La carte prend tout l'écran** : `#goCard`
+  de 0 jusqu'au haut de la barre d'onglets, sans marges ni coins ; la maison est centrée dans la partie visible sous la carte du haut (`--mapTop`).
+  **Une seule carte en haut** (`#g1Top`, `renderG1`, appelée par `renderWho` / `renderBubble` / `renderEnqPill`) : « Salut X » + météo (`19° · neige`, toucher = dernières sorties) ·
+  phrase de Roxy avec sa petite photo (`#g1Say` : même texte / action que `#chatPill`) · pastilles tirelire (`#g1Purse` → `#purse`), place (`#g1Rank` → `sheetRanks("week")`),
+  dossier d'enquête (`#g1Enq`). L'ancienne bulle (`.heroRow` : grosse photo, barre de niveau, « Demande-moi », « jusqu'à +N ») est cachée ; le niveau et Parle-moi sont dans
+  la fiche de Roxy, avec « 🪙 +N à gagner aujourd'hui » (`#tamaGain` → `sheetBonus`). Légende « Hier » à droite du rond.
+- 🏴‍☠️ 🥈 **Trésor et cadeau argenté = petite ligne fixe** en bas de la carte (`#lotLine`, `lotLine()` dans `drawMiniMap`) : « 🏴‍☠️ ↘ trésor par là » · « 🥈 ↙ 710 m » (direction
+  depuis la maison), toucher = `sheetTreasure` / `sheetSilver`. En g1 : plus d'icônes au bord (`#edTr`, `#edSv`), plus de `#miniTr`, plus de nuages ni d'emoji 🏴‍☠️ 🥈 💰 dessinés sur la carte.
+- 👁️ **Superviseur sans brouillard** (`fogClear()` = téléphone avec jeton superviseur et `wouaf-supfog` ≠ 1) : `FogCanvas._draw` ne peint plus le blanc ni le motif, seulement les
+  nuages trésor / cadeau / coffre à 45 %. Bouton `#fogBtn` « 👁️ Brouillard » (carte d'exploration et balade, `body.supfog`) = voir la carte comme les promeneurs (retenu sur le
+  téléphone). Rien ne change pour les promeneurs.
+- Tests : `tests/e2e_v67.py` (vraie carte pour le brouillard : lancer `tests/build-leaflet.sh`) ; anciens tests avec `g1: false` (`e2e_common.py`, `e2e_v61.py`, `e2e_v66.py`).
+  `e2e_realmap.py` échouait déjà avant (1er écran).

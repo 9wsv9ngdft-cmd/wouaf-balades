@@ -30,12 +30,12 @@ with sync_playwright() as pw:
     check("pluie en décembre/janvier = neige, sinon pluie", k in ("snow", "rain"), k)
     P.screenshot(path="/tmp/g1.png")
     check("canvas météo visible", not P.evaluate("document.querySelector('#wxFx').hidden"))
-    # v4.9.6 : plus de tuiles en bas (comme la maquette G1), place dans la bulle
+    # v4.9.7 : plus de tuiles en bas (comme la maquette G1), place dans la bulle
     g = P.evaluate("""() => { const v = s => { const e = document.querySelector(s); return !!(e && e.offsetParent); };
-      return { tiles: v('#goFloat .btiles'), week: v('#weekBar'), pill: v('#rankPill'), cls: document.documentElement.classList.contains('notiles') }; }""")
+      return { tiles: v('#goFloat .btiles'), week: v('#weekBar'), pill: v('#g1Rank'), cls: document.documentElement.classList.contains('notiles') }; }""")
     check("pas de tuiles ni de « Ta semaine » en bas", g["cls"] and not g["tiles"] and not g["week"], g)
     check("place du classement dans la bulle", g["pill"], g)
-    P.click("#rankPill"); P.wait_for_timeout(700)
+    P.click("#g1Rank"); P.wait_for_timeout(700)
     check("toucher la place = classement", "Semaine" in P.inner_text("#sheet"), P.inner_text("#sheet")[:80])
     P.click("#sheetX"); P.wait_for_timeout(500)
     P.click("#hierMap"); P.wait_for_timeout(700)
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     P.click("#mbX"); P.wait_for_timeout(300)
     P.evaluate("window.__OPT = { neon:false, hier:false, edgeIco:false, wxFx:false }; window.__wouaf.drawMiniMap();")
     P.wait_for_timeout(400)
-    P.evaluate("window.__OPT = Object.assign(window.__OPT, { tuiles:true }); window.__wouaf.renderHome && window.__wouaf.renderHome();"); P.wait_for_timeout(400)
+    P.evaluate("window.__OPT = Object.assign(window.__OPT, { tuiles:true, g1:false }); window.__wouaf.renderHome && window.__wouaf.renderHome();"); P.wait_for_timeout(400)
     check("option « tuiles » allumée : les tuiles reviennent", P.evaluate("!!document.querySelector('#goFloat .btiles').offsetParent && document.querySelector('#rankPill').hidden"))
     check("options éteintes : tout disparaît", P.evaluate("document.querySelector('#hierMap').hidden && document.querySelector('#wxFx').hidden && !document.querySelector('#miniMap').classList.contains('neon')"))
     check("aucune erreur JavaScript", not errs, errs)
