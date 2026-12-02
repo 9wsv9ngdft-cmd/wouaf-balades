@@ -924,3 +924,24 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   (+ rue mystère). Titres « 🔮 Par la rue mystère », « Rues jamais faites, vers … », « Boucle vers … » ; carte du bas : « ✨ N % de rues jamais faites ». **Aucun service d'itinéraire**
   appelé (calcul sur le téléphone, instantané). Moins de 2 boucles ou sans plan : les parcours d'avant (OSRM / Valhalla / BRouter).
 - Tests : `tests/e2e_v72.py` (vraie carte Leaflet, Overpass simulé). `e2e_v61` échoue toujours sur « novembre » (date du jour).
+
+## Version 4.9.14 « Croquette » (APP_NUM 64, libellé 4.9.14, « Code » d'Éric le 2/12 à 21 h 22 ; maquettes https://claude.ai/artifact/XHWHXcTuLYxXqtc7Hk7L94 et https://claude.ai/artifact/6dEv1ybhY9ZyRZyseuNKuC)
+- 🗺️ **Carte libre sur l'accueil** (option `carteLibre`, allumée ; `html.cl` posé par `placeHome`) : plus de gros titre en haut (`header` caché), **un seul bandeau** = `#g1Top`
+  (Roxy, phrase, tirelire, place, enquête) tout en haut ; « **Wouaf Balades** · v… » en bas sous les onglets (`renderFoot`) ; 🎄 de l'événement déplacé dans le coin haut gauche
+  de la carte (`#evDeco` → `#evCorner`, « 🎄 Avent ») ; **légende repliée** « ⓘ Légende » coin haut droit (`#legBtn`, `#goCard.legopen`, se referme après 7 s) ; ☁️ et « Touche la carte » cachés ; % plus petit.
+  **Gestes** (`mvInit`, `mv = { dx, dy, z }`, `miniView`) : glisser / pincer (transformation CSS de `#miniTilt` pendant le geste, puis `drawMiniMap` redessine avec la nouvelle vue :
+  `mpp = 1700 / W / z`, centre décalé de `dx`, `dy` mètres), molette, zoom 0,6–5, **toucher deux fois = retour à la maison** (`mvHome`), retour seul après 30 s sans toucher ;
+  la carte penchée (relief) se pose à plat au premier toucher (`.minimap.free`) ; **toucher une rue** (`mvInfo`) : « ✓ Faite il y a N jours » / « ✨ Pas faite depuis N jours » /
+  « 🆕 Jamais faite » / rue mystère (rue du plan la plus proche, mes chemins `planTraceIdx`, `game.seen`). **On part en touchant la patte de la maison** (`#miniDog` plus grosse,
+  « Partir », respire ; `role=button`, Entrée) ; toucher ailleurs ne lance plus rien. Option éteinte = ancienne carte (toucher = partir). Tests : `window.__NOCL` (dans `e2e_common`, sauf `cl=True`).
+- 🐛 **La carte qui vit ne s'arrêtait plus de bouger** : `planAnim` s'arrêtait dès qu'une fiche s'ouvrait ou que l'app passait en arrière-plan, sans repartir ; `placeHome` relance `planAnimStart`.
+- 🌈 **Dégradé des rues pas faites** (`freshTier`, `freshDraw`, `FRESH_STY`) : 7–14 j doré pâle fin, 15–30 j or, > 30 j or orangé épais avec halo (les étincelles préfèrent celles-là) ;
+  légende « pas faites : 7 j → 30 j + ». Rien ne change aux gains (Éric : « pas de gains en plus »).
+- 🎬 **Trois gros moments en 3D** (Options › 🎬 : `fxQuartier`, `fxMyst`, `fxCouronne` ; aperçus dans Superviseur › Voir les surprises › 🎬) :
+  - 🏙️ **Le quartier qui se lève** (`fxQuartier`, `fxTown` : immeubles du plan en `InstancedMesh`, rues, mes rues faites en rubans `fxRibbon`) aux paliers 10/25/50/75/100 % des rues
+    (`FX_PALIERS`, `palierOf`, `wouaf-palier` : point de départ posé sans animation à la 1re lecture du %) ; sans 3D : message.
+  - 🔮 **La rue mystère qui s'embrase** (`fxMyst`) à la fin de la balade où elle a été trouvée, à la place du tracé du jour (`gw.mystLine` → `res.mystLine`, aussi pour le testeur).
+  - 👑 **La couronne** (`fxCrown` : photo de Roxy en médaille, couronne dorée) : prise (`crownWatch`, passage 1er en direct), volée (s'envole vers l'autre, sinon le message d'avant),
+    lundi (podium de la semaine passée, une fois : `wouaf-crown-lundi`). File `fxCrownQ` (une après l'autre, quand rien n'est ouvert) ; three.js chargé en arrière-plan (`fxCrownMaybe`), jamais au lancement de l'écran.
+  - Fin de balade : `fxAfterWalk` enchaîne rue mystère (ou tracé du jour), palier, puis le récap.
+- Tests : `tests/e2e_v73.py` (three.js local `/tmp/three.min.js`) ; `e2e_v58` (message de couronne volée après l'essai 3D), `e2e_v68` (11 aperçus), `e2e_v70` (légende) adaptés.

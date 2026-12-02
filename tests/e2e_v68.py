@@ -62,7 +62,7 @@ with sync_playwright() as pw:
     P.screenshot(path="/tmp/annee.png")
     P.click("#fx3d"); P.wait_for_timeout(900)
     check("à la fin d'un aperçu, retour à la fiche des surprises", "Les surprises" in P.inner_text("#sheet"), P.inner_text("#sheet")[:60])
-    check("6 boutons d'aperçu", P.evaluate("document.querySelectorAll('#sheet [data-fx]').length") == 6)
+    check("11 boutons d'aperçu (6 + quartier, rue mystère, 3 couronnes)", P.evaluate("document.querySelectorAll('#sheet [data-fx]').length") == 11)
     P.evaluate("window.__wouaf.sheetOptions()"); P.wait_for_timeout(400)
     check("Options : 4 interrupteurs 🎬", P.evaluate("['fxRelief','fxFin','fxCoffre','fxAnnee'].every(k => document.querySelector('#sheet [data-o=' + k + ']'))"))
     check("aucune erreur JavaScript", not errs, errs)

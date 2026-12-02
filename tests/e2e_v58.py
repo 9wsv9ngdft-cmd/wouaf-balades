@@ -122,7 +122,7 @@ with sync_playwright() as pw:
     P.wait_for_timeout(300)
     check("1re en direct : la vraie couronne sur Roxy", EV(P, "__wouaf.wearCrown()") and EV(P, "!document.querySelector('#crownBtn').hidden"))
     EV(P, "localStorage.setItem('wouaf-explo', JSON.stringify({ wk:'2026-11-16', rank:[{ w:'Tom', r:1 }, { w:'Léa', r:2 }], prev:{ rank:[] } })); __wouaf.crownWatch()")
-    P.wait_for_timeout(1800)
+    P.wait_for_timeout(4500)   # 4.9.14 : on essaie d'abord la couronne en 3D (pas de three.js ici), puis le message
     tt = EV(P, "document.body.innerText")
     check("Tom passe devant : « 😱 Tom m'a piqué la couronne ! »", "piqué la couronne" in tt)
     check("plus de couronne sur Roxy", not EV(P, "__wouaf.wearCrown()"))

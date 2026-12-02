@@ -26,7 +26,7 @@ NO_POP = "try{ if (!window.__wantPop){ const d = new Date(Date.now() - 4*3600000
 NO_ACC = "try{ localStorage.setItem('wouaf-acc-skip', '1'); }catch(e){}"
 
 LEGACY = os.environ.get('NEWMENUS') != '1'   # 4.9.4 : les anciens tests vérifient l'ancien rangement (option « rangement » éteinte) ; v61 et v65 testent le nouveau
-def new_phone(pw, name=None, errors=None, init=None, pop=False, acc=False, legacy=None):
+def new_phone(pw, name=None, errors=None, init=None, pop=False, acc=False, legacy=None, cl=False):
     """Un « téléphone » = un contexte de navigateur isolé (son propre localStorage / IndexedDB)."""
     b = pw.chromium.launch()
     ctx = b.new_context(viewport={"width": 390, "height": 800}, geolocation={"latitude": 48.8566, "longitude": 2.3522}, permissions=["geolocation"])
@@ -37,6 +37,7 @@ def new_phone(pw, name=None, errors=None, init=None, pop=False, acc=False, legac
         elif "leaflet.min.css" in u: route.fulfill(body="", content_type="text/css")
         else: route.abort()
     if (LEGACY if legacy is None else legacy): ctx.add_init_script("window.__OPT = { rangement: false, tuiles: true, g1: false };")
+    if not cl: ctx.add_init_script("window.__NOCL = true;")   # 4.9.14 : les anciens tests gardent l'ancienne carte (toucher la carte = partir) ; cl=True pour la carte libre
     ctx.route("**/cdnjs.cloudflare.com/**", route_cdn)
     ctx.route("**/fonts.googleapis.com/**", lambda r: r.abort())
     ctx.route("**/fonts.gstatic.com/**", lambda r: r.abort())

@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     pp = P.evaluate("window.__wouaf.planPct()")
     check("% juste (environ 1,2 km faits)", pp and 0 < pp["pct"] <= 5 and 0.8 < pp["km"] < 1.6, pp)
     leg = P.evaluate("[...document.querySelectorAll('#miniLeg .lg')].filter(e => !e.hidden).map(e => e.textContent)")
-    check("légende : cette semaine / pas faites depuis 7 jours / jamais faites", "cette semaine" in leg and "jamais faites" in leg and "pas faites depuis 7 jours" in leg, leg)
+    check("légende : cette semaine / pas faites depuis 7 jours / jamais faites", "cette semaine" in leg and "jamais faites" in leg and any("7 j" in x for x in leg), leg)
     check("la carte vit (calque animé)", P.evaluate("document.querySelector('#miniFx').width > 0"))
     P.reload(); P.wait_for_timeout(3000)
     check("2e ouverture : lu sur le téléphone, rien de re-téléchargé", hits["n"] == 1 and P.evaluate("window.__wouaf.planUse()"), hits)
