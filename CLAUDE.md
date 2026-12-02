@@ -901,3 +901,12 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🔑 Superviseur › 🗺️ **Plan du quartier** (`sheetPlan`) : nombre de rues / immeubles / espaces verts, date, % des rues, « Recharger maintenant ».
 - Pas encore (étapes suivantes décidées le 2/12) : une seule carte partout (exploration, chaleur, revoir une balade, balade en cours) ; rue mystère du jour (une par personne, 10 clebsous, option) ; Propose-moi sur le vrai graphe des rues.
 - Tests : `tests/e2e_v70.py` (Overpass simulé : quadrillage, immeubles, parc, rivière ; rien au lancement ; lu au 2e lancement ; %, légende, options).
+
+## Version 4.9.12 « Croquette » (APP_NUM 64, libellé 4.9.12, « une seule carte partout, vas-y, code » d'Éric le 2/12 à 17 h 37 : étape 2 du plan complet)
+- 🗺️ **Une seule carte** (option `planMaps`, allumée ; avec `plan`) : le même plan que l'accueil remplace le fond OpenStreetMap sur **toutes les cartes Leaflet** : balade, exploration,
+  Propose-moi (`map`), carte de chaleur (`heatMap`), guerre des rues (`duelMap`), carte du superviseur (`huntMap`), revoir une balade (`walkMap`). `planMap(m)` (appelée après la création
+  de chaque carte, `planMapsAll` au chargement du plan, après un téléchargement et à chaque changement d'options) ajoute un calque de tuiles `L.GridLayer` (`PlanTilesCls`, classe `planlayer`,
+  `planTileDraw`) : eau, parcs (saison, arbres), rues (mouillées), immeubles en léger volume (≤ 8 px), lumière du moment, toits blancs sous la neige (`planWx`, sans dépendre de l'accueil) ;
+  index par carrés de 200 m (`planBk`, `planQuery`). Couleurs selon le mode du téléphone (`planDark`). Redessiné quand l'heure / la saison / la météo / le mode changent (vérifié à chaque `moveend`).
+- Hors du plan (au-delà de 1,4 km) : la carte habituelle, **atténuée** (`.planmap` : gris pâle en clair, inversée et sombre en mode sombre). Le brouillard, les tracés, les repères et les nuages restent par-dessus, inchangés.
+- Tests : `tests/e2e_v71.py` (vraie carte Leaflet `tests/build-leaflet.sh`, Overpass simulé : exploration et carte de chaleur dessinées, option éteinte). `e2e_v47.py` échouait déjà avant (clic qui attend 30 s).
