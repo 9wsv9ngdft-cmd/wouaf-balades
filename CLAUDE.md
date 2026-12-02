@@ -910,3 +910,17 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   index par carrés de 200 m (`planBk`, `planQuery`). Couleurs selon le mode du téléphone (`planDark`). Redessiné quand l'heure / la saison / la météo / le mode changent (vérifié à chaque `moveend`).
 - Hors du plan (au-delà de 1,4 km) : la carte habituelle, **atténuée** (`.planmap` : gris pâle en clair, inversée et sombre en mode sombre). Le brouillard, les tracés, les repères et les nuages restent par-dessus, inchangés.
 - Tests : `tests/e2e_v71.py` (vraie carte Leaflet `tests/build-leaflet.sh`, Overpass simulé : exploration et carte de chaleur dessinées, option éteinte). `e2e_v47.py` échouait déjà avant (clic qui attend 30 s).
+
+## Version 4.9.13 « Croquette » (APP_NUM 64, libellé 4.9.13, « Fais les 2 » d'Éric le 2/12 : étapes 3 et 4 du plan complet)
+- 🔮 **Rue mystère du jour** (option `myst`, montant `mystCs` = 10 ; Superviseur › Options › Accueil et Montants) : `mystToday()` tire, avec `mystHash(prénom|jour)`, une rue du plan
+  où l'on peut marcher, d'au moins 70 m, à 250 m – 1 km de la maison, **jamais faite** (aucun de mes chemins à moins de 20 m : `planTraceIdx`, index partagé avec `planPct`).
+  Chacun la sienne, la même toute la journée (`game.myst = { d, line, s, hit, done }`, `none` s'il n'y en a pas). Accueil : trait doré épais dans `planRender` + halo qui respire
+  et paillettes qui la parcourent dans `planAnim` ; légende « 🔮 rue mystère » ; ligne dans le pop-up du jour (carte « À gagner »). Balade : deux traits dorés (`mystglow`, `mystline`)
+  dans `drawItems`. `mystCheck` (dans `gameFix`) : 60 % de ses points (un tous les ~20 m, à < 22 m ; 15 points = 300 m suffisent) → toast, `gw.myst` ; `finishGame` : hors plafond
+  (`game.bonus`, `game.total`, `gx.my` retiré par `applyVoid`), même sous 20 min, récap « 🔮 Rue mystère du jour trouvée ». Pas pour le testeur, pas en express. Rien n'est envoyé.
+- 🧭 **Propose-moi plus malin** (option `planRoutes`) : avec le plan, `generate` appelle d'abord `planLoops(start, D)` (départ à < 900 m du centre et à < 150 m d'un carrefour) :
+  28 essais (8 directions × 3 longueurs d'aller), aller qui préfère la direction, les rues jamais faites et la rue mystère, sans revenir sur ses pas ; retour = Dijkstra (`demoHeap`)
+  qui préfère les rues jamais faites (×0,75) et évite l'aller (×3). Gardées : 75–130 % de la durée, 5 au plus, sans doublons (`overlaps`), triées par part de rues jamais faites
+  (+ rue mystère). Titres « 🔮 Par la rue mystère », « Rues jamais faites, vers … », « Boucle vers … » ; carte du bas : « ✨ N % de rues jamais faites ». **Aucun service d'itinéraire**
+  appelé (calcul sur le téléphone, instantané). Moins de 2 boucles ou sans plan : les parcours d'avant (OSRM / Valhalla / BRouter).
+- Tests : `tests/e2e_v72.py` (vraie carte Leaflet, Overpass simulé). `e2e_v61` échoue toujours sur « novembre » (date du jour).

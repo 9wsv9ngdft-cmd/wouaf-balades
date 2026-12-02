@@ -937,6 +937,10 @@
   .planmap .leaflet-tile-pane .leaflet-layer:not(.planlayer){filter:grayscale(1) opacity(.45)}
   @media (prefers-color-scheme: dark){.planmap .leaflet-tile-pane .leaflet-layer:not(.planlayer){filter:invert(1) hue-rotate(180deg) grayscale(.8) brightness(.55)} .planmap.leaflet-container{background:#0a0e14}}
   .minimap .lg.never i{outline:1px solid rgba(127,127,127,.45)}
+  .minimap .lg.myst i{background:#f0b400;box-shadow:0 0 6px #ffd75a}
+  .leaflet-container .mystglow{animation:mystpulse 2.2s ease-in-out infinite}
+  @keyframes mystpulse{50%{stroke-opacity:.12}}
+  @media (prefers-reduced-motion: reduce){ .leaflet-container .mystglow{animation:none} }
   .minimap.relief{perspective:760px;background:#070b09 !important}
   body:not(.nuit) #goCard .minimap.relief{background:#e9ede7 !important}
   .minimap .mtilt.tilt{transform:rotateX(34deg) scale(1.12)}
@@ -1240,7 +1244,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-02.174810";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-02.181214";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -1680,6 +1684,62 @@
     return false;
   }
 
+  // ---------- 🧭 v4.9.13 : « Propose-moi » plus malin (Éric, 2/12 : sur le vrai graphe des rues, par les rues pas faites) ----------
+  // Avec le plan du quartier sur le téléphone : des boucles calculées SANS aucun service d'itinéraire, sur les rues où l'on peut marcher.
+  // Aller : on part dans une direction en préférant les rues où je n'ai jamais marché ; retour : le plus court chemin, qui préfère lui aussi
+  // les rues pas faites et évite de repasser par l'aller. Rien n'est envoyé. Option planRoutes ; sans plan : les parcours d'avant.
+  function planLoops(start, D){
+    if (!opt("planRoutes") || !planUse() || !PLAN.nodes || PLAN.nodes.length < 8) return [];
+    const c = PLAN.c, kx = 111320 * Math.cos(c.lat * Math.PI / 180);
+    const sx = (start.lon - c.lon) * kx, sy = (start.lat - c.lat) * 110540;
+    if (Math.hypot(sx, sy) > 900) return [];
+    let s0 = null, bd = 1e9; for (const n of PLAN.nodes){ const d = Math.hypot(n.x - sx, n.y - sy); if (d < bd){ bd = d; s0 = n; } }
+    if (!s0 || bd > 150 || !s0.e.length) return [];
+    const T = planTraceIdx(), fresh = new Map(), eid = (a, b) => a.x < b.x || (a.x === b.x && a.y < b.y) ? `${a.x},${a.y},${b.x},${b.y}` : `${b.x},${b.y},${a.x},${a.y}`;
+    const isFresh = (a, b) => { const k = eid(a, b); let v = fresh.get(k); if (v === undefined){ v = !T.near((a.x + b.x) / 2, (a.y + b.y) / 2, 15); fresh.set(k, v); } return v; };
+    const my = mystLive(), myS = my ? my.s.map(p => [(p[1] - c.lon) * kx, (p[0] - c.lat) * 110540]) : [];
+    const onMyst = (a, b) => myS.length && myS.some(([x, y]) => Math.hypot((a.x + b.x) / 2 - x, (a.y + b.y) / 2 - y) < 25);
+    let seed = mystHash((profile.walker || "") + dayKey(Date.now()) + ":" + Math.round(D)); const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const back = (from, out) => {   // Dijkstra du bout de l'aller jusqu'au départ
+      const used = new Set(); for (let i = 1; i < out.length; i++) used.add(eid(out[i - 1], out[i]));
+      const dd = new Map([[from, 0]]), pr = new Map(), h = demoHeap(); h.push([0, from]);
+      while (h.size){ const [d, u] = h.pop(); if (d > (dd.get(u) ?? 1e18)) continue; if (u === s0) break;
+        for (const v of u.e){ const L = Math.hypot(v.x - u.x, v.y - u.y), k = eid(u, v), w = d + L * (isFresh(u, v) ? .75 : 1) * (used.has(k) ? 3 : 1);
+          if (w < (dd.get(v) ?? 1e18)){ dd.set(v, w); pr.set(v, u); h.push([w, v]); } } }
+      if (!pr.has(s0) && from !== s0) return null;
+      const path = [s0]; let u = s0; while (u !== from){ u = pr.get(u); if (!u) return null; path.push(u); } return path.reverse();
+    };
+    const out = [], LL = n => ({ lat: c.lat + n.y / 110540, lon: c.lon + n.x / kx });
+    for (let k = 0; k < 28; k++){
+      const th = (k % 8) * Math.PI / 4 + (rnd() - .5) * .6, frac = .36 + (Math.floor(k / 8) % 3) * .07 + rnd() * .04;
+      const go = [s0], seen = new Set([s0]); let len = 0, prev = null, u = s0;
+      while (len < D * frac && go.length < 400){
+        let best = null, bs = -1e9;
+        for (const v of u.e){
+          const L = Math.hypot(v.x - u.x, v.y - u.y); if (!L) continue;
+          const dir = ((v.x - u.x) * Math.cos(th) + (v.y - u.y) * Math.sin(th)) / L, far = Math.hypot(v.x - s0.x, v.y - s0.y) > PLAN_R - 150;
+          const sc = dir * 1.1 + (isFresh(u, v) ? .9 : 0) + (onMyst(u, v) ? 1.5 : 0) - (seen.has(v) ? 2.2 : 0) - (v === prev ? 6 : 0) - (far ? 4 : 0) + rnd() * .7;
+          if (sc > bs){ bs = sc; best = v; } }
+        if (!best) break;
+        len += Math.hypot(best.x - u.x, best.y - u.y); prev = u; u = best; go.push(u); seen.add(u);
+      }
+      if (len < D * .2) continue;
+      const ret = back(u, go); if (!ret) continue;
+      const nodes = go.concat(ret.slice(1)); let m = 0, fm = 0, myHit = false;
+      for (let i = 1; i < nodes.length; i++){ const L = Math.hypot(nodes[i].x - nodes[i - 1].x, nodes[i].y - nodes[i - 1].y); m += L; if (isFresh(nodes[i - 1], nodes[i])) fm += L; if (onMyst(nodes[i - 1], nodes[i])) myHit = true; }
+      const ratio = m / D; if (ratio < .75 || ratio > 1.3) continue;
+      const line = nodes.map(LL), far = nodes.reduce((a, n) => Math.hypot(n.x - s0.x, n.y - s0.y) > Math.hypot(a.x - s0.x, a.y - s0.y) ? n : a, s0);
+      const brg = (Math.atan2(far.x - s0.x, far.y - s0.y) * 180 / Math.PI + 360) % 360, nv = Math.round(fm / m * 100);
+      out.push({ type:"discover", cat:"discover", via:[], key:"plan:" + k, dir: dirName(brg), myst: myHit, never: nv,
+        _title: myHit ? "🔮 Par la rue mystère" : nv >= 25 ? `Rues jamais faites, vers ${dirName(brg)}` : `Boucle vers ${dirName(brg)}`, _icon: myHit ? "🔮" : "🧭",
+        line, m, min: m / M_PER_MIN, newPct: newShare(line), score: nv + (myHit ? 60 : 0) - Math.abs(1 - ratio) * 40 });
+    }
+    out.sort((a, b) => b.score - a.score);
+    const keep = [];
+    for (const r of out){ if (keep.length >= 5) break; if (overlaps(r.line, keep) || keep.some(o => o._title === r._title)) continue; keep.push(r); }
+    return keep;
+  }
+
   // ---------- Génération ----------
   let genId = 0;
   async function generate(opts){
@@ -1690,6 +1750,16 @@
     const reach = D / (2*DETOUR) * 1.35;
     const onlyCat = opts.cat || null;
     if (!opts.append){ state.results = []; state.sel = null; layers.sel.clearLayers(); }
+    if (!opts.append && !onlyCat){   // 🧭 v4.9.13 : avec le plan du quartier, les boucles sont calculées sur le téléphone, tout de suite
+      let pl = []; try{ pl = planLoops(start, D); }catch(e){}
+      if (pl.length >= 2){
+        state.results = pl; state.sel = null; renderProps(false);
+        setStatus(`${pl.length} balades de ${fmtMin(state.dur)} par les rues du quartier. Touchez-en une pour la voir.`);
+        select(0, true);
+        if (document.body.classList.contains("propose")) propShow(state.pi || 0);
+        return;
+      }
+    }
     renderProps(true);
     setStatus(`<span class="spinner"></span>${state.cands ? "Calcul des itinéraires…" : "Recherche des lieux sympas autour de vous…"}`);
 
@@ -2269,7 +2339,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true, myst:true, mystCs:10, planRoutes:true };
   const opt = k => { let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; let applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -2397,6 +2467,10 @@
     // v2.7 : les zones du trésor (doré) et du coffre chaud (argenté) sont peintes dans le nuage (FogCanvas, fogZones)
     for (const it of gw.items) if (!it.got)
       L.marker([it.lat, it.lon], { icon: L.divIcon({ className:"", html:`<div class="gitem">${ITEMS[it.k].icon}</div>`, iconSize:[24,24], iconAnchor:[12,12] }), interactive:false, keyboard:false }).addTo(gameLayer);
+    const my = mystLive();   // 🔮 la rue mystère brille sur la carte de balade
+    if (my && !isExpress()){ const ll = my.line.map(p => [p[0], p[1]]);
+      L.polyline(ll, { color:"#ffe27a", weight:14, opacity:.35, className:"mystglow", interactive:false }).addTo(gameLayer);
+      L.polyline(ll, { color:"#f0b400", weight:5, opacity:.95, dashArray:"2 9", className:"mystline", interactive:false }).addTo(gameLayer); }
     for (const b of gw.bills || [])
       L.marker([b.lat, b.lon], { icon: L.divIcon({ className:"", html:`<div class="gitem">💶</div>`, iconSize:[24,24], iconAnchor:[12,12] }), interactive:false, keyboard:false }).addTo(gameLayer);
   }
@@ -2437,7 +2511,7 @@
     }
     let hit = false;
     for (const it of gw.items) if (!it.got && dist(it, q) < 25){ it.got = true; collect(it.k, onNew); hit = true; }
-    huntCheck(q); silverCheck(q);
+    huntCheck(q); silverCheck(q); mystCheck(q);
     radar(q);
     drawWalkFog(false);
     if (hit) drawItems();
@@ -2633,7 +2707,7 @@
     const res = { cl: gw.cells.slice(0, 400), items: gw.itemPts, cells: gw.newCells, got: gw.got, mult:1, home:0, streak:0, streakN:0, total:0, short:false, trophies:[] };
     for (const c of gw.cells) game.seen[c] = dayNum();
     if (home && !game.home) game.home = { lat: home.lat, lon: home.lon };
-    const chest = gw.chest, rain = gw.rain, needs = gw.needs, photoBonus = gw.photoBonus || 0, huntPts = gw.hunt || 0, silverPts = gw.silver || 0, duoPts = gw.duo ? DUO_PTS : 0;
+    const chest = gw.chest, rain = gw.rain, needs = gw.needs, photoBonus = gw.photoBonus || 0, huntPts = gw.hunt || 0, silverPts = gw.silver || 0, mystPts = gw.myst || 0, duoPts = gw.duo ? DUO_PTS : 0;
     res.needs = needs; res.rain = !!rain; res.bills = gw.billGot || 0; res.objPts = gw.objPts || 0;
     const test = isTester(), gx = res.gx = { c:0, h:0 };   // gx = ce que la balade a rapporté (pour pouvoir l'annuler plus tard)
     gw = null; gameLayer.clearLayers();
@@ -2652,6 +2726,10 @@
     if (silverPts){   // 🥈 cadeau argenté : un seul gagnant, hors plafond comme le trésor doré
       res.silver = silverPts;
       if (!test){ const k = monthKey(Date.now()); game.bonus[k] = Math.round(((game.bonus[k] || 0) + silverPts / CS) * 100) / 100; gx.sv = silverPts; }
+    }
+    if (mystPts){   // 🔮 rue mystère du jour : hors plafond, même sous 20 min
+      res.myst = mystPts;
+      if (!test){ const k = monthKey(Date.now()); game.bonus[k] = Math.round(((game.bonus[k] || 0) + mystPts / CS) * 100) / 100; game.total = (game.total || 0) + mystPts; gx.my = mystPts; }
     }
     if (elapsedMin < MONEY_MIN){ res.short = true; res.trophies = checkTrophies(); saveGame(); return res; }
     // statistiques pour les trophées et l'album de saison
@@ -4270,12 +4348,14 @@
       ${sw("fine", "Amende un jour sans balade")}${nb("fineAmt", "Montant", "🪙", "dès le 1er décembre")}
       <h3 class="optt">💰 Montants</h3>
       ${nb("huntCs", "Trésor de la semaine", "🪙", "un seul gagnant")}${nb("silverCs", "Cadeau argenté", "🪙", "un seul gagnant")}${nb("chestCs", "Coffre", "🪙", "au-delà de 600 dans le mois : petits coffres de 50")}
-      ${nb("defiCs", "Défi du jour", "🪙")}${nb("recordCs", "Record du mois battu", "🪙")}${nb("duoCs", "Balade à deux", "🪙", "chacun")}${nb("perfectCs", "Semaine parfaite (7 jours sur 7)", "🪙")}
+      ${nb("defiCs", "Défi du jour", "🪙")}${nb("recordCs", "Record du mois battu", "🪙")}${nb("duoCs", "Balade à deux", "🪙", "chacun")}${nb("perfectCs", "Semaine parfaite (7 jours sur 7)", "🪙")}${nb("mystCs", "Rue mystère du jour", "🪙", "chacun la sienne, une fois par jour")}
       <h3 class="optt">🏠 Accueil</h3>
       ${sw("bubble", "Phrase de Roxy en haut", "la météo et une rue à aller voir ; la toucher = parler à Roxy")}${sw("enqPill", "Pastille du dossier d'enquête", "point rouge tant que l'épisode n'est pas écouté")}
       ${sw("neon", "Grande carte néon", "ta dernière balade en néon (elle s'éteint doucement si Roxy attend, se rallume au retour), couleur selon la saison")}${sw("hier", "Mini-carte ronde « Hier »", "ta dernière balade qui se redessine, toucher = Mes balades")}${sw("wxFx", "Météo animée sur la carte", "pluie, neige (pluie = neige du 1er décembre au 31 janvier), brouillard")}
       ${sw("plan", "Vrai plan du quartier", "rues, immeubles en volume, parcs et eau (OpenStreetMap), téléchargé une fois sur chaque téléphone ; avec la carte néon")}
       ${sw("planMaps", "Le même plan sur toutes les cartes", "balade, exploration, Propose-moi, chaleur, revoir une balade : le même dessin que l'accueil")}
+      ${sw("myst", "🔮 Rue mystère du jour", "une rue jamais faite qui brille, différente pour chacun ; la parcourir rapporte le montant ci-dessus")}
+      ${sw("planRoutes", "« Propose-moi » plus malin", "boucles tracées sur les vraies rues du plan, par les rues pas faites (avec le vrai plan)")}
       ${sw("rangement", "Nouveau rangement des menus", "onglet Mes balades, Album en fiche, menu Moi allégé, Roxy avec Propose-moi, plus de série")}
       <h3 class="optt">🎬 Animations</h3>
       ${sw("planFx", "Carte qui vit", "pointillés dorés qui avancent, étincelles, fenêtres la nuit, petits promeneurs (avec le vrai plan)")}${sw("fxRelief", "Relief de la carte à l'ouverture", "0,8 s, à la 1re ouverture du jour, sans rien télécharger")}${sw("fxFin", "Fin de balade en 3D", "le tracé se dessine, la caméra s'envole, puis le récap")}${sw("fxCoffre", "Coffre, trésor et cadeau argenté en 3D", "le coffre s'ouvre, les pièces volent jusqu'à la tirelire")}${sw("fxAnnee", "« Ton année avec " + esc(DOG) + " » le 31 décembre", "survol de toutes les balades de l'année, une fois")}
@@ -4768,6 +4848,7 @@
     }
     if (g.h){ less(game.bonus, mk, g.h / CS); lost += g.h; }
     if (g.sv){ less(game.bonus, mk, g.sv / CS); lost += g.sv; }
+    if (g.my){ less(game.bonus, mk, g.my / CS); lost += g.my; }
     game.total = Math.max(0, (game.total || 0) - (g.d || 0) - (g.t || 0)); game.pts = Math.max(0, (game.pts || 0) - (g.t || 0));
     if (g.df && game.defiDone === g.dd) game.defiDone = "";
     if (g.w){
@@ -5101,6 +5182,7 @@
     try{ if (huntOpen()) gains.push(`🏴‍☠️ Le trésor doré est encore à prendre : ${HUNT_FIRST} 🪙 pour le premier !`); }catch(e){}
     try{ if (silverLive()) gains.push(`🥈 Un cadeau argenté de ${SILVER_CS} 🪙 attend quelqu'un…`); }catch(e){}
     try{ if (chestChance() > 0) gains.push("🔥 Le coffre est chaud : cherche le nuage orange !"); }catch(e){}
+    try{ const my = mystToday(); if (my) gains.push(my.done ? "🔮 Rue mystère du jour trouvée ✓" : `🔮 <b>Rue mystère du jour</b> : celle qui brille sur la carte. Passe dedans : +${opt("mystCs")} 🪙`); }catch(e){}
     const ad = aventDayNum(), aPlan = ad ? aventPlan(aventState().y)[ad] : null;
     const soonN = aventSoon();
     if (soonN) gains.unshift(`🎄 <b>Calendrier de l'Avent dans ${soonN} jour${soonN > 1 ? "s" : ""}</b> : une case par jour, jusqu'à 1 500 🪙. Ouvre l'app chaque jour pour n'en rater aucune !`);
@@ -7264,6 +7346,7 @@
     const l = [];
     if (res.chest) l.push(`💰 <b>Coffre trouvé : +${fmtCs(res.chest)} en bonus !</b>${isTester() ? " (test)" : ""}`);
     if (res.hunt) l.push(`🏴‍☠️ <b>Trésor de la semaine trouvé : +${res.hunt} clebsous en bonus !</b> Tu es le seul à l'avoir eu.`);
+    if (res.myst) l.push(`🔮 <b>Rue mystère du jour trouvée : +${res.myst} clebsous en bonus !</b>`);
     if (res.silver) l.push(`🥈 <b>Cadeau argenté trouvé : +${res.silver} clebsous en bonus !</b> Tu es le seul à l'avoir eu.`);
     if (res.defi) l.push(`🎯 <b>Défi du jour réussi : ${esc(res.defi)}</b> (+${DEFI_PTS} clebsous)`);
     if (res.levelUp) l.push(`🎉 <b>Nouveau niveau : ${esc(res.levelUp)} !</b> 🎁 Récompense à choisir avec le superviseur.`);
@@ -7825,25 +7908,82 @@
     p.nodes = [...nodes.values()].filter(v => v.e.length && Math.hypot(v.x, v.y) < 900);
     return p;
   }
-  // % des rues du quartier parcourues (mes chemins gardés sur ce téléphone), recalculé seulement quand un chemin s'ajoute
-  function planPct(){
-    if (!PLAN || !PLAN.tot) return null;
+  // index de mes chemins (en mètres autour du plan), partagé par le % des rues et la rue mystère ; recalculé seulement quand un chemin s'ajoute
+  let planTrMemo = null;
+  function planTraceIdx(){
     const tr = getTraces(), sig = tr.length + ":" + (tr.length ? tr[tr.length - 1].t : 0) + ":" + PLAN.at;
-    if (planPctMemo && planPctMemo.sig === sig) return planPctMemo;
+    if (planTrMemo && planTrMemo.sig === sig) return planTrMemo;
     const c = PLAN.c, kx = 111320 * Math.cos(c.lat * Math.PI / 180), H = new Map(), C = 20, add = (x, y) => { const k = Math.floor(x / C) + ":" + Math.floor(y / C); let a = H.get(k); if (!a) H.set(k, a = []); a.push(x, y); };
     for (const t of tr){ let pts; try{ pts = decPoly(t.s, 5); }catch(e){ continue; }
       for (let i = 0; i < pts.length; i++){ const x = (pts[i].lon - c.lon) * kx, y = (pts[i].lat - c.lat) * 110540;
         if (i){ const x0 = (pts[i - 1].lon - c.lon) * kx, y0 = (pts[i - 1].lat - c.lat) * 110540, n = Math.max(1, Math.ceil(Math.hypot(x - x0, y - y0) / 10));
           for (let k = 1; k <= n; k++) add(x0 + (x - x0) * k / n, y0 + (y - y0) * k / n); }
         else add(x, y); } }
+    const near = (x, y, r) => { r = r || 15; const cx2 = Math.floor(x / C), cy2 = Math.floor(y / C); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){ const L = H.get((cx2 + a) + ":" + (cy2 + b)); if (L) for (let k = 0; k < L.length; k += 2) if (Math.hypot(L[k] - x, L[k + 1] - y) < r) return true; } return false; };
+    return (planTrMemo = { sig, near });
+  }
+  // % des rues du quartier parcourues (mes chemins gardés sur ce téléphone), recalculé seulement quand un chemin s'ajoute
+  function planPct(){
+    if (!PLAN || !PLAN.tot) return null;
+    const T = planTraceIdx(), sig = T.sig;
+    if (planPctMemo && planPctMemo.sig === sig) return planPctMemo;
     let done = 0;
-    for (let i = 0; i < PLAN.px.length; i++){ const gx = Math.floor(PLAN.px[i] / C), gy = Math.floor(PLAN.py[i] / C);
-      const near = (x, y) => { const cx2 = Math.floor(x / C), cy2 = Math.floor(y / C); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){ const L = H.get((cx2 + a) + ":" + (cy2 + b)); if (L) for (let k = 0; k < L.length; k += 2) if (Math.hypot(L[k] - x, L[k + 1] - y) < 15) return true; } return false; };
+    for (let i = 0; i < PLAN.px.length; i++){
       const x = PLAN.px[i], y = PLAN.py[i];   // le milieu ET les deux quarts du morceau : une rue qu'on ne fait que croiser ne compte pas
-      if (H.has(gx + ":" + gy) || H.has((gx + 1) + ":" + gy) || H.has((gx - 1) + ":" + gy) || H.has(gx + ":" + (gy + 1)) || H.has(gx + ":" + (gy - 1)) || H.has((gx + 1) + ":" + (gy + 1)) || H.has((gx - 1) + ":" + (gy - 1)) || H.has((gx + 1) + ":" + (gy - 1)) || H.has((gx - 1) + ":" + (gy + 1)))
-        if (near(x, y) && near(x - PLAN.qx[i], y - PLAN.qy[i]) && near(x + PLAN.qx[i], y + PLAN.qy[i])) done += PLAN.pl[i]; }
+      if (T.near(x, y) && T.near(x - PLAN.qx[i], y - PLAN.qy[i]) && T.near(x + PLAN.qx[i], y + PLAN.qy[i])) done += PLAN.pl[i]; }
     planPctMemo = { sig, pct: Math.min(100, Math.round(done / PLAN.tot * 100)), km: done / 1000, tot: PLAN.tot / 1000 };
     return planPctMemo;
+  }
+  // ---------- 🔮 v4.9.13 : la rue mystère du jour (Éric, 2/12 : « chacun la sienne », 10 clebsous, option) ----------
+  // Une rue où je n'ai JAMAIS marché (aucun de mes chemins à moins de 20 m), à 250 m – 1 km de la maison, d'au moins 70 m. Tirée chaque jour avec
+  // mon prénom : chacun la sienne, la même toute la journée. Elle brille plus fort que les autres sur l'accueil et sur la carte de balade.
+  // La parcourir (60 % de ses points, 300 m suffisent) pendant une balade = mystCs clebsous hors plafond (rien pour le testeur). Calculé sur le téléphone, rien n'est envoyé.
+  const MYST_MIN = 250, MYST_MAX = 1000;
+  const mystHash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  function mystToday(){
+    try{
+      if (!opt("myst") || !game || !profile.walker) return null;
+      const d = dayKey(Date.now()), m = game.myst;
+      if (m && m.d === d) return m.none ? null : m;
+      if (!planUse()) return null;
+      const T = planTraceIdx(), c = PLAN.c, kx = 111320 * Math.cos(c.lat * Math.PI / 180);
+      const hx = (game.home.lon - c.lon) * kx, hy = (game.home.lat - c.lat) * 110540, cand = [];
+      PLAN.roads.forEach((r, i) => {
+        if (!r[1] || r.length < 6) return;
+        let L = 0; for (let k = 4; k < r.length; k += 2) L += Math.hypot(r[k] - r[k - 2], r[k + 1] - r[k - 1]);
+        if (L < 70) return;
+        const s = [];   // un point tous les ~20 m
+        for (let k = 4; k < r.length; k += 2){ const ax = r[k - 2], ay = r[k - 1], bx = r[k], by = r[k + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 20));
+          for (let j = (k === 4 ? 0 : 1); j <= n; j++) s.push(ax + (bx - ax) * j / n, ay + (by - ay) * j / n); }
+        const mi = (s.length >> 2) << 1, dh = Math.hypot(s[mi] - hx, s[mi + 1] - hy);
+        if (dh < MYST_MIN || dh > MYST_MAX) return;
+        for (let k = 0; k < s.length; k += 2) if (T.near(s[k], s[k + 1], 20)) return;   // déjà marché dessus, même un bout
+        cand.push({ i, s });
+      });
+      if (!cand.length){ game.myst = { d, none: 1 }; saveGame(); return null; }
+      const pick = cand[mystHash(profile.walker + "|" + d) % cand.length], r = PLAN.roads[pick.i];
+      const LL = (x, y) => [Math.round((c.lat + y / 110540) * 1e6) / 1e6, Math.round((c.lon + x / kx) * 1e6) / 1e6], line = [], s = [];
+      for (let k = 2; k < r.length; k += 2) line.push(LL(r[k], r[k + 1]));
+      for (let k = 0; k < pick.s.length; k += 2) s.push(LL(pick.s[k], pick.s[k + 1]));
+      game.myst = { d, line, s, hit: [], done: 0 }; saveGame();
+      return game.myst;
+    }catch(e){ return null; }
+  }
+  const mystLive = () => { const m = mystToday(); return m && !m.done ? m : null; };
+  function mystCheck(q){
+    if (isExpress() || !gw || !opt("myst")) return;
+    const m = mystLive(); if (!m) return;
+    let ch = false;
+    m.s.forEach((p, j) => { if (!m.hit.includes(j) && dist(q, { lat: p[0], lon: p[1] }) < 22){ m.hit.push(j); ch = true; } });
+    if (!ch) return;
+    if (m.hit.length >= Math.max(2, Math.min(15, Math.ceil(m.s.length * .6)))){
+      m.done = 1; const pts = isTester() ? 0 : Math.max(0, Math.round(+opt("mystCs") || 0));
+      gw.myst = pts; planCache = null;
+      flyPlus(`🔮 +${pts}`); ding(); haptic(2);
+      toast(`🔮 Rue mystère trouvée !${pts ? ` +${pts} 🪙` : isTester() ? " (test)" : ""}`, 4500);
+      drawItems();
+    }
+    saveGame();
   }
   async function planLoad(){
     if (planLoaded) return;
@@ -7916,6 +8056,11 @@
     // mes chemins : cette semaine = bleu calme ; pas faits depuis 7 jours = doré (animé par-dessus)
     planFx.fresh = []; planFx.usualN = 0; const usual = [];
     const kx = 111320 * Math.cos(home.lat * Math.PI / 180), SX = q => X((q.lon - P.c.lon) * kx), SY = q => Y((q.lat - P.c.lat) * 110540);
+    // 🔮 la rue mystère du jour : un trait doré épais qui brille (et qui scintille par-dessus avec planFx)
+    planFx.myst = null; const my = mystLive();
+    if (my){ const pts = my.line.map(p => [SX({ lat: p[0], lon: p[1] }), SY({ lat: p[0], lon: p[1] })]); planFx.myst = pts;
+      g.save(); g.lineCap = g.lineJoin = "round"; g.strokeStyle = light ? "rgba(240,180,0,.35)" : "rgba(255,214,90,.28)"; g.lineWidth = 11; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+      g.strokeStyle = light ? "#d99a00" : "#ffd75a"; g.lineWidth = 3.6; g.stroke(); g.restore(); }
     for (const t of getTraces()){ let pts; try{ pts = decPoly(t.s, 5); }catch(e){ continue; }
       for (let i = 1; i < pts.length; i++){ const a = pts[i - 1], b = pts[i], seg = [SX(a), SY(a), SX(b), SY(b)];
         if ((seg[0] < -20 && seg[2] < -20) || (seg[0] > W + 20 && seg[2] > W + 20) || (seg[1] < -20 && seg[3] < -20) || (seg[1] > H + 20 && seg[3] > H + 20)) continue;
@@ -7947,7 +8092,7 @@
     const X = x => cx + (x + ox) / mpp, Y = y => cy - (y + oy) / mpp;
     let wk = ""; try{ wk = wxKindNow(); }catch(e){}
     const phase = planPhase(c), season = planSeason(), tr = getTraces();
-    const key = [W, H, dpr, light ? 1 : 0, phase, season, wk, P.at, tr.length, tr.length ? tr[tr.length - 1].t : 0, Math.round(cx), Math.round(cy), dayNum(), opt("planFx") ? 1 : 0, demoOn() ? 1 : 0].join("|");
+    const key = [W, H, dpr, light ? 1 : 0, phase, season, wk, P.at, tr.length, tr.length ? tr[tr.length - 1].t : 0, Math.round(cx), Math.round(cy), dayNum(), opt("planFx") ? 1 : 0, demoOn() ? 1 : 0, (() => { const m = mystLive(); return m ? m.d : "-"; })()].join("|");
     if (!planCache || planKey !== key){ planCache = planRender(W, H, dpr, X, Y, mpp, light, phase, season, wk, c, ox, oy); planKey = key; }
     g.drawImage(planCache, 0, 0, W, H);
     planFx.view = { X, Y, W, H, dpr, light, mpp };
@@ -7976,6 +8121,17 @@
       if (planSpark){ planSpark[4] += dt / 2.2; const k = Math.min(1, planSpark[4]), x = planSpark[0] + (planSpark[2] - planSpark[0]) * k, y = planSpark[1] + (planSpark[3] - planSpark[1]) * k, al = Math.sin(Math.PI * k);
         const gr = g.createRadialGradient(x, y, 0, x, y, 10); gr.addColorStop(0, `rgba(255,236,170,${.95 * al})`); gr.addColorStop(1, "rgba(255,220,120,0)"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill();
         if (k >= 1){ planSpark = null; planNextSpark = now + 4000 + Math.random() * 5000; } }
+    }
+    const my = planFx.myst;
+    if (my && my.length > 1){   // 🔮 rue mystère : halo qui respire + paillettes qui la parcourent, plus fort que les autres rues
+      const br = .55 + .45 * Math.sin(t * 2.1);
+      g.save(); g.lineJoin = "round"; g.strokeStyle = light ? `rgba(240,170,0,${.25 + .3 * br})` : `rgba(255,220,110,${.25 + .35 * br})`; g.lineWidth = 10 + 6 * br;
+      if (!light){ g.shadowColor = "rgba(255,210,90,.95)"; g.shadowBlur = 14; }
+      g.beginPath(); my.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore();
+      let tot = 0; const segL = []; for (let i = 1; i < my.length; i++){ const L = Math.hypot(my[i][0] - my[i - 1][0], my[i][1] - my[i - 1][1]); segL.push(L); tot += L; }
+      for (let k = 0; k < 4; k++){ let d = ((t * 22 + k * tot / 4) % (tot || 1)), i = 0; while (i < segL.length - 1 && d > segL[i]){ d -= segL[i]; i++; }
+        const f = segL[i] ? d / segL[i] : 0, x = my[i][0] + (my[i + 1][0] - my[i][0]) * f, y = my[i][1] + (my[i + 1][1] - my[i][1]) * f, al = .6 + .4 * Math.sin(t * 5 + k * 1.7);
+        const gr = g.createRadialGradient(x, y, 0, x, y, 7); gr.addColorStop(0, `rgba(255,250,220,${al})`); gr.addColorStop(1, "rgba(255,220,120,0)"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); }
     }
     for (const w of planFx.win){ const a = Math.sin(t * w.sp + w.ph); if (a < -.2) continue; g.fillStyle = `rgba(255,214,140,${Math.min(1, a + .2) * .8})`; g.fillRect(w.x - 1, w.y - 1, 2, 2); }   // fenêtres, la nuit
     const N = PLAN.nodes; if (N.length > 4){   // quelques promeneurs inventés, à pas lents, qui tournent au hasard
@@ -8129,7 +8285,9 @@
     const leg = $("#miniLeg"); if (leg){ leg.hidden = !(nFresh || nUsual); leg.querySelector(".fresh").hidden = !nFresh; leg.querySelector(".usual").hidden = !nUsual;
       const u = leg.querySelector(".usual"); let nv = leg.querySelector(".never"); if (!nv){ nv = document.createElement("span"); nv.className = "lg never"; nv.innerHTML = "<i></i>jamais faites"; leg.appendChild(nv); }
       const PC = PLAN_COL[nlight ? "light" : "dark"]; u.lastChild.textContent = PL ? "cette semaine" : "tes rues habituelles"; u.querySelector("i").style.background = PL ? PC.week : "";
-      nv.hidden = !PL; nv.querySelector("i").style.background = PC.maj; if (PL) leg.hidden = false; }
+      nv.hidden = !PL; nv.querySelector("i").style.background = PC.maj; if (PL) leg.hidden = false;
+      let ms = leg.querySelector(".myst"); if (!ms){ ms = document.createElement("span"); ms.className = "lg myst"; ms.innerHTML = "<i></i>🔮 rue mystère"; leg.appendChild(ms); }
+      const myL = PL ? mystLive() : null; ms.hidden = !myL; if (myL) ms.title = `Passe dans la rue qui brille : +${opt("mystCs")} clebsous`; }
     const hu = huntLive();
     const hz = hu && hu.lat != null ? huntCloud(hu) : null, cc = chestCloud();
     if (cc && !G1){ const [x, y] = XY(cc);
@@ -8840,7 +8998,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     $("#propCard").classList.remove("wait");
     $("#propIdx").textContent = shown.length > 1 ? `${i + 1}/${shown.length}` : "";
     $("#propTitle").textContent = (dice ? "🎲 Roxy a choisi : " : "") + titleOf(p);
-    const nw = p.newPct >= 10 && Object.keys(game.seen || {}).length ? ` · 🆕 ${p.newPct} % de nouveau` : "";
+    const nw = p.never != null ? (p.never >= 5 ? ` · ✨ ${p.never} % de rues jamais faites` : "") : p.newPct >= 10 && Object.keys(game.seen || {}).length ? ` · 🆕 ${p.newPct} % de nouveau` : "";
     $("#propSub").innerHTML = `${fmtMin(p.min)} · ${fmtKm(p.m)}${nw} · <b>jusqu'à ${gainEst(Math.round(p.min))} 🪙</b>`;
     $("#propGo").hidden = $("#propNext").hidden = $("#propDice").hidden = false; $("#propFree").hidden = true;
     $("#propNext").disabled = shown.length < 2; $("#propDice").disabled = shown.length < 2;
@@ -8907,7 +9065,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.12";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.13";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -9222,7 +9380,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS;
     try{ if (planLoaded) planMapsAll(); }catch(e){} };   // 🗺️ v4.9.12 : option « même plan partout » allumée / éteinte
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>
