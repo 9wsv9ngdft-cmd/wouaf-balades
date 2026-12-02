@@ -1236,7 +1236,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-02.153439";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-02.160243";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2482,15 +2482,99 @@
   }
   // 🗺️ Chemins des balades, gardés seulement sur ce téléphone (jamais envoyés) pour le brouillard « lampe »
   const TRACE_KEY = "wouaf-traces", TRACE_MAX = 600000;
-  const getTraces = () => store.get(TRACE_KEY, []);
+  const rawTraces = () => store.get(TRACE_KEY, []);
+  const getTraces = () => { const r = rawTraces(); return demoOn() ? demoMerge(r) : r; };   // 🧪 v4.9.10 : + les fausses balades du superviseur
   function saveTrace(pts){
     const ok = pts.filter(q => !q.a || q.a <= 40);
     if (ok.length < 2) return;
-    const tr = getTraces();
+    const tr = rawTraces();
     const pins = (gw && gw.pins || []).slice(0, 60);
     tr.push({ d: dayNum(), s: encPoly(simplify(ok, 12), 5), w: profile.walker || "", t: Date.now(), ...(pins.length ? { p: pins } : {}) });
     while (tr.length > 1 && JSON.stringify(tr).length > TRACE_MAX) tr.shift();
     while (!store.set(TRACE_KEY, tr) && tr.length > 1) tr.shift();
+  }
+  // 🧪 v4.9.10 : fausses balades du superviseur (Éric, 2/12 15 h 55 : « voir la carte réelle, ce que ça donne »).
+  // Seulement sur un téléphone superviseur et seulement sur CE téléphone, rien n'est envoyé (pas de sauvegarde serveur tant qu'elles sont là).
+  // Balades inventées le long des VRAIES rues autour de la maison (Overpass, comme le trésor), gardées à part (`wouaf-demo`) et ajoutées aux chemins
+  // (getTraces : carte néon, rond « Hier », exploration, chaleur, « Ton année ») et aux cases vues (game.seen, sauvegardées avant dans `wouaf-demo-bak`, remises après).
+  const DEMO_KEY = "wouaf-demo", DEMO_BAK = "wouaf-demo-bak";
+  var demoMem;
+  function demoGet(){ if (demoMem === undefined){ try{ demoMem = store.get(DEMO_KEY, null); }catch(e){ demoMem = null; } } return demoMem; }
+  function demoOn(){ try{ const d = demoGet(); return !!(d && d.tr && d.tr.length && supToken()); }catch(e){ return false; } }
+  function demoMerge(r){ return r.concat(demoGet().tr).sort((a, b) => (a.t || 0) - (b.t || 0)); }
+  function demoHeap(){   // petit tas binaire pour Dijkstra
+    const a = [];
+    return { get size(){ return a.length; },
+      push(x){ a.push(x); let i = a.length - 1; while (i){ const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } },
+      pop(){ const t = a[0], l = a.pop(); if (a.length){ a[0] = l; let i = 0; for (;;){ const L = 2 * i + 1, R = L + 1; let m = i; if (L < a.length && a[L][0] < a[m][0]) m = L; if (R < a.length && a[R][0] < a[m][0]) m = R; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } } return t; } };
+  }
+  async function demoBuild(n, onStep){
+    const c = game.home; if (!c) throw new Error("maison");
+    onStep && onStep("Je cherche les rues autour de la maison…");
+    const q = `[out:json][timeout:25];way(around:1700,${c.lat.toFixed(5)},${c.lon.toFixed(5)})[highway~"^(${HUNT_WAYS})$"][access!~"^(private|no|customers|permit|delivery|destination)$"][foot!~"^(no|private)$"][footway!="private"];out geom;`;
+    const j = await getJSON(`${OVERPASS}?data=${encodeURIComponent(q)}`, 40000);
+    const N = new Map(), node = p => { const k = p.lat.toFixed(6) + "," + p.lon.toFixed(6); let v = N.get(k); if (!v){ v = { lat: p.lat, lon: p.lon, e: [], d: Infinity, pr: null }; N.set(k, v); } return v; };
+    for (const w of (j && j.elements) || []){ const g = w.geometry || []; for (let i = 1; i < g.length; i++){ const a = node(g[i - 1]), b = node(g[i]); if (a === b) continue; const d = dist(a, b); a.e.push([b, d]); b.e.push([a, d]); } }
+    if (N.size < 30) throw new Error("rues");
+    onStep && onStep(`${N.size} points de rue trouvés, je dessine les balades…`);
+    let start = null, best = Infinity; for (const v of N.values()){ const d = dist(v, c); if (d < best){ best = d; start = v; } }
+    const h = demoHeap(); start.d = 0; h.push([0, start]);   // Dijkstra depuis la maison : le chemin du retour = suivre les « pr »
+    while (h.size){ const [d, v] = h.pop(); if (d > v.d) continue; for (const [u, w] of v.e){ const nd = d + w; if (nd < u.d){ u.d = nd; u.pr = v; h.push([nd, u]); } } }
+    let seed = 20261202; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const brg = (a, b) => Math.atan2((b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat);
+    const today = dayNum(), now = Date.now(), tr = [], seen = {};
+    for (let i = 0; i < n; i++){
+      const L = 1200 + rnd() * rnd() * 4200;                 // de 1,2 à 5,4 km, surtout des balades moyennes
+      let cur = start, prev = null, len = 0, head = rnd() * 2 * Math.PI; const path = [cur];
+      while (len < L * .5 && path.length < 3000){
+        let opts = cur.e.filter(([v]) => v !== prev && v.d < Infinity); if (!opts.length) opts = cur.e;
+        const ws = opts.map(([v]) => .25 + Math.max(0, Math.cos(brg(cur, v) - head)));
+        let r = rnd() * ws.reduce((a, b) => a + b, 0), k = 0; while (k < ws.length - 1 && (r -= ws[k]) > 0) k++;
+        const [v, d] = opts[k]; prev = cur; cur = v; len += d; path.push(cur); head += (rnd() - .5) * .5;
+      }
+      for (let v = cur.pr, g = 0; v && g < 5000; v = v.pr, g++) path.push(v);   // retour à la maison par le plus court
+      if (path.length < 4) continue;
+      const age = i === 0 ? 1 : 1 + Math.floor(rnd() * rnd() * 330);   // hier, puis surtout les dernières semaines, jusqu'à 11 mois
+      const pts = path.map(v => ({ lat: v.lat, lon: v.lon }));
+      for (let p = 1; p < pts.length; p++){ const a = pts[p - 1], b = pts[p], s = Math.max(1, Math.ceil(dist(a, b) / 30));
+        for (let m = 0; m <= s; m++){ const ck = cellOf({ lat: a.lat + (b.lat - a.lat) * m / s, lon: a.lon + (b.lon - a.lon) * m / s }); seen[ck] = Math.max(seen[ck] || 0, today - age); } }
+      const pins = []; for (let p = 0; p < 1 + Math.floor(rnd() * 4); p++){ const q2 = pts[Math.floor(rnd() * pts.length)]; pins.push({ k: rnd() < .7 ? "p" : "c", a: +q2.lat.toFixed(5), o: +q2.lon.toFixed(5) }); }
+      tr.push({ d: today - age, s: encPoly(simplify(pts, 12), 5), w: profile.walker || "", t: now - age * DAYMS - Math.floor(rnd() * 8) * 3600000, p: pins, demo: 1 });
+    }
+    if (!tr.length) throw new Error("rues");
+    return { tr: tr.sort((a, b) => a.t - b.t), seen, at: today };
+  }
+  async function demoSet(on, onStep){
+    ensureGame();
+    if (on){
+      if (demoOn()) demoSet(false);
+      const d = await demoBuild(90, onStep);
+      store.set(DEMO_BAK, { seen: Object.assign({}, game.seen || {}), at: d.at });   // les vraies cases, remises en éteignant
+      game.seen = game.seen || {}; for (const k in d.seen) game.seen[k] = Math.max(game.seen[k] || 0, d.seen[k]);
+      saveGame(); store.set(DEMO_KEY, { tr: d.tr, at: d.at }); demoMem = { tr: d.tr, at: d.at };
+    } else {
+      const bak = store.get(DEMO_BAK, null);
+      if (bak && bak.seen){ const s = Object.assign({}, bak.seen); for (const k in game.seen || {}) if (game.seen[k] >= bak.at) s[k] = Math.max(s[k] || 0, game.seen[k]); game.seen = s; saveGame(); }   // garde les vraies balades faites entre-temps
+      try{ localStorage.removeItem(DEMO_KEY); localStorage.removeItem(DEMO_BAK); }catch(e){}
+      demoMem = null;
+    }
+    try{ renderHome(); drawMiniMap(); renderHier(); }catch(e){}
+  }
+  function sheetDemo(){
+    const on = demoOn(), n = on ? demoGet().tr.length : 0;
+    openSheet(`<h2>🧪 Fausses balades</h2>
+      <p class="howto">Pour voir ce que donnent la carte néon, le rond « Hier », l'exploration, la carte de chaleur et « Ton année » avec beaucoup de balades. Elles suivent les <b>vraies rues</b> autour de la maison.</p>
+      <ul class="tz-l"><li>📱 Seulement sur <b>ce téléphone</b> : les promeneurs ne voient rien.</li><li>🔒 Rien n'est envoyé (la sauvegarde sur le serveur est en pause tant qu'elles sont là).</li><li>↩️ « Tout effacer » remet ta vraie carte, avec les vraies balades faites entre-temps.</li></ul>
+      <p class="howto" id="dmSt" role="status">${on ? `✅ <b>${n} fausses balades</b> en ce moment (sur 11 mois, dont une hier).` : game.home ? "Aucune fausse balade pour l'instant." : "⚠️ Il faut d'abord la maison de la famille (Carte du superviseur › Maison ici)."}</p>
+      <div class="btns">${game.home ? `<button id="dmGo">${on ? "🔄 En refaire 90" : "🧪 Créer 90 fausses balades"}</button>` : ""}${on ? `<button class="ghost" id="dmOff">🗑️ Tout effacer</button>` : ""}<button class="ghost" id="dmBack">← Superviseur</button></div>`);
+    const st = t => { const e = $("#dmSt"); if (e) e.innerHTML = t; };
+    if ($("#dmGo")) $("#dmGo").onclick = async () => {
+      $("#dmGo").disabled = true;
+      try{ await demoSet(true, st); toast("🧪 90 fausses balades sur ce téléphone", 3500); sheetDemo(); }
+      catch(e){ st(String(e && e.message) === "maison" ? "⚠️ Il faut d'abord la maison." : "❌ Les rues n'ont pas pu être chargées (réseau ?). Réessaie dans un moment."); const b = $("#dmGo"); if (b) b.disabled = false; }
+    };
+    if ($("#dmOff")) $("#dmOff").onclick = () => { demoSet(false); toast("🧪 Fausses balades effacées : ta vraie carte est revenue.", 3500); sheetDemo(); };
+    $("#dmBack").onclick = sheetSupMenu;
   }
   // lignes à éclairer + anciennes cases (d'avant les chemins) à éclairer en rond
   function fogData(recentOnly, extra){
@@ -4210,11 +4294,11 @@
     const it = (id, ic, t, sub) => `<button id="${id}">${ic} ${t}${sub ? `<small>${sub}</small>` : ""}</button>`;
     openSheet(`<h2>🔑 Superviseur</h2><div class="menu">
       ${it("muSupD", "📊", "Tableau de bord", "promeneurs, statistiques, duels")}${it("muSupP", "🏖️", "Pause · 🎉 Jours bonus", "")}${it("muSupA", "✏️", "Corriger une tirelire", "")}
-      ${it("muSupT", "🗺️", "Carte du superviseur", "maison, trésor, coffres chauds")}${it("muSupB", bugIcon(20), "Bugs signalés", "ce que les ados ont remarqué")}${it("muSupV", "❌", "Annuler une balade", "")}${it("muSupO", "🎛️", "Options", "surprises, amende, objectifs : à ta façon")}${it("muSupS", "🕹️", "Voir les surprises", "arcade et Noël, sans attendre le hasard")}${it("muSupH", "📏", "Diagnostic de l'écran : " + (diagOn() ? "activé" : "coupé"), "les chiffres de hauteur pendant 20 s à l'ouverture")}${it("muSupR", "♻️", "Restaurer un promeneur", "")}${it("muSupC", "👥", "Comptes", "inscriptions, code oublié")}${it("muSupF", "📱", "Téléphones connectés", "au compte superviseur")}${acc && acc.sup ? "" : it("muSupK", "🔐", "Créer le compte superviseur", "l'ancien code s'arrêtera")}${it("muSupZ", "🧹", "Tout remettre à zéro", "")}</div>
+      ${it("muSupT", "🗺️", "Carte du superviseur", "maison, trésor, coffres chauds")}${it("muSupB", bugIcon(20), "Bugs signalés", "ce que les ados ont remarqué")}${it("muSupV", "❌", "Annuler une balade", "")}${it("muSupO", "🎛️", "Options", "surprises, amende, objectifs : à ta façon")}${it("muSupS", "🕹️", "Voir les surprises", "arcade et Noël, sans attendre le hasard")}${it("muSupW", "🧪", "Fausses balades : " + (demoOn() ? "allumées" : "aucune"), "voir la carte avec plein de balades, sur ce téléphone seulement")}${it("muSupH", "📏", "Diagnostic de l'écran : " + (diagOn() ? "activé" : "coupé"), "les chiffres de hauteur pendant 20 s à l'ouverture")}${it("muSupR", "♻️", "Restaurer un promeneur", "")}${it("muSupC", "👥", "Comptes", "inscriptions, code oublié")}${it("muSupF", "📱", "Téléphones connectés", "au compte superviseur")}${acc && acc.sup ? "" : it("muSupK", "🔐", "Créer le compte superviseur", "l'ancien code s'arrêtera")}${it("muSupZ", "🧹", "Tout remettre à zéro", "")}</div>
       <div class="btns"><button class="ghost" id="smBack">← Menu</button></div>`);
     const go = (id, fn) => { const b = $("#" + id); if (b) b.onclick = () => { closeSheet(); setTimeout(fn, 120); }; };
     go("muSupD", () => openDash(supAuth())); go("muSupP", openSuper); go("muSupA", () => openAdjust(supAuth())); go("muSupR", () => openRestore(supAuth()));
-    go("muSupV", () => openDash(supAuth(), true)); go("muSupB", sheetBugs); go("muSupS", sheetSurprises); go("muSupO", sheetOptions); go("muSupT", openHuntAdmin); go("muSupF", sheetSupPhones); go("muSupC", sheetAccounts); go("muSupK", () => accSupCreate()); go("muSupZ", () => openReset(supAuth())); $("#smBack").onclick = openMenu;
+    go("muSupV", () => openDash(supAuth(), true)); go("muSupB", sheetBugs); go("muSupS", sheetSurprises); go("muSupW", sheetDemo); go("muSupO", sheetOptions); go("muSupT", openHuntAdmin); go("muSupF", sheetSupPhones); go("muSupC", sheetAccounts); go("muSupK", () => accSupCreate()); go("muSupZ", () => openReset(supAuth())); $("#smBack").onclick = openMenu;
     { const b = $("#muSupH"); if (b) b.onclick = () => { store.set("wouaf-diag", diagOn() ? 0 : 1); sheetSupMenu(); if (diagOn()){ closeSheet(); setTimeout(screenDiag, 300); } toast(diagOn() ? "📏 Diagnostic activé" : "📏 Diagnostic coupé"); }; }
   }
   // 📱 v4.4 : plusieurs téléphones sur le même compte superviseur (un jeton chacun, Worker /sup-phones). Se connecter ailleurs avec le code ne déconnecte plus personne.
@@ -6350,7 +6434,7 @@
   // ---------- 💾 Sauvegarde dans le programme Cloudflare (pour un nouveau téléphone) ----------
   // Jeu, tirelire et carnet (sans les tracés). Restauration par le superviseur, avec son code.
   function backupNow(force){
-    if (!PUSH_API || !profile.walker || resetPending()) return;
+    if (!PUSH_API || !profile.walker || resetPending() || demoOn()) return;   // 🧪 pas de sauvegarde avec les fausses balades
     if (!force && Date.now() - store.get("wouaf-bk", 0) < 6 * 3600000) return;
     const carnet = getLog().slice(0, 120).map(e => Object.assign({}, e, { line: undefined }));
     api("/backup", { walker: profile.walker, data: { jeu: game, carnet, profil: { walker: profile.walker }, tuto: 1 } })
@@ -8495,7 +8579,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.9";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.10";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -8809,7 +8893,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     HUNT_FIRST = n("huntCs", 500); SILVER_CS = n("silverCs", 250); CHEST_EUR = n("chestCs", 100) / CS; DEFI_PTS = n("defiCs", 10);
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS; };
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>

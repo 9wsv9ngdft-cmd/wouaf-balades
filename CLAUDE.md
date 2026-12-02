@@ -876,3 +876,12 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🎛️ Superviseur › Options › **🎬 Animations** (4 interrupteurs, allumés) ; Superviseur › Voir les surprises › **🎬** : 6 aperçus (`fxDemo` : vraies balades du téléphone, sinon balades inventées `fxFake`).
 - Rien n'est envoyé : tout est calculé sur le téléphone.
 - Tests : `tests/e2e_v68.py` (three.js local : lancer `tests/build-three.sh` → `/tmp/three.min.js`) ; les autres tests n'ont pas three.js (cdnjs refusé) → l'écran d'avant.
+
+## Version 4.9.10 « Croquette » (APP_NUM 64, libellé 4.9.10, demandé par Éric le 2/12 à 15 h 55 : « plein de fausses balades… pour voir la carte réelle »)
+- 🧪 **Superviseur › Fausses balades** (`sheetDemo`, `#muSupW`) : **seulement sur un téléphone superviseur et seulement sur ce téléphone** (`demoOn()` = `wouaf-demo` + `supToken()`).
+  « Créer 90 fausses balades » (`demoBuild`) : les rues autour de la maison (Overpass, 1,7 km, mêmes filtres que le trésor `HUNT_WAYS`) → graphe, balades au hasard le long
+  des **vraies rues** (cap qui dérive, 1,2–5,4 km), retour à la maison par le plus court (Dijkstra depuis la maison), dates sur 11 mois (une hier, surtout les dernières semaines),
+  quelques 💧💩. Gardées à part (`wouaf-demo`, `demo:1`) : `getTraces()` les ajoute (carte néon, rond « Hier », exploration, chaleur, « Ton année ») ; `rawTraces()` = les vraies
+  (`saveTrace` n'écrit que celles-là). Leurs cases vont dans `game.seen` (copie des vraies dans `wouaf-demo-bak`).
+- « Tout effacer » (`demoSet(false)`) : remet les vraies cases + celles visitées depuis (jour ≥ `at`). Pas de sauvegarde serveur (`backupNow`) tant qu'elles sont là. Rien n'est envoyé.
+- Tests : `tests/e2e_v69.py` (Overpass simulé par un quadrillage de rues).
