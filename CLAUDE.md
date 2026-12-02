@@ -945,3 +945,10 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
     lundi (podium de la semaine passée, une fois : `wouaf-crown-lundi`). File `fxCrownQ` (une après l'autre, quand rien n'est ouvert) ; three.js chargé en arrière-plan (`fxCrownMaybe`), jamais au lancement de l'écran.
   - Fin de balade : `fxAfterWalk` enchaîne rue mystère (ou tracé du jour), palier, puis le récap.
 - Tests : `tests/e2e_v73.py` (three.js local `/tmp/three.min.js`) ; `e2e_v58` (message de couronne volée après l'essai 3D), `e2e_v68` (11 aperçus), `e2e_v70` (légende) adaptés.
+
+## Version 4.9.15 « Croquette » (APP_NUM 64, libellé 4.9.15, « Corrige » d'Éric le 2/12 à 22 h 01, après sa vidéo de la carte libre)
+- 🗺️ **Plus de bords noirs pendant le geste** : en carte libre, `drawMiniMap` dessine `#miniCv` et `#miniFx` plus grands que l'écran (marge `OV` = 30 % du plus grand côté, tout autour ;
+  toile décalée de −`OV` ; dessin en `CW` × `CH` avec le centre `dcx`, `dcy` ; `dpr` limité à 1,75) : glisser ou dézoomer montre déjà la suite avant le redessin.
+- 🐾 **La patte garde sa taille pendant le zoom** : `--inv` = 1 / échelle du geste posé sur `#miniTilt`, utilisé par la patte (et son animation `clpaw`).
+- 🧭 **On reste dans le plan** : centre de la vue à 1,1 km au plus de la maison avec le plan (1,6 km sans) ; dézoom minimum 0,85 (`MV_ZMIN`, avant 0,6).
+- Tests : `tests/e2e_v73.py` (toile plus grande, `--inv`, limites).

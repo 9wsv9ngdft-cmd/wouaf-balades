@@ -1124,10 +1124,10 @@
   html.homeb2.cl .minimap .mtilt{transition:transform .35s ease}
   html.homeb2.cl .minimap.gest .mtilt{transition:none}
   html.homeb2.cl .minimap.free .mtilt.tilt{transform:none}
-  html.homeb2.cl .minimap .mdog.paw{width:50px;height:50px;border:0;box-shadow:0 0 0 7px rgba(126,214,150,.25),0 0 24px 6px rgba(126,214,150,.4);animation:clpaw 2.4s ease-in-out infinite;cursor:pointer;z-index:4}
+  html.homeb2.cl .minimap .mdog.paw{transform:translate(-50%,-50%) scale(var(--inv,1));width:50px;height:50px;border:0;box-shadow:0 0 0 7px rgba(126,214,150,.25),0 0 24px 6px rgba(126,214,150,.4);animation:clpaw 2.4s ease-in-out infinite;cursor:pointer;z-index:4}
   html.homeb2.cl .minimap .mdog.paw svg{width:28px;height:28px}
   html.homeb2.cl .minimap .mdog.paw::after{content:"Partir";position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:8px;background:#1f6b3a;color:#fff;font:700 13px/1 -apple-system,system-ui,sans-serif;padding:5px 11px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.5);white-space:nowrap}
-  @keyframes clpaw{50%{box-shadow:0 0 0 12px rgba(126,214,150,.12),0 0 32px 10px rgba(126,214,150,.32);transform:translate(-50%,-50%) scale(1.08)}}
+  @keyframes clpaw{50%{box-shadow:0 0 0 12px rgba(126,214,150,.12),0 0 32px 10px rgba(126,214,150,.32);transform:translate(-50%,-50%) scale(calc(var(--inv,1) * 1.08))}}
   html.homeb2.cl .legbtn{display:flex;all:unset;box-sizing:border-box;position:absolute;right:10px;top:calc(var(--mapTop,120px) + 10px);z-index:5;height:30px;padding:0 11px;border-radius:15px;align-items:center;gap:5px;font:700 12.5px -apple-system,system-ui,sans-serif;color:#e8ecf2;background:rgba(10,14,12,.72);border:1px solid rgba(255,255,255,.12);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   html.homeb2.cl .legbtn{display:flex}
   html.homeb2.cl body:not(.nuit) .legbtn{background:rgba(255,255,255,.88);color:#1a2130;border-color:rgba(0,0,0,.08)}
@@ -1276,7 +1276,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-02.214733";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-02.220839";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -8488,7 +8488,7 @@
   // Pincer = zoomer, glisser = bouger, toucher deux fois = revenir à la maison, toucher une rue = quand je l'ai faite. On part en touchant la patte de la maison.
   // Pendant le geste, la carte bouge en CSS (rien n'est redessiné), puis elle est redessinée une fois le doigt levé. Retour seul sur la maison après 30 s sans toucher.
   // Option carteLibre (Superviseur › Options › Accueil) ; éteinte = l'ancienne carte (toucher la carte = partir).
-  const mv = { dx: 0, dy: 0, z: 1 };
+  const mv = { dx: 0, dy: 0, z: 1 }, MV_ZMIN = .85;
   let miniView = null, mvIdle = 0, mvSuppress = false, mvTapT = 0, mvTapAt = 0;
   const clOn = () => { try{ return !!opt("carteLibre") && homeB2On(); }catch(e){ return false; } };
   const mvMoved = () => mv.dx || mv.dy || mv.z !== 1;
@@ -8500,9 +8500,12 @@
   function mvBump(){ clearTimeout(mvIdle); mvIdle = setTimeout(() => { if (clOn() && (mvMoved() || ($("#miniMap") || { classList:{ contains:() => false } }).classList.contains("free"))) mvHome(); }, 30000); }
   function mvCommit(tx, ty, sc){
     const v = miniView; if (!v) return;
-    const z0 = mv.z, z = Math.max(.6, Math.min(5, z0 * sc)); sc = z / z0;
+    const z0 = mv.z, z = Math.max(MV_ZMIN, Math.min(5, z0 * sc)); sc = z / z0;
     const mpp = v.mpp / sc, cx = tx + sc * v.cx, cy = ty + sc * v.cy;
-    mv.z = z; mv.dx = Math.max(-1600, Math.min(1600, (v.cx0 - cx) * mpp)); mv.dy = Math.max(-1600, Math.min(1600, (cy - v.cy0) * mpp));
+    mv.z = z; let dx = (v.cx0 - cx) * mpp, dy = (cy - v.cy0) * mpp;
+    // on reste dans la zone du plan (1,4 km autour) : au-delà, il n'y a plus rien à voir
+    const lim = planUse() ? 1100 : 1600, r = Math.hypot(dx, dy); if (r > lim){ dx *= lim / r; dy *= lim / r; }
+    mv.dx = dx; mv.dy = dy;
   }
   function mvInfo(x, y){
     const v = miniView; if (!v || !v.c) return;
@@ -8528,7 +8531,7 @@
     const P = new Map(); let ref = null, base = { tx: 0, ty: 0, s: 1 }, cur = { tx: 0, ty: 0, s: 1 }, moved = 0, t0 = 0, start = null;
     const loc = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const snap = () => { const a = [...P.values()]; if (a.length >= 2) return { m: [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2], d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1 }; return a.length ? { m: a[0], d: 0 } : null; };
-    const apply = () => { tilt.style.transformOrigin = "0 0"; tilt.style.transform = `translate(${cur.tx}px,${cur.ty}px) scale(${cur.s})`; };
+    const apply = () => { tilt.style.transformOrigin = "0 0"; tilt.style.transform = `translate(${cur.tx}px,${cur.ty}px) scale(${cur.s})`; tilt.style.setProperty("--inv", 1 / cur.s); };   // la patte garde sa taille
     const rebase = () => { base = { ...cur }; ref = snap(); };
     box.addEventListener("pointerdown", e => {
       if (!clOn() || (e.target.closest && e.target.closest("#miniDog"))) return;
@@ -8538,7 +8541,7 @@
     });
     box.addEventListener("pointermove", e => {
       if (!P.has(e.pointerId)) return; P.set(e.pointerId, loc(e)); const n = snap(); if (!n || !ref) return;
-      let s = 1; if (n.d && ref.d){ s = n.d / ref.d; const z = mv.z * base.s * s; if (z > 5) s = 5 / (mv.z * base.s); if (z < .6) s = .6 / (mv.z * base.s); }
+      let s = 1; if (n.d && ref.d){ s = n.d / ref.d; const z = mv.z * base.s * s; if (z > 5) s = 5 / (mv.z * base.s); if (z < MV_ZMIN) s = MV_ZMIN / (mv.z * base.s); }
       cur.s = base.s * s; cur.tx = n.m[0] - (ref.m[0] - base.tx) * s; cur.ty = n.m[1] - (ref.m[1] - base.ty) * s;
       if (start && Math.hypot(n.m[0] - start[0], n.m[1] - start[1]) > 8 || P.size > 1) moved = 1;
       if (moved){ box.classList.add("free"); apply(); }
@@ -8547,7 +8550,7 @@
       if (!P.has(e.pointerId)) return; P.delete(e.pointerId);
       if (P.size){ rebase(); return; }
       box.classList.remove("gest");
-      if (moved){ mvSuppress = true; setTimeout(() => { mvSuppress = false; }, 400); mvCommit(cur.tx, cur.ty, cur.s); tilt.style.transform = ""; try{ drawMiniMap(); }catch(x){} mvBump(); return; }
+      if (moved){ mvSuppress = true; setTimeout(() => { mvSuppress = false; }, 400); mvCommit(cur.tx, cur.ty, cur.s); tilt.style.transform = ""; tilt.style.removeProperty("--inv"); try{ drawMiniMap(); }catch(x){} mvBump(); return; }
       if (Date.now() - t0 > 400 || !start) return;
       const was = box.classList.contains("free"), [x, y] = start, now = Date.now();
       mvSuppress = true; setTimeout(() => { mvSuppress = false; }, 400);
@@ -8556,7 +8559,7 @@
       if (!was){ box.classList.add("free"); mvBump(); return; }   // carte penchée : le 1er toucher la pose à plat
       mvTapT = setTimeout(() => { mvInfo(x, y); }, 330);
     };
-    box.addEventListener("pointerup", up); box.addEventListener("pointercancel", e => { P.delete(e.pointerId); if (!P.size){ box.classList.remove("gest"); tilt.style.transform = ""; } });
+    box.addEventListener("pointerup", up); box.addEventListener("pointercancel", e => { P.delete(e.pointerId); if (!P.size){ box.classList.remove("gest"); tilt.style.transform = ""; tilt.style.removeProperty("--inv"); } });
     box.addEventListener("wheel", e => { if (!clOn()) return; e.preventDefault(); const [x, y] = loc(e), sc = Math.exp(-e.deltaY * .0015); box.classList.add("free"); mvCommit(x - x * sc, y - y * sc, sc); try{ drawMiniMap(); }catch(x){} mvBump(); }, { passive: false });
     const dog = $("#miniDog");
     if (dog){ dog.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && clOn()){ e.preventDefault(); $("#freeWalk").click(); } }); }
@@ -8566,37 +8569,41 @@
   function drawMiniMap(){
     const box = $("#miniMap"), cv = $("#miniCv"); if (!box || !cv) return;
     const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+    // v4.9.14 (corrigé le 2/12 22 h) : en carte libre, la carte est dessinée plus grande que l'écran (marge OV tout autour), pour que glisser / dézoomer montre déjà la suite au lieu de bords noirs
+    const OV = clOn() ? Math.round(Math.max(W, H) * .3) : 0, CW = W + 2 * OV, CH = H + 2 * OV;
+    for (const el of [cv, $("#miniFx")]) if (el){ el.style.left = el.style.top = OV ? -OV + "px" : ""; el.style.width = OV ? CW + "px" : ""; el.style.height = OV ? CH + "px" : ""; }
     let c = game.home;
     if (!c){ try{ const tr = getTraces(), pts = tr.length ? decPoly(tr[tr.length - 1].s, 5) : []; c = pts[0] || null; }catch(e){} }
     $("#miniNone").textContent = c ? "" : "🗺️ Ton quartier apparaîtra ici après ta première balade";
-    const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const dpr = Math.min(OV ? 1.75 : 2, window.devicePixelRatio || 1); cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
     const g = cv.getContext && cv.getContext("2d"); if (!g) return;
     const neon = !!opt("neon"), dark = document.body.classList.contains("nuit"), nlight = neon && !dark, nuit = (neon && dark) || dark, bw = !neon && !!opt("miniBW"); box.classList.toggle("bw", bw); box.classList.toggle("neon", neon); const NC = neon ? neonState() : null;   // v4.9.8 : néon clair (nlight) quand le téléphone est en mode clair
-    g.scale(dpr, dpr); g.fillStyle = nlight ? "#e9ede7" : neon ? "#070b09" : bw ? (nuit ? "#0b0b0c" : "#ececec") : nuit ? "#10151d" : "#e6ece3"; g.fillRect(0, 0, W, H);
+    g.scale(dpr, dpr); g.fillStyle = nlight ? "#e9ede7" : neon ? "#070b09" : bw ? (nuit ? "#0b0b0c" : "#ececec") : nuit ? "#10151d" : "#e6ece3"; g.fillRect(0, 0, CW, CH);
     const dog = $("#miniDog");
     if (!c){ dog.style.display = "none"; $("#miniPct").textContent = ""; $("#miniTr").textContent = ""; return; }
     const G1 = !!opt("g1") && document.documentElement.classList.contains("homeb2"), mT = G1 ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mapTop")) || 0) : 0;
     const CL = clOn(), mpp = 1700 / W / (CL ? mv.z : 1), cx0 = W / 2, cy0 = G1 ? mT + (H - mT) * .45 : H * .55, cx = cx0 - (CL ? mv.dx / mpp : 0), cy = cy0 + (CL ? mv.dy / mpp : 0), kx = 111320 * Math.cos(c.lat * Math.PI / 180);
     miniView = { cx, cy, cx0, cy0, mpp, c, W, H };
-    const XY = p => [cx + (p.lon - c.lon) * kx / mpp, cy - (p.lat - c.lat) * 110540 / mpp];
+    const dcx = cx + OV, dcy = cy + OV;   // coordonnées dans la toile (avec la marge)
+    const XY = p => [dcx + (p.lon - c.lon) * kx / mpp, dcy - (p.lat - c.lat) * 110540 / mpp];
     let nFresh = 0, nUsual = 0; const PL = planUse(), PW = !PL && planWait();   // 🗺️ v4.9.11 : le vrai plan à la place des cases et des chemins
-    if (PL){ try{ planDraw(g, W, H, dpr, cx, cy, mpp, c, nlight); nFresh = planFx.fresh.length; nUsual = planFx.usualN; }catch(e){} }
+    if (PL){ try{ planDraw(g, CW, CH, dpr, dcx, dcy, mpp, c, nlight); nFresh = planFx.fresh.length; nUsual = planFx.usualN; }catch(e){} }
     else { const fx = $("#miniFx"); if (fx && fx.width) fx.width = 0; }
     if (!PL && !PW){
     g.strokeStyle = nuit ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.05)"; g.lineWidth = 1;
-    for (let x = (cx % 26); x < W; x += 26){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
-    for (let y = (cy % 26); y < H; y += 26){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    for (let x = (dcx % 26); x < CW; x += 26){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, CH); g.stroke(); }
+    for (let y = (dcy % 26); y < CH; y += 26){ g.beginPath(); g.moveTo(0, y); g.lineTo(CW, y); g.stroke(); }
     g.fillStyle = nlight ? "rgba(47,93,58,.07)" : neon ? "rgba(110,240,143,.045)" : bw ? (nuit ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.07)") : nuit ? "rgba(243,239,230,.06)" : "rgba(79,154,124,.13)";
     for (const k in game.seen || {}){
       const [i, j] = k.split(":").map(Number), [x1, y1] = XY({ lat: i * 0.0009, lon: j * 0.0013 }), [x2, y2] = XY({ lat: (i + 1) * 0.0009, lon: (j + 1) * 0.0013 });
-      if (x2 < 0 || x1 > W || y1 < 0 || y2 > H) continue; g.fillRect(x1, y2, x2 - x1, y1 - y2);
+      if (x2 < 0 || x1 > CW || y1 < 0 || y2 > CH) continue; g.fillRect(x1, y2, x2 - x1, y1 - y2);
     }
     // v4.5 (maquette B) : tes rues habituelles en vert discret, et EN FLUO celles que tu n'as pas faites depuis 7 jours (elles rapportent plus)
     g.lineJoin = g.lineCap = "round";
     try{ const fresh = [], usual = [];
       for (const t of getTraces()){ const pts = decPoly(t.s, 5);
         for (let i = 1; i < pts.length; i++){ const a = pts[i - 1], b2 = pts[i], seg = [XY(a), XY(b2)];
-          if ((seg[0][0] < -20 && seg[1][0] < -20) || (seg[0][0] > W + 20 && seg[1][0] > W + 20) || (seg[0][1] < -20 && seg[1][1] < -20) || (seg[0][1] > H + 20 && seg[1][1] > H + 20)) continue;
+          if ((seg[0][0] < -20 && seg[1][0] < -20) || (seg[0][0] > CW + 20 && seg[1][0] > CW + 20) || (seg[0][1] < -20 && seg[1][1] < -20) || (seg[0][1] > CH + 20 && seg[1][1] > CH + 20)) continue;
           (isNewCell(cellOf({ lat: (a.lat + b2.lat) / 2, lon: (a.lon + b2.lon) / 2 })) ? fresh : usual).push(seg); } }
       const draw = (list, col, w, glow) => { if (!list.length) return; g.save(); g.strokeStyle = col; g.lineWidth = w; if (glow){ g.shadowColor = bw ? (nuit ? "rgba(255,255,255,.85)" : "rgba(0,0,0,.4)") : "rgba(198,255,61,.8)"; g.shadowBlur = 6; }
         g.beginPath(); for (const [p1, p2] of list){ g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); } g.stroke(); g.restore(); };
@@ -9405,7 +9412,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.14";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.15";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
