@@ -933,6 +933,8 @@
   #scrDiag{position:fixed;left:8px;right:8px;top:42%;z-index:4500;pointer-events:none;white-space:pre-wrap;font:600 11.5px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.78);color:#9ff5c9;padding:8px 10px;border-radius:10px}
   /* 🎬 v4.9.9 : relief de l'accueil (CSS) et scènes 3D plein écran */
   .minimap .mtilt{position:absolute;inset:0;display:block}
+  #miniFx{pointer-events:none}
+  .minimap .lg.never i{outline:1px solid rgba(127,127,127,.45)}
   .minimap.relief{perspective:760px;background:#070b09 !important}
   body:not(.nuit) #goCard .minimap.relief{background:#e9ede7 !important}
   .minimap .mtilt.tilt{transform:rotateX(34deg) scale(1.12)}
@@ -1132,7 +1134,7 @@
     <div id="heroSay"></div>
     <div class="flabel" id="durLabel">Combien de temps ?</div>
     <div class="gocard" id="goCard">
-      <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><span class="mtilt" id="miniTilt"><canvas id="miniCv"></canvas><span class="mdog" id="miniDog"></span></span><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
+      <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><span class="mtilt" id="miniTilt"><canvas id="miniCv"></canvas><canvas id="miniFx" aria-hidden="true"></canvas><span class="mdog" id="miniDog"></span></span><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
       <button class="hiermap" id="hierMap" aria-label="Hier : revoir ta dernière balade" hidden><canvas id="hierCv" width="216" height="216"></canvas><span id="hierCap"></span></button>
       <canvas id="wxFx" aria-hidden="true"></canvas><span class="edgeico gold" id="edTr" role="button" aria-label="Le trésor de la semaine" hidden></span><span class="edgeico silver" id="edSv" role="button" aria-label="Le cadeau argenté" hidden></span>
       <button class="mexplo" id="miniExplo" aria-label="Carte d'exploration : regarder ton quartier et les nuages, sans partir">☁️</button>
@@ -1236,7 +1238,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-02.160243";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-02.173305";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2265,7 +2267,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true };
   const opt = k => { let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; let applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -4270,9 +4272,10 @@
       <h3 class="optt">🏠 Accueil</h3>
       ${sw("bubble", "Phrase de Roxy en haut", "la météo et une rue à aller voir ; la toucher = parler à Roxy")}${sw("enqPill", "Pastille du dossier d'enquête", "point rouge tant que l'épisode n'est pas écouté")}
       ${sw("neon", "Grande carte néon", "ta dernière balade en néon (elle s'éteint doucement si Roxy attend, se rallume au retour), couleur selon la saison")}${sw("hier", "Mini-carte ronde « Hier »", "ta dernière balade qui se redessine, toucher = Mes balades")}${sw("wxFx", "Météo animée sur la carte", "pluie, neige (pluie = neige du 1er décembre au 31 janvier), brouillard")}
+      ${sw("plan", "Vrai plan du quartier", "rues, immeubles en volume, parcs et eau (OpenStreetMap), téléchargé une fois sur chaque téléphone ; avec la carte néon")}
       ${sw("rangement", "Nouveau rangement des menus", "onglet Mes balades, Album en fiche, menu Moi allégé, Roxy avec Propose-moi, plus de série")}
       <h3 class="optt">🎬 Animations</h3>
-      ${sw("fxRelief", "Relief de la carte à l'ouverture", "0,8 s, à la 1re ouverture du jour, sans rien télécharger")}${sw("fxFin", "Fin de balade en 3D", "le tracé se dessine, la caméra s'envole, puis le récap")}${sw("fxCoffre", "Coffre, trésor et cadeau argenté en 3D", "le coffre s'ouvre, les pièces volent jusqu'à la tirelire")}${sw("fxAnnee", "« Ton année avec " + esc(DOG) + " » le 31 décembre", "survol de toutes les balades de l'année, une fois")}
+      ${sw("planFx", "Carte qui vit", "pointillés dorés qui avancent, étincelles, fenêtres la nuit, petits promeneurs (avec le vrai plan)")}${sw("fxRelief", "Relief de la carte à l'ouverture", "0,8 s, à la 1re ouverture du jour, sans rien télécharger")}${sw("fxFin", "Fin de balade en 3D", "le tracé se dessine, la caméra s'envole, puis le récap")}${sw("fxCoffre", "Coffre, trésor et cadeau argenté en 3D", "le coffre s'ouvre, les pièces volent jusqu'à la tirelire")}${sw("fxAnnee", "« Ton année avec " + esc(DOG) + " » le 31 décembre", "survol de toutes les balades de l'année, une fois")}
       <p class="howto">La 3D se télécharge pendant la balade, jamais au lancement. Pas de réseau = l'écran d'avant. Superviseur › Voir les surprises pour les essayer.</p>
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
@@ -4294,11 +4297,11 @@
     const it = (id, ic, t, sub) => `<button id="${id}">${ic} ${t}${sub ? `<small>${sub}</small>` : ""}</button>`;
     openSheet(`<h2>🔑 Superviseur</h2><div class="menu">
       ${it("muSupD", "📊", "Tableau de bord", "promeneurs, statistiques, duels")}${it("muSupP", "🏖️", "Pause · 🎉 Jours bonus", "")}${it("muSupA", "✏️", "Corriger une tirelire", "")}
-      ${it("muSupT", "🗺️", "Carte du superviseur", "maison, trésor, coffres chauds")}${it("muSupB", bugIcon(20), "Bugs signalés", "ce que les ados ont remarqué")}${it("muSupV", "❌", "Annuler une balade", "")}${it("muSupO", "🎛️", "Options", "surprises, amende, objectifs : à ta façon")}${it("muSupS", "🕹️", "Voir les surprises", "arcade et Noël, sans attendre le hasard")}${it("muSupW", "🧪", "Fausses balades : " + (demoOn() ? "allumées" : "aucune"), "voir la carte avec plein de balades, sur ce téléphone seulement")}${it("muSupH", "📏", "Diagnostic de l'écran : " + (diagOn() ? "activé" : "coupé"), "les chiffres de hauteur pendant 20 s à l'ouverture")}${it("muSupR", "♻️", "Restaurer un promeneur", "")}${it("muSupC", "👥", "Comptes", "inscriptions, code oublié")}${it("muSupF", "📱", "Téléphones connectés", "au compte superviseur")}${acc && acc.sup ? "" : it("muSupK", "🔐", "Créer le compte superviseur", "l'ancien code s'arrêtera")}${it("muSupZ", "🧹", "Tout remettre à zéro", "")}</div>
+      ${it("muSupT", "🗺️", "Carte du superviseur", "maison, trésor, coffres chauds")}${it("muSupB", bugIcon(20), "Bugs signalés", "ce que les ados ont remarqué")}${it("muSupV", "❌", "Annuler une balade", "")}${it("muSupO", "🎛️", "Options", "surprises, amende, objectifs : à ta façon")}${it("muSupS", "🕹️", "Voir les surprises", "arcade et Noël, sans attendre le hasard")}${it("muSupM", "🗺️", "Plan du quartier", "rues et immeubles sur ce téléphone, recharger")}${it("muSupW", "🧪", "Fausses balades : " + (demoOn() ? "allumées" : "aucune"), "voir la carte avec plein de balades, sur ce téléphone seulement")}${it("muSupH", "📏", "Diagnostic de l'écran : " + (diagOn() ? "activé" : "coupé"), "les chiffres de hauteur pendant 20 s à l'ouverture")}${it("muSupR", "♻️", "Restaurer un promeneur", "")}${it("muSupC", "👥", "Comptes", "inscriptions, code oublié")}${it("muSupF", "📱", "Téléphones connectés", "au compte superviseur")}${acc && acc.sup ? "" : it("muSupK", "🔐", "Créer le compte superviseur", "l'ancien code s'arrêtera")}${it("muSupZ", "🧹", "Tout remettre à zéro", "")}</div>
       <div class="btns"><button class="ghost" id="smBack">← Menu</button></div>`);
     const go = (id, fn) => { const b = $("#" + id); if (b) b.onclick = () => { closeSheet(); setTimeout(fn, 120); }; };
     go("muSupD", () => openDash(supAuth())); go("muSupP", openSuper); go("muSupA", () => openAdjust(supAuth())); go("muSupR", () => openRestore(supAuth()));
-    go("muSupV", () => openDash(supAuth(), true)); go("muSupB", sheetBugs); go("muSupS", sheetSurprises); go("muSupW", sheetDemo); go("muSupO", sheetOptions); go("muSupT", openHuntAdmin); go("muSupF", sheetSupPhones); go("muSupC", sheetAccounts); go("muSupK", () => accSupCreate()); go("muSupZ", () => openReset(supAuth())); $("#smBack").onclick = openMenu;
+    go("muSupV", () => openDash(supAuth(), true)); go("muSupB", sheetBugs); go("muSupS", sheetSurprises); go("muSupW", sheetDemo); go("muSupM", sheetPlan); go("muSupO", sheetOptions); go("muSupT", openHuntAdmin); go("muSupF", sheetSupPhones); go("muSupC", sheetAccounts); go("muSupK", () => accSupCreate()); go("muSupZ", () => openReset(supAuth())); $("#smBack").onclick = openMenu;
     { const b = $("#muSupH"); if (b) b.onclick = () => { store.set("wouaf-diag", diagOn() ? 0 : 1); sheetSupMenu(); if (diagOn()){ closeSheet(); setTimeout(screenDiag, 300); } toast(diagOn() ? "📏 Diagnostic activé" : "📏 Diagnostic coupé"); }; }
   }
   // 📱 v4.4 : plusieurs téléphones sur le même compte superviseur (un jeton chacun, Worker /sup-phones). Se connecter ailleurs avec le code ne déconnecte plus personne.
@@ -7760,6 +7763,237 @@
     return (!game.home && !gone) || !!huntLive();
   }
   // mini-carte du quartier : cases déjà vues (vert pâle), chemins faits (doré), Roxy à la maison, flèche du trésor
+  // ---------- 🗺️ v4.9.11 : le vrai plan du quartier sur l'accueil (Éric, 2/12 de 16 h 22 à 17 h 18 ; maquette https://claude.ai/artifact/CcupQMXqBVvYsbZvQWkSDk) ----------
+  // OpenStreetMap via Overpass (comme le trésor) : rues, immeubles avec leur hauteur, parcs, eau, autour de la maison. Téléchargé UNE fois en arrière-plan
+  // (jamais au lancement, 6 s après l'ouverture, pas en balade), gardé sur le téléphone (IndexedDB « wouaf-plan »), refait tous les 30 jours ou si la maison bouge.
+  // Le service ne voit que le coin demandé (maison arrondie ~200 m) ; aucun trajet n'est envoyé. Plus de cases grises ni de tracé d'hier sur la grande carte.
+  // La carte vit doucement (option planFx) : pointillés dorés qui avancent, étincelle au hasard, fenêtres la nuit, petits promeneurs fictifs ; lumière selon l'heure,
+  // météo sur la ville (neige sur les toits, rues mouillées), saisons dans les parcs. « % des rues » = longueur des rues où l'on marche déjà parcourue / longueur totale.
+  const PLAN_R = 1400, PLAN_RB = 1100, PLAN_DAYS = 30;
+  let PLAN = null, planBusy = false, planLoaded = false, planCache = null, planKey = "", planPctMemo = null;
+  const planFx = { fresh: [], usualN: 0, win: [], view: null };
+  const planOn = () => !!opt("plan") && !!opt("neon");
+  const planFlag = () => { try{ return localStorage.getItem("wouaf-plan-ok") === "1"; }catch(e){ return false; } };
+  const planUse = () => !!(planOn() && PLAN && game && game.home && dist(PLAN.c, game.home) < 600);
+  const planWait = () => planOn() && !PLAN && !planLoaded && planFlag();   // le plan est sur le téléphone mais pas encore lu : fond seul, pas de cases qui clignotent
+  function planIDB(){ return new Promise((res, rej) => { try{ const q = indexedDB.open("wouaf-plan", 1); q.onupgradeneeded = () => q.result.createObjectStore("p"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }catch(e){ rej(e); } }); }
+  async function planIdbGet(){ const db = await planIDB(); return new Promise(res => { try{ const t = db.transaction("p").objectStore("p").get("plan"); t.onsuccess = () => res(t.result || null); t.onerror = () => res(null); }catch(e){ res(null); } }); }
+  async function planIdbPut(v){ const db = await planIDB(); return new Promise(res => { try{ const tx = db.transaction("p", "readwrite"); tx.objectStore("p").put(v, "plan"); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }catch(e){ res(false); } }); }
+  function planPack(els, c){
+    const kx = 111320 * Math.cos(c.lat * Math.PI / 180), ky = 110540;
+    const P = g => { const o = []; for (const q of g) o.push(Math.round((q.lon - c.lon) * kx), Math.round((q.lat - c.lat) * ky)); return o; };
+    const roads = [], bld = [], green = [], water = [], wline = [];
+    const MAJ = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$/, PATH = /^(footway|path|pedestrian|steps|cycleway|track|bridleway)$/, SKIP = /^(proposed|construction|platform|bus_stop|corridor|elevator|raceway|abandoned|razed|services|rest_area)$/;
+    for (const w of els){
+      const t = w.tags || {}, g = w.geometry; if (!g || g.length < 2) continue;
+      if (t.highway){
+        if (SKIP.test(t.highway) || t.area === "yes") continue;
+        const cls = MAJ.test(t.highway) ? 0 : PATH.test(t.highway) ? 2 : 1;
+        const walk = !/^(motorway|trunk)(_link)?$/.test(t.highway) && t.highway !== "service" && !/^(private|no|customers|permit|delivery)$/.test(t.access || "") && !/^(no|private)$/.test(t.foot || "") ? 1 : 0;   // allées, parkings : dessinés, pas comptés
+        roads.push([cls, walk].concat(P(g))); continue;
+      }
+      if (t.building){ if (g.length < 4) continue;
+        const lv = parseFloat(t["building:levels"]), hh = parseFloat(t.height);
+        bld.push([Math.round(Math.max(3, Math.min(120, hh > 0 ? hh : lv > 0 ? lv * 3 + 1 : 9)))].concat(P(g))); continue; }
+      if (t.waterway){ if (t.waterway === "riverbank") water.push(P(g)); else wline.push([t.waterway === "river" || t.waterway === "canal" ? 12 : 4].concat(P(g))); continue; }
+      if (t.natural === "water"){ if (g.length >= 4) water.push(P(g)); continue; }
+      if (g.length >= 4) green.push([(t.natural === "wood" || t.landuse === "forest") ? 1 : t.landuse === "cemetery" ? 2 : 0].concat(P(g)));
+    }
+    return { v: 1, at: Date.now(), c: { lat: c.lat, lon: c.lon }, roads, bld, green, water, wline };
+  }
+  const planInPoly = (x, y, a, o) => { let ins = false; const n = (a.length - o) >> 1; for (let i = 0, j = n - 1; i < n; j = i++){ const xi = a[o + 2 * i], yi = a[o + 2 * i + 1], xj = a[o + 2 * j], yj = a[o + 2 * j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
+  function planPrep(p){
+    // arbres dans les parcs (toujours les mêmes), boîtes des immeubles, morceaux de rue pour le %, réseau pour les petits promeneurs
+    let s = 4242; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+    p.trees = [];
+    for (const gr of p.green){ let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 1; i < gr.length; i += 2){ x0 = Math.min(x0, gr[i]); x1 = Math.max(x1, gr[i]); y0 = Math.min(y0, gr[i + 1]); y1 = Math.max(y1, gr[i + 1]); }
+      const n = Math.min(40, Math.floor((x1 - x0) * (y1 - y0) / 700));
+      for (let k = 0, tries = 0; k < n && tries < n * 4 && p.trees.length < 2500; tries++){ const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (planInPoly(x, y, gr, 1)){ p.trees.push([x, y, gr[0], rnd()]); k++; } } }
+    p.bb = p.bld.map(b => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 1; i < b.length; i += 2){ x0 = Math.min(x0, b[i]); x1 = Math.max(x1, b[i]); y0 = Math.min(y0, b[i + 1]); y1 = Math.max(y1, b[i + 1]); } return [x0, x1, y0, y1]; });
+    const px = [], py = [], pl = [], qx = [], qy = [], nodes = new Map(), node = (x, y) => { const k = x + "," + y; let v = nodes.get(k); if (!v){ v = { x, y, e: [] }; nodes.set(k, v); } return v; };
+    for (const r of p.roads){
+      for (let i = 4; i < r.length; i += 2){
+        const ax = r[i - 2], ay = r[i - 1], bx = r[i], by = r[i + 1], L = Math.hypot(bx - ax, by - ay); if (!L) continue;
+        if (r[1]){ const a = node(ax, ay), b = node(bx, by); a.e.push(b); b.e.push(a);
+          const n = Math.ceil(L / 25); for (let k = 0; k < n; k++){ const mx = ax + (bx - ax) * (k + .5) / n, my = ay + (by - ay) * (k + .5) / n; if (Math.hypot(mx, my) <= PLAN_R){ px.push(mx); py.push(my); pl.push(L / n); qx.push((bx - ax) / n / 4); qy.push((by - ay) / n / 4); } } }
+      }
+    }
+    p.px = px; p.py = py; p.pl = pl; p.qx = qx; p.qy = qy; p.tot = pl.reduce((a, b) => a + b, 0);
+    p.nodes = [...nodes.values()].filter(v => v.e.length && Math.hypot(v.x, v.y) < 900);
+    return p;
+  }
+  // % des rues du quartier parcourues (mes chemins gardés sur ce téléphone), recalculé seulement quand un chemin s'ajoute
+  function planPct(){
+    if (!PLAN || !PLAN.tot) return null;
+    const tr = getTraces(), sig = tr.length + ":" + (tr.length ? tr[tr.length - 1].t : 0) + ":" + PLAN.at;
+    if (planPctMemo && planPctMemo.sig === sig) return planPctMemo;
+    const c = PLAN.c, kx = 111320 * Math.cos(c.lat * Math.PI / 180), H = new Map(), C = 20, add = (x, y) => { const k = Math.floor(x / C) + ":" + Math.floor(y / C); let a = H.get(k); if (!a) H.set(k, a = []); a.push(x, y); };
+    for (const t of tr){ let pts; try{ pts = decPoly(t.s, 5); }catch(e){ continue; }
+      for (let i = 0; i < pts.length; i++){ const x = (pts[i].lon - c.lon) * kx, y = (pts[i].lat - c.lat) * 110540;
+        if (i){ const x0 = (pts[i - 1].lon - c.lon) * kx, y0 = (pts[i - 1].lat - c.lat) * 110540, n = Math.max(1, Math.ceil(Math.hypot(x - x0, y - y0) / 10));
+          for (let k = 1; k <= n; k++) add(x0 + (x - x0) * k / n, y0 + (y - y0) * k / n); }
+        else add(x, y); } }
+    let done = 0;
+    for (let i = 0; i < PLAN.px.length; i++){ const gx = Math.floor(PLAN.px[i] / C), gy = Math.floor(PLAN.py[i] / C);
+      const near = (x, y) => { const cx2 = Math.floor(x / C), cy2 = Math.floor(y / C); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){ const L = H.get((cx2 + a) + ":" + (cy2 + b)); if (L) for (let k = 0; k < L.length; k += 2) if (Math.hypot(L[k] - x, L[k + 1] - y) < 15) return true; } return false; };
+      const x = PLAN.px[i], y = PLAN.py[i];   // le milieu ET les deux quarts du morceau : une rue qu'on ne fait que croiser ne compte pas
+      if (H.has(gx + ":" + gy) || H.has((gx + 1) + ":" + gy) || H.has((gx - 1) + ":" + gy) || H.has(gx + ":" + (gy + 1)) || H.has(gx + ":" + (gy - 1)) || H.has((gx + 1) + ":" + (gy + 1)) || H.has((gx - 1) + ":" + (gy - 1)) || H.has((gx + 1) + ":" + (gy - 1)) || H.has((gx - 1) + ":" + (gy + 1)))
+        if (near(x, y) && near(x - PLAN.qx[i], y - PLAN.qy[i]) && near(x + PLAN.qx[i], y + PLAN.qy[i])) done += PLAN.pl[i]; }
+    planPctMemo = { sig, pct: Math.min(100, Math.round(done / PLAN.tot * 100)), km: done / 1000, tot: PLAN.tot / 1000 };
+    return planPctMemo;
+  }
+  async function planLoad(){
+    if (planLoaded) return;
+    try{ const p = await planIdbGet(); if (p && p.v === 1 && p.roads && p.roads.length) PLAN = planPrep(p); }catch(e){}
+    planLoaded = true;
+    if (!PLAN) try{ localStorage.removeItem("wouaf-plan-ok"); }catch(e){}
+    planCache = null; try{ drawMiniMap(); }catch(e){}
+    setTimeout(planFetchMaybe, 6000);
+  }
+  function planFetchMaybe(){
+    try{
+      if (!planOn() || !game || !game.home || planBusy || state.walk || (navigator.onLine === false)) return;
+      if (PLAN && Date.now() - PLAN.at < PLAN_DAYS * DAYMS && dist(PLAN.c, game.home) < 400) return;
+      if (Date.now() - (store.get("wouaf-plan-try", 0) || 0) < 3600000) return;   // un essai par heure au plus
+      planFetch();
+    }catch(e){}
+  }
+  async function planFetch(){
+    if (planBusy || !game || !game.home) return false;
+    const c = { lat: game.home.lat, lon: game.home.lon };
+    planBusy = true; store.set("wouaf-plan-try", Date.now());
+    try{
+      const a = r => `(around:${r},${c.lat.toFixed(5)},${c.lon.toFixed(5)})`, A = a(PLAN_R);
+      const q = `[out:json][timeout:90];(way${A}[highway];way${a(PLAN_RB)}[building];way${A}[leisure~"^(park|garden|playground|dog_park|pitch|nature_reserve)$"];way${A}[landuse~"^(grass|forest|recreation_ground|meadow|cemetery|allotments|village_green|orchard)$"];way${A}[natural~"^(wood|water|scrub|grassland|heath)$"];way${A}[waterway~"^(river|stream|canal|riverbank)$"];);out geom qt;`;
+      const j = await getJSON(`${OVERPASS}?data=${encodeURIComponent(q)}`, 100000);
+      const p = planPack((j && j.elements) || [], c);
+      if (!p.roads.length) return false;
+      await planIdbPut(p); try{ localStorage.setItem("wouaf-plan-ok", "1"); }catch(e){}
+      PLAN = planPrep(p); planCache = null; planPctMemo = null; try{ drawMiniMap(); }catch(e){}
+      return true;
+    }catch(e){ return false; }
+    finally{ planBusy = false; }
+  }
+  // lumière : jour, fin de journée dorée, nuit (lever / coucher du soleil calculés à la louche à la latitude de la maison)
+  function planPhase(c){
+    const d = new Date(), N = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / DAYMS), lat = c.lat * Math.PI / 180;
+    const dec = -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI / 365 * (N + 10)), x = -Math.tan(lat) * Math.tan(dec), H = Math.acos(Math.max(-1, Math.min(1, x))) * 12 / Math.PI;
+    const noon = 12 - c.lon / 15 - d.getTimezoneOffset() / 60, h = d.getHours() + d.getMinutes() / 60, rise = noon - H, set = noon + H;
+    if (h < rise - .4 || h > set + .5) return "night";
+    if (h > set - 1.2 || h < rise + .6) return "gold";
+    return "day";
+  }
+  const planSeason = () => { const m = new Date().getMonth() + 1; return m === 12 || m <= 2 ? "winter" : m <= 5 ? "spring" : m <= 8 ? "summer" : "autumn"; };
+  const PLAN_COL = {
+    dark: { bg: "#0a0e14", maj: "#2a3440", str: "#1d2530", path: "#161d26", water: "#0c2436", top: "#1d2533", side: "#121822", side2: "#171e2a", edge: "rgba(127,212,255,.10)", week: "#3f9cc4", fresh: "#f0c24b", snow: "#c9d3de", wet: "#26323f",
+      park: { winter: "#122019", spring: "#13281b", summer: "#123020", autumn: "#22200f" }, tree: { winter: ["#22372a"], spring: ["#2b6a3e", "#e7a7c8"], summer: ["#2b6a3e", "#357d49"], autumn: ["#c8742c", "#a9562a", "#2b5a36"] } },
+    light: { bg: "#e9ede7", maj: "#fbf6e8", str: "#ffffff", path: "#f3f1ea", water: "#b5d4ea", top: "#e2ddd4", side: "#c3bcb0", side2: "#d0cabf", edge: "rgba(0,0,0,.08)", week: "#5b8fb0", fresh: "#c48a0c", snow: "#f6f9fc", wet: "#eef3f8",
+      park: { winter: "#d5dfd0", spring: "#cfe6c4", summer: "#bfe0b0", autumn: "#e5d6b8" }, tree: { winter: ["#aebcaa"], spring: ["#8cc27c", "#f0b8d2"], summer: ["#7fbf6e", "#69ad5a"], autumn: ["#d9944a", "#c9773a", "#8cb07a"] } } };
+  function planRender(W, H, dpr, X, Y, mpp, light, phase, season, wk, home, ox, oy){
+    const cv = document.createElement("canvas"); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const g = cv.getContext("2d"); g.scale(dpr, dpr);
+    const P = PLAN, C = PLAN_COL[light ? "light" : "dark"], snow = wk === "snow", wet = wk === "rain";
+    const mL = (-ox - (W / 2 + 60) * mpp), mR = (-ox + (W / 2 + 60) * mpp);   // fenêtre visible en mètres (en x), large
+    const vis = (x0, x1, y0, y1) => { const a = X(x0), b = X(x1), c2 = Y(y1), d = Y(y0); return b > -40 && a < W + 40 && d > -60 && c2 < H + 40; };
+    g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    const poly = (a, o) => { g.beginPath(); for (let i = o; i < a.length; i += 2) i === o ? g.moveTo(X(a[i]), Y(a[i + 1])) : g.lineTo(X(a[i]), Y(a[i + 1])); g.closePath(); };
+    g.fillStyle = C.water; for (const w of P.water){ poly(w, 0); g.fill(); }
+    g.strokeStyle = C.water; g.lineCap = g.lineJoin = "round";
+    for (const w of P.wline){ g.lineWidth = Math.max(1.5, w[0] / mpp); g.beginPath(); for (let i = 1; i < w.length; i += 2) i === 1 ? g.moveTo(X(w[i]), Y(w[i + 1])) : g.lineTo(X(w[i]), Y(w[i + 1])); g.stroke(); }
+    const pk = snow ? (light ? "#eef2f4" : "#1c262c") : C.park[season];
+    for (const gr of P.green){ g.fillStyle = gr[0] === 2 ? (light ? "#d8ddd4" : "#151b17") : pk; poly(gr, 1); g.fill(); }
+    const tc = snow ? [light ? "#c8d2cc" : "#3a4a44"] : C.tree[season];
+    for (const t of P.trees){ const x = X(t[0]), y = Y(t[1]); if (x < -5 || x > W + 5 || y < -5 || y > H + 5) continue; g.fillStyle = tc[Math.floor(t[3] * tc.length)]; g.beginPath(); g.arc(x, y, t[2] === 1 ? 1.8 : 1.5, 0, 7); g.fill(); }
+    const wid = [Math.max(2.6, 12 / mpp), Math.max(1.8, 8 / mpp), Math.max(.9, 3 / mpp)], col = [wet ? C.wet : C.maj, wet ? C.wet : C.str, C.path];
+    for (const cls of [2, 1, 0]){ g.strokeStyle = col[cls]; g.lineWidth = wid[cls]; g.beginPath();
+      for (const r of P.roads){ if (r[0] !== cls) continue; for (let i = 2; i < r.length; i += 2) i === 2 ? g.moveTo(X(r[i]), Y(r[i + 1])) : g.lineTo(X(r[i]), Y(r[i + 1])); }
+      g.stroke(); }
+    // mes chemins : cette semaine = bleu calme ; pas faits depuis 7 jours = doré (animé par-dessus)
+    planFx.fresh = []; planFx.usualN = 0; const usual = [];
+    const kx = 111320 * Math.cos(home.lat * Math.PI / 180), SX = q => X((q.lon - P.c.lon) * kx), SY = q => Y((q.lat - P.c.lat) * 110540);
+    for (const t of getTraces()){ let pts; try{ pts = decPoly(t.s, 5); }catch(e){ continue; }
+      for (let i = 1; i < pts.length; i++){ const a = pts[i - 1], b = pts[i], seg = [SX(a), SY(a), SX(b), SY(b)];
+        if ((seg[0] < -20 && seg[2] < -20) || (seg[0] > W + 20 && seg[2] > W + 20) || (seg[1] < -20 && seg[3] < -20) || (seg[1] > H + 20 && seg[3] > H + 20)) continue;
+        (isNewCell(cellOf({ lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 })) ? planFx.fresh : usual).push(seg); } }
+    planFx.usualN = usual.length;
+    g.strokeStyle = C.week; g.lineWidth = 2.6; g.beginPath(); for (const s of usual){ g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke();
+    if (!opt("planFx") || fxReduce()){ g.save(); g.setLineDash([2, 6]); g.strokeStyle = C.fresh; g.lineWidth = 2.8; g.beginPath(); for (const s of planFx.fresh){ g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke(); g.restore(); }
+    // immeubles en volume, de l'arrière vers l'avant
+    const ex = 2.2 / mpp, list = [];
+    for (let i = 0; i < P.bld.length; i++){ const bb = P.bb[i]; if (bb[1] < mL || bb[0] > mR || !vis(bb[0], bb[1], bb[2], bb[3])) continue; list.push(i); }
+    list.sort((a, b) => P.bb[b][2] - P.bb[a][2]);
+    planFx.win = []; const top = snow ? C.snow : C.top, night = phase === "night";
+    for (const i of list){
+      const b = P.bld[i], hp = Math.min(30, b[0] * ex), pts = []; for (let k = 1; k < b.length; k += 2) pts.push([X(b[k]), Y(b[k + 1])]);
+      let s2 = 0; for (let k = 0; k < pts.length - 1; k++) s2 += pts[k][0] * pts[k + 1][1] - pts[k + 1][0] * pts[k][1];
+      for (let k = 0; k < pts.length - 1; k++){ const a = pts[k], d = pts[k + 1], dx = d[0] - a[0], dy = d[1] - a[1], ny = s2 > 0 ? -dx : dx; if (ny <= 0) continue;
+        g.fillStyle = (s2 > 0 ? dy : -dy) > 0 ? C.side : C.side2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(d[0], d[1]); g.lineTo(d[0], d[1] - hp); g.lineTo(a[0], a[1] - hp); g.closePath(); g.fill();
+        if (hp > 5 && Math.hypot(dx, dy) > 5 && planFx.win.length < 600){ const h1 = (i * 7 + k * 13) % 97 / 97; planFx.win.push({ x: a[0] + dx * (.25 + h1 * .5), y: a[1] + dy * (.25 + h1 * .5) - hp * (.3 + (h1 * 3 % 1) * .4), ph: h1 * 6.28, sp: .12 + h1 * .4 }); } }
+      g.fillStyle = top; g.strokeStyle = C.edge; g.lineWidth = 1; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y - hp) : g.moveTo(x, y - hp)); g.closePath(); g.fill(); g.stroke();
+    }
+    if (!night) planFx.win = [];
+    // la lumière du moment
+    const tint = phase === "gold" ? (light ? "rgba(255,165,80,.13)" : "rgba(255,150,60,.08)") : night ? (light ? "rgba(25,35,75,.30)" : "rgba(0,0,10,.25)") : (light ? "" : "rgba(120,160,220,.05)");
+    if (tint){ g.fillStyle = tint; g.fillRect(0, 0, W, H); }
+    return cv;
+  }
+  function planDraw(g, W, H, dpr, cx, cy, mpp, c, light){
+    const P = PLAN, ox = (P.c.lon - c.lon) * 111320 * Math.cos(c.lat * Math.PI / 180), oy = (P.c.lat - c.lat) * 110540;
+    const X = x => cx + (x + ox) / mpp, Y = y => cy - (y + oy) / mpp;
+    let wk = ""; try{ wk = wxKindNow(); }catch(e){}
+    const phase = planPhase(c), season = planSeason(), tr = getTraces();
+    const key = [W, H, dpr, light ? 1 : 0, phase, season, wk, P.at, tr.length, tr.length ? tr[tr.length - 1].t : 0, Math.round(cx), Math.round(cy), dayNum(), opt("planFx") ? 1 : 0, demoOn() ? 1 : 0].join("|");
+    if (!planCache || planKey !== key){ planCache = planRender(W, H, dpr, X, Y, mpp, light, phase, season, wk, c, ox, oy); planKey = key; }
+    g.drawImage(planCache, 0, 0, W, H);
+    planFx.view = { X, Y, W, H, dpr, light, mpp };
+    planAnimStart();
+  }
+  // 🎞️ la carte vit, doucement et jamais en boucle (seulement sur l'accueil, ~25 images/s, rien quand l'app est cachée ou en balade)
+  let planRaf = 0, planLastF = 0, planSpark = null, planNextSpark = 0, planWalkers = null;
+  function planAnimStart(){ if (!planRaf) planRaf = requestAnimationFrame(planAnim); }
+  function planAnim(now){
+    planRaf = 0;
+    const cv = $("#miniFx"); if (!cv) return;
+    const v = planFx.view, on = !!(v && opt("planFx") && planUse() && document.documentElement.classList.contains("homeb2") && !document.hidden && !state.walk && !document.body.classList.contains("hasmap") && !fxReduce());
+    if (!on){ if (cv.width) cv.width = 0; return; }
+    planRaf = requestAnimationFrame(planAnim);
+    if (now - planLastF < 40) return;
+    const dt = Math.min(.1, planLastF ? (now - planLastF) / 1000 : 0); planLastF = now; const t = now / 1000;
+    const { X, Y, W, H, dpr, light } = v, C = PLAN_COL[light ? "light" : "dark"];
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = "round";
+    const fr = planFx.fresh;
+    if (fr.length){   // rues pas faites depuis 7 jours : pointillés qui avancent lentement et respirent
+      g.save(); g.setLineDash([2, 6]); g.lineDashOffset = -t * 4; g.strokeStyle = C.fresh; g.lineWidth = 2.8; g.globalAlpha = .75 + .25 * Math.sin(t * .9);
+      if (!light){ g.shadowColor = "rgba(240,194,75,.7)"; g.shadowBlur = 5; }
+      g.beginPath(); for (const s of fr){ g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke(); g.restore();
+      if (!planSpark && now > planNextSpark){ const s = fr[Math.floor(Math.random() * fr.length)], f = Math.random() < .5; planSpark = f ? [s[0], s[1], s[2], s[3], 0] : [s[2], s[3], s[0], s[1], 0]; }
+      if (planSpark){ planSpark[4] += dt / 2.2; const k = Math.min(1, planSpark[4]), x = planSpark[0] + (planSpark[2] - planSpark[0]) * k, y = planSpark[1] + (planSpark[3] - planSpark[1]) * k, al = Math.sin(Math.PI * k);
+        const gr = g.createRadialGradient(x, y, 0, x, y, 10); gr.addColorStop(0, `rgba(255,236,170,${.95 * al})`); gr.addColorStop(1, "rgba(255,220,120,0)"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill();
+        if (k >= 1){ planSpark = null; planNextSpark = now + 4000 + Math.random() * 5000; } }
+    }
+    for (const w of planFx.win){ const a = Math.sin(t * w.sp + w.ph); if (a < -.2) continue; g.fillStyle = `rgba(255,214,140,${Math.min(1, a + .2) * .8})`; g.fillRect(w.x - 1, w.y - 1, 2, 2); }   // fenêtres, la nuit
+    const N = PLAN.nodes; if (N.length > 4){   // quelques promeneurs inventés, à pas lents, qui tournent au hasard
+      if (!planWalkers) planWalkers = Array.from({ length: 6 }, () => { const a = N[Math.floor(Math.random() * N.length)]; return { a, b: a.e[0], t: Math.random(), sp: 9 + Math.random() * 6 }; });
+      g.fillStyle = light ? "rgba(30,60,90,.75)" : "rgba(200,235,255,.85)";
+      for (const p of planWalkers){ const L = Math.max(1, Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y)); p.t += dt * p.sp / L;
+        if (p.t >= 1){ const o = p.b.e.filter(n => n !== p.a), nx = (o.length ? o : p.b.e)[Math.floor(Math.random() * (o.length || p.b.e.length))]; p.a = p.b; p.b = nx; p.t = 0; }
+        const x = X(p.a.x + (p.b.x - p.a.x) * p.t), y = Y(p.a.y + (p.b.y - p.a.y) * p.t);
+        if (!light){ g.shadowColor = "rgba(160,220,255,.9)"; g.shadowBlur = 6; } g.beginPath(); g.arc(x, y, 1.9, 0, 7); g.fill(); g.shadowBlur = 0; }
+    }
+  }
+  // 🔑 Superviseur › Plan du quartier : état et « Recharger maintenant »
+  function sheetPlan(){
+    const P = PLAN, pc = planPct();
+    openSheet(`<h2>🗺️ Plan du quartier</h2>
+      <p class="howto">Rues, immeubles, parcs et eau d'OpenStreetMap autour de la maison, gardés sur ce téléphone. Chaque téléphone le télécharge une fois, en arrière-plan, et le refait tous les ${PLAN_DAYS} jours.</p>
+      <p class="howto" id="plSt" role="status">${!game.home ? "⚠️ Il faut d'abord la maison de la famille." : P ? `✅ ${P.roads.length} rues · ${P.bld.length} immeubles · ${P.green.length} espaces verts · téléchargé le ${new Date(P.at).toLocaleDateString("fr-FR")}${pc ? ` · ${pc.pct} % des rues faites (${pc.km.toFixed(1).replace(".", ",")} km sur ${Math.round(pc.tot)})` : ""}` : "Pas encore téléchargé sur ce téléphone."}</p>
+      <div class="btns">${game.home ? `<button id="plGo">🔄 Recharger maintenant</button>` : ""}<button class="ghost" id="plBack">← Superviseur</button></div>`);
+    if ($("#plGo")) $("#plGo").onclick = async () => { $("#plGo").disabled = true; const s = $("#plSt"); if (s) s.textContent = "Téléchargement… (jusqu'à une minute)"; const ok = await planFetch(); if (ok) sheetPlan(); else { if (s) s.textContent = "❌ Pas réussi (réseau ? service occupé ?). Réessaie dans un moment."; const b = $("#plGo"); if (b) b.disabled = false; } };
+    $("#plBack").onclick = sheetSupMenu;
+  }
+  setTimeout(planLoad, 50);
+
   function drawMiniMap(){
     const box = $("#miniMap"), cv = $("#miniCv"); if (!box || !cv) return;
     const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
@@ -7775,6 +8009,10 @@
     const G1 = !!opt("g1") && document.documentElement.classList.contains("homeb2"), mT = G1 ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mapTop")) || 0) : 0;
     const mpp = 1700 / W, cx = W / 2, cy = G1 ? mT + (H - mT) * .45 : H * .55, kx = 111320 * Math.cos(c.lat * Math.PI / 180);
     const XY = p => [cx + (p.lon - c.lon) * kx / mpp, cy - (p.lat - c.lat) * 110540 / mpp];
+    let nFresh = 0, nUsual = 0; const PL = planUse(), PW = !PL && planWait();   // 🗺️ v4.9.11 : le vrai plan à la place des cases et des chemins
+    if (PL){ try{ planDraw(g, W, H, dpr, cx, cy, mpp, c, nlight); nFresh = planFx.fresh.length; nUsual = planFx.usualN; }catch(e){} }
+    else { const fx = $("#miniFx"); if (fx && fx.width) fx.width = 0; }
+    if (!PL && !PW){
     g.strokeStyle = nuit ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.05)"; g.lineWidth = 1;
     for (let x = (cx % 26); x < W; x += 26){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     for (let y = (cy % 26); y < H; y += 26){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
@@ -7784,7 +8022,7 @@
       if (x2 < 0 || x1 > W || y1 < 0 || y2 > H) continue; g.fillRect(x1, y2, x2 - x1, y1 - y2);
     }
     // v4.5 (maquette B) : tes rues habituelles en vert discret, et EN FLUO celles que tu n'as pas faites depuis 7 jours (elles rapportent plus)
-    g.lineJoin = g.lineCap = "round"; let nFresh = 0, nUsual = 0;
+    g.lineJoin = g.lineCap = "round";
     try{ const fresh = [], usual = [];
       for (const t of getTraces()){ const pts = decPoly(t.s, 5);
         for (let i = 1; i < pts.length; i++){ const a = pts[i - 1], b2 = pts[i], seg = [XY(a), XY(b2)];
@@ -7801,7 +8039,11 @@
         g.save(); g.setLineDash([2, 7]); draw(fresh, nlight ? "#c48a0c" : "#f0c24b", 3.2, !nlight); g.restore(); }
       else{ draw(usual, bw ? (nuit ? "#6f7378" : "#9a9da2") : nuit ? "#3d6e5d" : "#4f9a7c", 3.2, false); draw(fresh, bw ? (nuit ? "#ffffff" : "#111111") : nuit ? "#c6ff3d" : "#8bc400", 3.4, true); }
       nFresh = fresh.length; nUsual = usual.length; }catch(e){}
-    const leg = $("#miniLeg"); if (leg){ leg.hidden = !(nFresh || nUsual); leg.querySelector(".fresh").hidden = !nFresh; leg.querySelector(".usual").hidden = !nUsual; }
+    }
+    const leg = $("#miniLeg"); if (leg){ leg.hidden = !(nFresh || nUsual); leg.querySelector(".fresh").hidden = !nFresh; leg.querySelector(".usual").hidden = !nUsual;
+      const u = leg.querySelector(".usual"); let nv = leg.querySelector(".never"); if (!nv){ nv = document.createElement("span"); nv.className = "lg never"; nv.innerHTML = "<i></i>jamais faites"; leg.appendChild(nv); }
+      const PC = PLAN_COL[nlight ? "light" : "dark"]; u.lastChild.textContent = PL ? "cette semaine" : "tes rues habituelles"; u.querySelector("i").style.background = PL ? PC.week : "";
+      nv.hidden = !PL; nv.querySelector("i").style.background = PC.maj; if (PL) leg.hidden = false; }
     const hu = huntLive();
     const hz = hu && hu.lat != null ? huntCloud(hu) : null, cc = chestCloud();
     if (cc && !G1){ const [x, y] = XY(cc);
@@ -7822,7 +8064,7 @@
         g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 2 * Math.PI); g.fill();
         g.font = "18px system-ui"; g.textAlign = "center"; g.fillText("🏴‍☠️", x, y + 6); } }
     dog.style.display = ""; dog.style.left = cx + "px"; dog.style.top = cy + "px"; dog.style.backgroundImage = "none"; dog.classList.add("paw"); if (!dog.firstChild) dog.innerHTML = PAW_SVG;
-    try{ $("#miniPct").textContent = game.home ? `${fogStats().pct} %` : ""; }catch(e){}
+    try{ const pp = PL ? planPct() : null; $("#miniPct").textContent = !game.home ? "" : pp ? `${pp.pct} % des rues` : `${fogStats().pct} %`; }catch(e){}
     $("#miniTr").textContent = hz ? `${arrowTo(c, hz)} ☁️🏴‍☠️ ${fmtKm(Math.max(0, dist(c, hz) - HUNT_CLOUD))}` : "";    try{ miniTapPlace(); }catch(e){}
     try{ extrasHome(c, hz, sz); }catch(e){}
     try{ lotLine(c, G1 ? hz : null, G1 ? sz : null); }catch(e){}
@@ -8579,7 +8821,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.10";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.11";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -8893,7 +9135,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     HUNT_FIRST = n("huntCs", 500); SILVER_CS = n("silverCs", 250); CHEST_EUR = n("chestCs", 100) / CS; DEFI_PTS = n("defiCs", 10);
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS; };
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>

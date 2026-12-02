@@ -885,3 +885,19 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   (`saveTrace` n'écrit que celles-là). Leurs cases vont dans `game.seen` (copie des vraies dans `wouaf-demo-bak`).
 - « Tout effacer » (`demoSet(false)`) : remet les vraies cases + celles visitées depuis (jour ≥ `at`). Pas de sauvegarde serveur (`backupNow`) tant qu'elles sont là. Rien n'est envoyé.
 - Tests : `tests/e2e_v69.py` (Overpass simulé par un quadrillage de rues).
+
+## Version 4.9.11 « Croquette » (APP_NUM 64, libellé 4.9.11, « vas-y, commence à coder » d'Éric le 2/12 à 17 h 18 : étape 1 du plan complet ; maquette https://claude.ai/artifact/CcupQMXqBVvYsbZvQWkSDk)
+- 🗺️ **Vrai plan du quartier sur l'accueil** (option `plan`, avec la carte néon) : OpenStreetMap via Overpass (`planFetch`, une requête : `highway` 1,4 km, `building` 1,1 km, parcs / verdure / eau 1,4 km)
+  → `planPack` (mètres autour de la maison : `roads` [classe, marchable, x, y…], `bld` [hauteur m (étages × 3 + 1, défaut 9)…], `green`, `water`, `wline`) → IndexedDB `wouaf-plan` (+ `wouaf-plan-ok`).
+  **Jamais au lancement** : `planLoad` lit le téléphone (50 ms après), puis `planFetchMaybe` 6 s après (pas en balade, un essai par heure, refait tous les `PLAN_DAYS` = 30 jours ou si la maison bouge de 400 m).
+  Plan présent mais pas encore lu (`planWait`) : fond seul, pas de cases qui clignotent. Utilisé si la maison est à moins de 600 m de son centre (`planUse`).
+- `drawMiniMap` : avec le plan, plus de quadrillage, plus de cases, plus de tracé d'hier (il est dans le rond « Hier ») ; `planDraw` → `planRender` (mis en cache, `planKey`) : eau, parcs (couleur de la saison, arbres `trees`),
+  rues (classes 0 grandes / 1 rues / 2 chemins ; mouillées sous la pluie), mes chemins « cette semaine » (bleu `week`) et « pas faits depuis 7 jours » (doré, animé), immeubles en volume (hauteur × 2,2, de l'arrière vers l'avant,
+  toits blancs quand il neige `wxKindNow() === "snow"`), puis la lumière du moment (`planPhase` : jour / fin de journée dorée / nuit, lever et coucher calculés à la latitude de la maison). Légende : cette semaine / pas faites depuis 7 jours / jamais faites (`.lg.never`).
+- 📏 **% des rues** (`planPct`, à la place du % de cases dans `#miniPct`) : rues marchables (pas autoroute, pas `service`, pas privées) à moins de 1,4 km, coupées en morceaux de 25 m ; un morceau compte si mes chemins (gardés sur le téléphone)
+  passent à moins de 15 m de son milieu ET de ses deux quarts (une rue juste croisée ne compte pas). Recalculé seulement quand un chemin s'ajoute.
+- 🎞️ **Carte qui vit** (option `planFx`, `#miniFx` au-dessus de `#miniCv`, dans `#miniTilt` donc penchée aussi ; `planAnim` ~25 images/s, seulement sur l'accueil, s'arrête en balade / app cachée / « réduire les animations ») :
+  pointillés dorés qui avancent et respirent, étincelle sur une rue pas faite toutes les 4–9 s, fenêtres qui s'allument la nuit (`planFx.win`), 6 petits promeneurs inventés sur le réseau des rues (`PLAN.nodes`), au hasard.
+- 🔑 Superviseur › 🗺️ **Plan du quartier** (`sheetPlan`) : nombre de rues / immeubles / espaces verts, date, % des rues, « Recharger maintenant ».
+- Pas encore (étapes suivantes décidées le 2/12) : une seule carte partout (exploration, chaleur, revoir une balade, balade en cours) ; rue mystère du jour (une par personne, 10 clebsous, option) ; Propose-moi sur le vrai graphe des rues.
+- Tests : `tests/e2e_v70.py` (Overpass simulé : quadrillage, immeubles, parc, rivière ; rien au lancement ; lu au 2e lancement ; %, légende, options).
