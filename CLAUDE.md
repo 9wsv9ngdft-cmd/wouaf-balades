@@ -858,3 +858,21 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   `/alert` envoie le montant réel (`cs`) et `/alert-resolve` le redonne (avant : 500 / 250 en dur).
 - Revenir en arrière : branches `ancienne-4.9.7` et `ancienne-4.9.6` sur GitHub.
 - Tests : `tests/e2e_v67.py` (bande, tchat, carte claire, options, montants).
+
+## Version 4.9.9 « Croquette » (APP_NUM 64, libellé 4.9.9, « tu peux coder » d'Éric le 2/12 à 15 h 14 ; maquette https://claude.ai/artifact/UMoUzBavFruDsJcvnMyYvu)
+- ⚡ **Lancement toujours instantané** (Éric : « peur de 2–3 s d'écran noir ») : le relief de l'accueil est en CSS (0 Ko) ; **three.js r128** (`THREE_URL`, cdnjs, ~150 Ko compressé)
+  n'est **jamais chargé au lancement** : `fx3dLoad()` 15 s après le départ d'une balade (si `fxFin` ou `fxCoffre`), le 31/12 en arrière-plan, ou dans les aperçus du superviseur.
+  Pas encore là (pas de réseau) = l'écran d'avant, sans attendre (`fx3dOk()`). « Réduire les animations » de l'iPhone = rien ne joue.
+- 🌃 **Relief à l'ouverture** (option `fxRelief`, avec la carte néon et une maison) : `#miniTilt` (canvas + patte de la maison) se penche (`rotateX(34deg) scale(1.12)`, origine = la maison)
+  en 0,8 s à la 1re ouverture du jour (`wouaf-relief` = `dayKey`), pendant que la dernière balade se trace (`miniTraceP`) ; ensuite la carte reste penchée sans bouger.
+  Attend qu'aucune fiche ne soit ouverte (`fxBusy`). Jamais bloquant : la carte se touche pendant l'animation. `reliefTick` appelé à la fin de `drawMiniMap`.
+- 🎬 **Scènes 3D plein écran** (`fxPlay` : `#fx3d`, toucher = passer, s'arrête et libère le WebGL à la fin) :
+  - 🏁 **Fin de balade** (`fxFin`, `fxWalk`) : le trajet du jour (`track`, simplifié à 6 m, 1 unité = 100 m autour de la maison) se dessine en néon de saison avec une patte orange,
+    la caméra s'envole, carte « Balade finie ! » (km, durée, rues neuves, +clebsous), puis le récap habituel (`showAll` dans `stopWalk` : `showRecapSheet` + `surpBackMaybe`). Pas en express ni < 2 min.
+  - 💰 🏴‍☠️ 🥈 **Coffre, trésor, cadeau argenté** (`fxCoffre`, `fxChest(kind, gain, test)`, `FX_CHEST`) : le coffre tremble, s'ouvre, 12 pièces volent jusqu'à la tirelire (« +N » en haut à droite) ;
+    remplace l'écran « COFFRE TROUVÉ ! » / « TRÉSOR » / « CADEAU ARGENTÉ » (gardé si la 3D n'est pas là). Rien ne change aux gains.
+  - 🎆 **« Ton année avec Roxy »** (`fxAnnee`, `fxYear`, `fxYearMaybe`) : 1re ouverture entre le 31/12 et le 6/1, une fois par an (`wouaf-annee`), quand rien n'est ouvert ; MES balades de l'année
+    (`myTraces`, `fxYearWalks`, 220 tracés max), **à partir du 1er mois avec une balade** (2026 : novembre–décembre), couleur de la saison, compteur balades / km, puis « N balades · X km · Mois record ».
+- 🎛️ Superviseur › Options › **🎬 Animations** (4 interrupteurs, allumés) ; Superviseur › Voir les surprises › **🎬** : 6 aperçus (`fxDemo` : vraies balades du téléphone, sinon balades inventées `fxFake`).
+- Rien n'est envoyé : tout est calculé sur le téléphone.
+- Tests : `tests/e2e_v68.py` (three.js local : lancer `tests/build-three.sh` → `/tmp/three.min.js`) ; les autres tests n'ont pas three.js (cdnjs refusé) → l'écran d'avant.

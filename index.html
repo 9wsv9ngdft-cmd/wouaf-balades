@@ -931,6 +931,30 @@
 
   /* ---------- 🕹️🎄 Surprises (v4.5, idée d'Éric le 20/11 16 h 49–17 h 27) : arcade d'habitude, Noël en décembre ---------- */
   #scrDiag{position:fixed;left:8px;right:8px;top:42%;z-index:4500;pointer-events:none;white-space:pre-wrap;font:600 11.5px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.78);color:#9ff5c9;padding:8px 10px;border-radius:10px}
+  /* 🎬 v4.9.9 : relief de l'accueil (CSS) et scènes 3D plein écran */
+  .minimap .mtilt{position:absolute;inset:0;display:block}
+  .minimap.relief{perspective:760px;background:#070b09 !important}
+  body:not(.nuit) #goCard .minimap.relief{background:#e9ede7 !important}
+  .minimap .mtilt.tilt{transform:rotateX(34deg) scale(1.12)}
+  .minimap .mtilt.tgo{animation:mtilt .8s cubic-bezier(.2,.75,.25,1)}
+  @keyframes mtilt{from{transform:none}to{transform:rotateX(34deg) scale(1.12)}}
+  #fx3d{position:fixed;inset:0;z-index:9000;background:#05080f;color:#e8ecf4;animation:fxin .3s ease;-webkit-user-select:none;user-select:none;cursor:pointer}
+  #fx3d.out{opacity:0;transition:opacity .35s}
+  @keyframes fxin{from{opacity:0}to{opacity:1}}
+  #fx3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #fx3d .fxhud{position:absolute;inset:0;pointer-events:none}
+  #fx3d .fxskip{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);font-size:13px;color:#9aa6bc;white-space:nowrap}
+  #fx3d .fxcard{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 44px);background:rgba(12,18,32,.9);border:1px solid rgba(127,212,255,.3);border-radius:18px;padding:14px 16px;opacity:0;transform:translateY(16px);transition:opacity .5s,transform .5s}
+  #fx3d .fxcard.show{opacity:1;transform:none}
+  #fx3d .fxcard b{display:block;font-size:21px;margin-bottom:4px}
+  #fx3d .fxcard .n{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;color:#c7d0e0}
+  #fx3d .fxcard .n span{white-space:nowrap}
+  #fx3d .fxcard p{margin:8px 0 0;font-size:14px;color:#c7d0e0}
+  #fx3d .fxpig{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 14px);background:rgba(10,16,28,.75);border:1px solid rgba(242,183,5,.45);border-radius:16px;padding:7px 12px;font-weight:800;font-size:17px;transition:transform .15s}
+  #fx3d .fxpig.bump{transform:scale(1.25);color:#f2b705}
+  #fx3d .fxbig{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 40px);text-align:center;font-weight:800;font-size:32px;text-shadow:0 0 18px currentColor}
+  #fx3d .fxsub{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 84px);text-align:center;font-size:15px;color:#c7d0e0}
+  @media (prefers-reduced-motion: reduce){.minimap .mtilt.tgo{animation:none}}
   #surp{position:fixed;inset:0;z-index:5000;display:none;overflow:hidden;font-family:"Bungee","Arial Black",Impact,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
   #surp.on{display:block}
   #surp .sc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;text-align:center;padding:0 22px}
@@ -1108,7 +1132,7 @@
     <div id="heroSay"></div>
     <div class="flabel" id="durLabel">Combien de temps ?</div>
     <div class="gocard" id="goCard">
-      <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><canvas id="miniCv"></canvas><span class="mdog" id="miniDog"></span><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
+      <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><span class="mtilt" id="miniTilt"><canvas id="miniCv"></canvas><span class="mdog" id="miniDog"></span></span><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
       <button class="hiermap" id="hierMap" aria-label="Hier : revoir ta dernière balade" hidden><canvas id="hierCv" width="216" height="216"></canvas><span id="hierCap"></span></button>
       <canvas id="wxFx" aria-hidden="true"></canvas><span class="edgeico gold" id="edTr" role="button" aria-label="Le trésor de la semaine" hidden></span><span class="edgeico silver" id="edSv" role="button" aria-label="Le cadeau argenté" hidden></span>
       <button class="mexplo" id="miniExplo" aria-label="Carte d'exploration : regarder ton quartier et les nuages, sans partir">☁️</button>
@@ -1212,7 +1236,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-01.111447";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-02.153439";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2241,7 +2265,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30 };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true };
   const opt = k => { let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; let applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -2741,7 +2765,9 @@
     return l;
   }
   function showChest(){
-    pocketOff(); setTimeout(confetti, 50);
+    pocketOff();
+    if (fxChest("coffre", Math.round(chestValue() * CS), false)){ fanfare(); return; }   // 🎬 v4.9.9 : le coffre s'ouvre en 3D (sinon l'écran d'avant)
+    setTimeout(confetti, 50);
     const el = document.createElement("div");
     el.className = "chest"; el.setAttribute("role", "alert");
     el.innerHTML = `<div class="ce">💰</div><b>COFFRE TROUVÉ !</b><span>+${fmtCs(chestValue())} en bonus dans ta tirelire</span><p style="opacity:.8;font-size:14px;margin-top:14px">Récompense pour avoir changé de chemin 🗺️</p>`;
@@ -4161,6 +4187,9 @@
       ${sw("bubble", "Phrase de Roxy en haut", "la météo et une rue à aller voir ; la toucher = parler à Roxy")}${sw("enqPill", "Pastille du dossier d'enquête", "point rouge tant que l'épisode n'est pas écouté")}
       ${sw("neon", "Grande carte néon", "ta dernière balade en néon (elle s'éteint doucement si Roxy attend, se rallume au retour), couleur selon la saison")}${sw("hier", "Mini-carte ronde « Hier »", "ta dernière balade qui se redessine, toucher = Mes balades")}${sw("wxFx", "Météo animée sur la carte", "pluie, neige (pluie = neige du 1er décembre au 31 janvier), brouillard")}
       ${sw("rangement", "Nouveau rangement des menus", "onglet Mes balades, Album en fiche, menu Moi allégé, Roxy avec Propose-moi, plus de série")}
+      <h3 class="optt">🎬 Animations</h3>
+      ${sw("fxRelief", "Relief de la carte à l'ouverture", "0,8 s, à la 1re ouverture du jour, sans rien télécharger")}${sw("fxFin", "Fin de balade en 3D", "le tracé se dessine, la caméra s'envole, puis le récap")}${sw("fxCoffre", "Coffre, trésor et cadeau argenté en 3D", "le coffre s'ouvre, les pièces volent jusqu'à la tirelire")}${sw("fxAnnee", "« Ton année avec " + esc(DOG) + " » le 31 décembre", "survol de toutes les balades de l'année, une fois")}
+      <p class="howto">La 3D se télécharge pendant la balade, jamais au lancement. Pas de réseau = l'écran d'avant. Superviseur › Voir les surprises pour les essayer.</p>
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
       <h3 class="optt">🕵️ Les Enquêtes de ${esc(DOG)}</h3>
@@ -5089,6 +5118,264 @@
   // 🕹️ v4.5.4 (Éric, 20/11 18 h 38) : Superviseur › Voir les surprises : chaque surprise à la demande, en arcade ou en Noël, avec des chiffres d'exemple.
   // Rien n'est compté : pas de clebsous, pas de « déjà vu aujourd'hui ». Quand la surprise se termine, on revient à cette fiche.
   const SURP_DEMO = { min: 52, m: 3400, nc: 5, pp: 3, cs: 120, streak: 3 };
+  // ---------- 🎬 v4.9.9 : animations (décidé par Éric le 2/12 ; maquette https://claude.ai/artifact/UMoUzBavFruDsJcvnMyYvu) ----------
+  // Le lancement reste instantané : le relief de l'accueil est en CSS (0 Ko). La vraie 3D (three.js r128, ~150 Ko compressé) ne sert qu'aux gros moments
+  // (fin de balade, coffre / trésor / cadeau argenté, « Ton année avec Roxy » le 31/12) et n'est JAMAIS chargée au lancement : elle se télécharge
+  // pendant la balade (15 s après le départ) ou le 31/12 en arrière-plan. Pas là (pas de réseau) = l'écran d'avant, sans attendre.
+  // Un interrupteur par animation (Options › 🎬). Rien n'est envoyé : les tracés viennent du téléphone.
+  const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  let fx3dP = null, fxOn = false;
+  function fx3dLoad(){
+    if (window.THREE) return Promise.resolve(true);
+    if (!fx3dP) fx3dP = new Promise(res => {
+      const s = document.createElement("script"); s.src = THREE_URL; s.async = true;
+      s.onload = () => res(!!window.THREE); s.onerror = () => { fx3dP = null; s.remove(); res(false); };
+      document.head.appendChild(s);
+    });
+    return fx3dP;
+  }
+  const fxReduce = () => { try{ return matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; } };
+  const fx3dOk = () => !!window.THREE && !fxReduce() && !fxOn;
+  const fxCl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const fxEase = x => { x = fxCl(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const fxBusy = () => { try{ return !!state.walk || $("#modal").classList.contains("open") || fxOn || document.hidden || getComputedStyle($("#surp")).display !== "none"; }catch(e){ return true; } };
+  // une scène plein écran : o = { build(T, cam) → scène, upd(t, dt, cam), end (s), hud, onEnd } ; toucher = passer. Renvoie false si la 3D n'est pas possible.
+  function fxPlay(o){
+    if (!fx3dOk()) return false;
+    const T = window.THREE, el = document.createElement("div");
+    el.id = "fx3d"; el.setAttribute("role", "alert");
+    el.innerHTML = `<canvas></canvas><div class="fxhud">${o.hud || ""}</div><div class="fxskip">Touche pour passer</div>`;
+    let R, sc, done = false;
+    try{ R = new T.WebGLRenderer({ canvas: el.querySelector("canvas"), antialias: true }); }catch(e){ return false; }
+    const cam = new T.PerspectiveCamera(45, 1, .1, 600);
+    try{ sc = o.build(T, cam); }catch(e){ try{ R.dispose(); }catch(_){} return false; }
+    document.body.appendChild(el); fxOn = true;
+    R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const fit = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    fit(); addEventListener("resize", fit);
+    const finish = () => {
+      if (done) return; done = true; fxOn = false; removeEventListener("resize", fit); el.classList.add("out");
+      setTimeout(() => { el.remove(); try{ R.dispose(); R.forceContextLoss(); }catch(e){} }, 400);
+      try{ o.onEnd && o.onEnd(); }catch(e){}
+    };
+    el.addEventListener("click", finish);
+    const t0 = performance.now(); let prev = t0;
+    const loop = now => {
+      if (done) return;
+      const t = (now - t0) / 1000, dt = Math.min(.05, (now - prev) / 1000); prev = now;
+      try{ o.upd(t, dt, cam); R.render(sc, cam); }catch(e){ finish(); return; }
+      if (t >= o.end) return finish();     // finie : plus rien ne tourne (batterie)
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+    return true;
+  }
+  const fxCam = (cam, o) => { cam.position.set(o.tx + o.r * Math.sin(o.ph) * Math.sin(o.th), o.ty + o.r * Math.cos(o.ph), o.tz + o.r * Math.sin(o.ph) * Math.cos(o.th)); cam.lookAt(o.tx, o.ty, o.tz); };
+  function fxBase(T, size){
+    const sc = new T.Scene(); sc.background = new T.Color(0x05080f); sc.fog = new T.Fog(0x05080f, size * 1.3 + 6, size * 3.2 + 14);
+    const n = Math.max(12, 2 * Math.ceil(size * 1.3)); sc.add(new T.GridHelper(n, n, 0x1d2c48, 0x111a2c));
+    const h = new T.Mesh(new T.SphereGeometry(.16, 16, 12), new T.MeshBasicMaterial({ color: 0xffd27a })); h.position.y = .16; sc.add(h);   // la maison
+    return sc;
+  }
+  // trajet (lat / lon) → points 3D autour de c, 1 unité = 100 m
+  function fxPts(T, pts, c){
+    const kx = 111320 * Math.cos(c.lat * Math.PI / 180), out = [];
+    for (const q of pts){ const v = new T.Vector3((q.lon - c.lon) * kx / 100, .06, -(q.lat - c.lat) * 110540 / 100); if (!out.length || out[out.length - 1].distanceTo(v) > .04) out.push(v); }
+    return out;
+  }
+  function fxTube(T, v, color, r, rad, glow){
+    const curve = new T.CatmullRomCurve3(v, false, "centripetal"), len = curve.getLength();
+    const segs = Math.max(8, Math.min(600, Math.round(len * (rad > 4 ? 6 : 2.5)))), per = rad * 6;
+    const g = new T.TubeGeometry(curve, segs, r, rad, false), m = new T.MeshBasicMaterial({ color, transparent: true });
+    const grp = new T.Group(); grp.add(new T.Mesh(g, m));
+    let gg = null, gm = null;
+    if (glow){ gg = new T.TubeGeometry(curve, segs, r * 3.2, rad, false); gm = new T.MeshBasicMaterial({ color, transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false }); grp.add(new T.Mesh(gg, gm)); }
+    grp.userData = { curve, len, set(p, op){ const n = Math.floor(segs * fxCl(p)) * per; g.setDrawRange(0, n); if (gg) gg.setDrawRange(0, n); if (op != null){ m.opacity = op; if (gm) gm.opacity = op * .18; } } };
+    grp.userData.set(0); return grp;
+  }
+  const fxCol = () => { try{ return parseInt(neonState().col.slice(1), 16); }catch(e){ return 0x7fd4ff; } };
+  // balade inventée (aperçu du superviseur, sans historique) : des rues en quadrillage autour de c
+  function fxFake(seed, steps, c){
+    let a = seed >>> 0; const r = () => (a = (a * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const D = [[1, 0], [0, 1], [-1, 0], [0, -1]]; let x = 0, z = 0, d = Math.floor(r() * 4); const p = [[0, 0]];
+    for (let i = 0; i < steps; i++){ const t = r(); if (t < .35) d = (d + 1) % 4; else if (t < .7) d = (d + 3) % 4; const n = 1 + Math.floor(r() * 3); x = fxCl(x + D[d][0] * n, -8, 8); z = fxCl(z + D[d][1] * n, -8, 8); p.push([x, z]); }
+    p.push([0, z], [0, 0]);
+    const kx = 111320 * Math.cos(c.lat * Math.PI / 180), out = [];
+    for (let i = 0; i < p.length - 1; i++){ const [a1, b1] = p[i], [a2, b2] = p[i + 1], n = Math.max(1, Math.round(Math.hypot(a2 - a1, b2 - b1) * 2));
+      for (let j = 0; j < n; j++) out.push({ lat: c.lat - (b1 + (b2 - b1) * j / n) * 100 / 110540, lon: c.lon + (a1 + (a2 - a1) * j / n) * 100 / kx }); }
+    out.push({ lat: c.lat, lon: c.lon }); return out;
+  }
+  const fxHome = () => game.home || { lat: 48.8566, lon: 2.3522 };
+
+  // 🏁 Fin de balade : le tracé du jour se dessine (une patte orange au bout), puis la caméra s'envole ; ensuite le récap habituel (onEnd)
+  function fxWalk(track, info, onEnd){
+    if (!opt("fxFin") || !fx3dOk()) return false;
+    const raw = (track || []).filter(q => q && q.lat != null && (!q.a || q.a <= 40)); if (raw.length < 3) return false;
+    let pts = raw; try{ pts = simplify(raw, 6); }catch(e){}
+    const T = window.THREE, v = fxPts(T, pts, fxHome()); if (v.length < 3) return false;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; v.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); });
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, R = Math.max(2, Math.hypot(x1 - x0, z1 - z0) / 2, Math.hypot(mx, mz));
+    const o = { th: 2.2, ph: .95, r: Math.max(5, R * .55), tx: v[0].x, ty: 0, tz: v[0].z }, r0 = o.r, r1 = R * 2.3 + 4;
+    let tube, paw, fx = 0, fz = 0, shown = false;
+    return fxPlay({ end: 9, onEnd,
+      hud: `<div class="fxcard" id="fxCard"><b>Balade finie !</b><div class="n"><span>${fmtKm(info.m || 0)}</span><span>${fmtMin(info.min || 0)}</span>${info.nc ? `<span>${info.nc} rue${info.nc > 1 ? "s" : ""} neuve${info.nc > 1 ? "s" : ""}</span>` : ""}${info.cs ? `<span>+${info.cs} 🪙</span>` : ""}</div></div>`,
+      build(T){
+        const sc = fxBase(T, R), col = fxCol(); tube = fxTube(T, v, col, .07, 6, true); sc.add(tube);
+        paw = new T.Group(); paw.add(new T.Mesh(new T.SphereGeometry(.18, 16, 12), new T.MeshBasicMaterial({ color: 0xff9a3c })), new T.Mesh(new T.SphereGeometry(.46, 16, 12), new T.MeshBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false })));
+        sc.add(paw); return sc;
+      },
+      upd(t, dt, cam){
+        const p = fxCl(t / 4), pt = tube.userData.curve.getPointAt(Math.min(p, .999));
+        tube.userData.set(p, 1); paw.position.set(pt.x, .2, pt.z); paw.visible = p < 1;
+        if (p < 1){ o.tx += (pt.x - o.tx) * .06; o.tz += (pt.z - o.tz) * .06; o.th += dt * .15; fx = o.tx; fz = o.tz; }
+        else { const k = fxEase((t - 4) / 1.8); o.tx = fx + (mx - fx) * k; o.tz = fz + (mz - fz) * k; o.ph = .95 - k * .65; o.r = r0 + (r1 - r0) * k; o.th += dt * .1 * (1 - k); }
+        fxCam(cam, o);
+        if (t > 4.8 && !shown){ shown = true; const c = document.getElementById("fxCard"); if (c) c.classList.add("show"); }
+      } });
+  }
+
+  // 💰 🏴‍☠️ 🥈 Coffre, trésor, cadeau argenté : le coffre tremble, s'ouvre, les pièces volent jusqu'à la tirelire (en haut à droite)
+  const FX_CHEST = {
+    coffre: { wood: 0x7a4a26, band: 0xf2b705, coin: 0xffcc33, t: "COFFRE TROUVÉ !", s: "Récompense pour avoir changé de chemin 🗺️" },
+    tresor: { wood: 0x3a2716, band: 0x8c8c96, coin: 0xffcc33, t: "TRÉSOR DE LA SEMAINE !", s: "Tu es le seul à l'avoir trouvé : il disparaît pour les autres !" },
+    argent: { wood: 0x4d5560, band: 0xdfe5ee, coin: 0xe8edf3, t: "CADEAU ARGENTÉ !", s: "Tu es le seul à l'avoir trouvé : il disparaît pour les autres !" } };
+  function fxChest(kind, gain, test, onEnd){
+    const K = FX_CHEST[kind]; if (!K || !opt("fxCoffre") || !fx3dOk()) return false;
+    const N = 12, o = { th: .55, ph: 1.1, r: 4.6, tx: 0, ty: .5, tz: 0 };
+    let ch, lid, light, coins = [], got = 0, shown = false;
+    return fxPlay({ end: 6.5, onEnd,
+      hud: `${test ? "" : `<div class="fxpig" id="fxPig">+0 🪙</div>`}<div class="fxcard" id="fxCard"><b>${K.t}</b><div class="n"><span>${test ? "🧪 test : rien n'est compté" : `+${gain} 🪙 en bonus dans ta tirelire`}</span></div><p>${K.s}</p></div>`,
+      build(T){
+        const sc = fxBase(T, 4); sc.add(new T.AmbientLight(0x8090c0, .7)); const dl = new T.DirectionalLight(0xffffff, .9); dl.position.set(3, 5, 4); sc.add(dl);
+        const wood = new T.MeshStandardMaterial({ color: K.wood, roughness: .75 }), band = new T.MeshStandardMaterial({ color: K.band, metalness: .7, roughness: .35 });
+        ch = new T.Group();
+        const box = (w, h, d, m, x, y, z, g) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); (g || ch).add(b); return b; };
+        box(1.4, .8, .9, wood, 0, .4, 0); box(.12, .82, .92, band, -.45, .4, 0); box(.12, .82, .92, band, .45, .4, 0); box(1.3, .02, .8, new T.MeshBasicMaterial({ color: K.coin }), 0, .79, 0);
+        lid = new T.Group(); lid.position.set(0, .8, -.45); ch.add(lid);
+        box(1.4, .3, .9, wood, 0, .15, .45, lid); box(.12, .32, .92, band, -.45, .15, .45, lid); box(.12, .32, .92, band, .45, .15, .45, lid); box(.2, .22, .06, band, 0, .02, .92, lid);
+        sc.add(ch); light = new T.PointLight(0xffc94a, 0, 6); light.position.set(0, 1.2, 0); sc.add(light);
+        const cg = new T.CylinderGeometry(.13, .13, .035, 20), cm = new T.MeshStandardMaterial({ color: K.coin, metalness: .8, roughness: .3, emissive: kind === "argent" ? 0x30343a : 0x553300 });
+        let a = 5; const r = () => (a = (a * 1664525 + 1013904223) >>> 0) / 4294967296;
+        for (let i = 0; i < N; i++){ const m = new T.Mesh(cg, cm); m.visible = false; m.userData = { a: new T.Vector3((r() - .5) * 2.4, 2.2 + r() * 1.2, (r() - .5) * 1.5), s: r() * 6 }; sc.add(m); coins.push(m); }
+        return sc;
+      },
+      upd(t, dt, cam){
+        fxCam(cam, o);
+        ch.rotation.z = t > .2 && t < .8 ? Math.sin(t * 45) * .05 : 0;
+        const op = fxEase((t - .8) / .5); lid.rotation.x = -op * 1.9; light.intensity = op * 2.2;
+        const T = window.THREE, tg = new T.Vector3(.72, .84, .6).unproject(cam), p0 = new T.Vector3(0, .7, 0); let n = 0;
+        coins.forEach((c, i) => { const u = (t - 1.3 - i * .09) / 1.05; c.visible = u > 0 && u < 1; if (u >= 1) n++; if (!c.visible) return;
+          const A = c.userData.a, k = 1 - u;
+          c.position.set(k * k * p0.x + 2 * k * u * A.x + u * u * tg.x, k * k * p0.y + 2 * k * u * A.y + u * u * tg.y, k * k * p0.z + 2 * k * u * A.z + u * u * tg.z);
+          c.rotation.set(t * 6 + c.userData.s, t * 3, 0); c.scale.setScalar(1 - u * .5); });
+        if (n !== got){ got = n; const pg = document.getElementById("fxPig"); if (pg){ pg.textContent = `+${Math.round(gain * n / N)} 🪙`; pg.classList.add("bump"); setTimeout(() => pg.classList.remove("bump"), 140); } }
+        if (t > 3.2 && !shown){ shown = true; const c = document.getElementById("fxCard"); if (c) c.classList.add("show"); }
+      } });
+  }
+
+  // 🎆 « Ton année avec Roxy » : survol de toutes MES balades de l'année (chemins gardés sur le téléphone), mois par mois, dans la couleur de la saison
+  const FX_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  const FX_SAIS = [0x7fd4ff, 0x7fd4ff, 0x6ef08f, 0x6ef08f, 0x6ef08f, 0xffd25a, 0xffd25a, 0xffd25a, 0xff9a5a, 0xff9a5a, 0xff9a5a, 0x7fd4ff];
+  function fxYearWalks(y){
+    const out = [];
+    for (const t of myTraces()){ if (!t.t) continue; const d = new Date(t.t); if (d.getFullYear() !== y) continue;
+      try{ const pts = decPoly(t.s, 5); if (pts.length >= 2) out.push({ m: d.getMonth(), pts }); }catch(e){} }
+    return out;
+  }
+  function fxYear(y, walks, onEnd){
+    if (!fx3dOk() || !walks || walks.length < 3) return false;
+    const T = window.THREE, c = fxHome();
+    const km = Array(12).fill(0); walks.forEach(w => { let m = 0; for (let i = 1; i < w.pts.length; i++) m += dist(w.pts[i - 1], w.pts[i]); km[w.m] += m / 1000; });
+    let list = walks; if (list.length > 220){ const st = list.length / 220; list = Array.from({ length: 220 }, (_, i) => walks[Math.floor(i * st)]); }   // téléphone : 220 tracés au plus
+    const per = Array(12).fill(0), idx = Array(12).fill(0); list.forEach(w => per[w.m]++);
+    let R = 3; const W = list.map(w => { const v = fxPts(T, w.pts, c); v.forEach(p => { R = Math.max(R, Math.min(35, Math.hypot(p.x, p.z))); }); return { m: w.m, k: idx[w.m]++, v }; }).filter(w => w.v.length >= 2);
+    const m0 = Math.min(...list.map(w => w.m)), m1 = Math.max(...list.map(w => w.m)), NM = m1 - m0 + 1;   // seulement les mois depuis la 1re balade (2026 : novembre et décembre)
+    const tot = km.reduce((a, b) => a + b, 0), best = km.indexOf(Math.max(...km)), M = fxCl(13 / NM, 1.1, 3), END = .4 + NM * M + 4, o = { th: 0, ph: .75, r: R * 1.4 + 3, tx: 0, ty: 0, tz: 0 }, r0 = o.r;
+    let tubes = [], last = -1, shown = false;
+    return fxPlay({ end: END, onEnd,
+      hud: `<div class="fxbig" id="fxMo" style="color:#7fd4ff">${FX_MOIS[m0]}</div><div class="fxsub" id="fxCnt">0 balade · 0 km</div><div class="fxcard" id="fxCard"><b>Ton année ${y} avec ${esc(DOG)}</b><div class="n"><span>${walks.length} balades</span><span>${Math.round(tot)} km</span><span>Mois record : ${FX_MOIS[best]}</span></div></div>`,
+      build(T){ const sc = fxBase(T, R); W.forEach(w => { const tb = fxTube(T, w.v, FX_SAIS[w.m], .05, 3, false); tb.userData.m = w.m; tb.userData.k = w.k; sc.add(tb); tubes.push(tb); }); return sc; },
+      upd(t, dt, cam){
+        let n = 0, k2 = 0;
+        tubes.forEach(tb => { const d = tb.userData, st = .4 + (d.m - m0) * M + d.k * Math.min(.12, (M - .3) / Math.max(1, per[d.m])), p = (t - st) / .7;
+          d.set(p, t > .4 + (d.m - m0 + 1) * M ? .45 : 1); if (p > 0){ n++; k2 += d.len * fxCl(p) / 10; } });
+        const m = m0 + Math.min(NM - 1, Math.floor(Math.max(0, t - .4) / M));
+        if (m !== last){ last = m; const e = document.getElementById("fxMo"); if (e){ e.textContent = FX_MOIS[m]; e.style.color = "#" + FX_SAIS[m].toString(16).padStart(6, "0"); } }
+        const sc2 = Math.round(walks.length * n / Math.max(1, tubes.length)), e2 = document.getElementById("fxCnt");
+        if (e2) e2.textContent = `${sc2} balade${sc2 > 1 ? "s" : ""} · ${Math.round(Math.min(tot, k2 * tot / Math.max(.001, tubes.reduce((a, b) => a + b.userData.len / 10, 0))))} km`;
+        const k = fxCl(t / (END - 4)); o.th += dt * .22; o.ph = .75 - .3 * k; o.r = r0 + R * .5 * k; fxCam(cam, o);
+        if (t > END - 4 && !shown){ shown = true; const c = document.getElementById("fxCard"); if (c) c.classList.add("show"); }
+      } });
+  }
+  // le 31 décembre (et jusqu'au 6 janvier si l'app n'a pas été ouverte), une fois par an, quand rien d'autre n'est ouvert
+  let fxYearTry = 0;
+  function fxYearMaybe(){
+    try{
+      if (!opt("fxAnnee") || fxReduce()) return;
+      const d = new Date(Date.now() - 4 * 3600000), y = d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1;
+      if (!((d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() <= 6)) || store.get("wouaf-annee", 0) === y) return;
+      if (fxYearWalks(y).length < 3) return;
+      fx3dLoad().then(ok => {
+        if (!ok) return;
+        const go = () => {
+          if (store.get("wouaf-annee", 0) === y) return;
+          if (fxBusy()){ if (++fxYearTry < 40) setTimeout(go, 4000); return; }
+          if (fxYear(y, fxYearWalks(y))) store.set("wouaf-annee", y);
+        };
+        setTimeout(go, 2500);
+      });
+    }catch(e){}
+  }
+  setTimeout(fxYearMaybe, 6000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(fxYearMaybe, 3000); });
+
+  // 🌃 Relief de l'accueil (CSS, 0 Ko) : à la 1re ouverture du jour, la carte néon se penche en 0,8 s pendant que la dernière balade se trace ;
+  // ensuite elle reste penchée sans bouger. Jamais bloquant : on peut toucher la carte pendant l'animation.
+  var miniTraceP = 1, reliefWait = 0;
+  function reliefTick(cx, cy){
+    const w = $("#miniTilt"), box = $("#miniMap"); if (!w || !box) return;
+    const on = !!opt("fxRelief") && !!opt("neon") && !!game.home && document.documentElement.classList.contains("homeb2");
+    box.classList.toggle("relief", on);
+    if (!on){ w.classList.remove("tilt", "tgo"); return; }
+    w.style.transformOrigin = box.style.perspectiveOrigin = `${Math.round(cx)}px ${Math.round(cy)}px`;
+    if (w.classList.contains("tilt")) return;
+    const today = dayKey(Date.now());
+    if (store.get("wouaf-relief", "") === today || fxReduce()){ w.classList.add("tilt"); return; }
+    if (fxBusy() || document.body.classList.contains("hasmap")){ clearTimeout(reliefWait); reliefWait = setTimeout(() => { try{ drawMiniMap(); }catch(e){} }, 1500); return; }   // une fiche est ouverte : on attend
+    store.set("wouaf-relief", today);
+    w.classList.add("tilt", "tgo"); w.addEventListener("animationend", () => w.classList.remove("tgo"), { once: true });
+    const t0 = performance.now();
+    const step = now => { miniTraceP = fxEase((now - t0) / 800); try{ drawMiniMap(); }catch(e){ miniTraceP = 1; return; } if (miniTraceP < 1) requestAnimationFrame(step); };
+    miniTraceP = 0; requestAnimationFrame(step);
+  }
+
+  // 👁️ Superviseur › Voir les surprises › 🎬 : chaque animation sur demande (vraies balades du téléphone, sinon balades inventées), rien n'est compté
+  function fxDemo(k){
+    const back = () => setTimeout(sheetSurprises, 300), sw = { relief: "fxRelief", fin: "fxFin", coffre: "fxCoffre", tresor: "fxCoffre", argent: "fxCoffre", annee: "fxAnnee" }[k];
+    if (!opt(sw)){ toast("🎬 Cette animation est éteinte dans Options.", 3500); return; }
+    if (fxReduce()){ toast("🎬 Le téléphone demande moins d'animations (Accessibilité › Mouvement) : rien ne joue.", 5000); return; }
+    closeSheet();
+    if (k === "relief"){
+      store.set("wouaf-relief", ""); const w = $("#miniTilt"); if (w) w.classList.remove("tilt", "tgo");
+      setTimeout(() => { try{ drawMiniMap(); }catch(e){} if (!(w && w.classList.contains("tilt"))) toast("🎬 Le relief se voit sur l'accueil, avec la carte néon et une maison.", 4500); }, 350); return;
+    }
+    toast("🎬 Un instant…", 1500);
+    fx3dLoad().then(ok => {
+      if (!ok){ toast("🎬 three.js n'a pas pu se charger (réseau ?).", 4000); back(); return; }
+      const c = fxHome(); let played = false;
+      if (k === "fin"){
+        const tr = myTraces(), last = tr.length ? decPoly(tr[tr.length - 1].s, 5) : null, pts = last && last.length > 3 ? last : fxFake(77, 13, c);
+        let m = 0; for (let i = 1; i < pts.length; i++) m += dist(pts[i - 1], pts[i]);
+        played = fxWalk(pts, { m, min: Math.max(20, Math.round(m / 75)), nc: 3, cs: 120 }, back);
+      } else if (k === "annee"){
+        const y = new Date().getFullYear(); let wk = fxYearWalks(y);
+        if (new Set(wk.map(w => w.m)).size < 6) wk = Array.from({ length: 84 }, (_, i) => ({ m: Math.floor(i / 7), pts: fxFake(400 + i, 5 + i % 5, c) }));
+        played = fxYear(y, wk, back);
+      } else played = fxChest(k, k === "coffre" ? Math.round(CHEST_EUR * CS) : k === "tresor" ? HUNT_FIRST : SILVER_CS, false, back);
+      if (!played){ toast("🎬 La 3D n'a pas pu démarrer sur ce téléphone.", 4000); back(); }
+    });
+  }
+
   function sheetSurprises(){
     const row = th => `<div class="flabel">${th === "xmas" ? "🎄 Version Noël (en décembre)" : "🕹️ Version arcade (le reste de l'année)"}</div>
       <div class="mlist" style="grid-template-columns:1fr 1fr">
@@ -5100,6 +5387,12 @@
     openSheet(`<h2>🕹️ Les surprises</h2>
       <p class="howto">Ce que voient les promeneurs, sans attendre le hasard. Chiffres d'exemple (3,4 km, 52 min, série de 3, +120). Touche l'écran pour passer.</p>
       ${row("arcade")}${row("xmas")}
+      <div class="flabel">🎬 Animations (Options › 🎬)</div>
+      <div class="mlist" style="grid-template-columns:1fr 1fr">
+        <button data-fx="relief"><span>🌃</span>Relief à l'ouverture</button><button data-fx="fin"><span>🏁</span>Fin de balade</button>
+        <button data-fx="coffre"><span>💰</span>Coffre</button><button data-fx="tresor"><span>🏴‍☠️</span>Trésor</button>
+        <button data-fx="argent"><span>🥈</span>Cadeau argenté</button><button data-fx="annee"><span>🎆</span>Ton année</button>
+      </div>
       <p class="howto">En vrai : ouverture ~1 fois sur 8 (une fois par jour) · retour de balade de 20 min ou plus : 1 fois sur 5, 1 sur 3 dès 45 min, 1 sur 2 dès 1 h · pop-up bien lu (+10, une fois par jour) · pop-up zappé en moins de 4 s (une fois par jour).</p>
       <div class="btns"><button class="ghost" id="spsBack">← Superviseur</button></div>`);
     document.querySelectorAll("#sheet [data-sp]").forEach(b => b.onclick = () => {
@@ -5108,6 +5401,7 @@
       closeSheet(); surpEnd = () => setTimeout(sheetSurprises, 250);
       setTimeout(() => surpPlay(sc, "aperçu " + k), 200);
     });
+    document.querySelectorAll("#sheet [data-fx]").forEach(b => b.onclick = () => fxDemo(b.dataset.fx));
     $("#spsBack").onclick = sheetSupMenu;
   }
   // pop-up du jour : bien lu (les 3 cartes, sans se presser) → récompense ; zappé (fermé en moins de 4 s) → « Ah non… vraiment ? »
@@ -5395,6 +5689,7 @@
     }
     hu.found = Date.now(); saveGame(); addPin("t");
     gw.hunt = test ? 0 : HUNT_FIRST; persist(true); drawItems();
+    pocketOff(); if (fxChest("tresor", HUNT_FIRST, test)){ fanfare(); return; }   // 🎬 v4.9.9
     const el = document.createElement("div");
     el.className = "chest"; el.setAttribute("role", "alert");
     el.innerHTML = `<div class="ce">🏴‍☠️</div><b>TRÉSOR DE LA SEMAINE !</b><span>${test ? "🧪 test : rien n'est compté" : `+${HUNT_FIRST} 🪙 en bonus dans ta tirelire`}</span><p style="opacity:.8;font-size:14px;margin-top:14px">Tu es le seul à l'avoir trouvé : il disparaît pour les autres !</p>`;
@@ -5445,6 +5740,7 @@
     }
     game.silver = { id: sv.id, found: Date.now() }; saveGame(); addPin("t");
     gw.silver = test ? 0 : SILVER_CS; gw.silverId = sv.id; persist(true); drawItems();
+    pocketOff(); if (fxChest("argent", SILVER_CS, test)){ fanfare(); return; }   // 🎬 v4.9.9
     const el = document.createElement("div");
     el.className = "chest"; el.setAttribute("role", "alert");
     el.innerHTML = `<div class="ce">🥈</div><b>CADEAU ARGENTÉ !</b><span>${test ? "🧪 test : rien n'est compté" : `+${SILVER_CS} 🪙 en bonus dans ta tirelire`}</span><p style="opacity:.8;font-size:14px;margin-top:14px">Tu es le seul à l'avoir trouvé : il disparaît pour les autres !</p>`;
@@ -6192,6 +6488,7 @@
       return;
     }
     state.walk = p; document.body.classList.remove("propose"); state.pi = null;
+    setTimeout(() => { try{ if (state.walk && (opt("fxFin") || opt("fxCoffre"))) fx3dLoad(); }catch(e){} }, 15000);   // 🎬 v4.9.9 : la 3D se télécharge pendant la balade, jamais au lancement
     const free = !p.line.length;
     if (free){ layers.sel.clearLayers(); layers.routes.clearLayers(); }
     else drawSelected(p, "#d9792b");
@@ -6987,8 +7284,11 @@
     if (state.tab === "log") renderLog();
     document.body.classList.remove("hasmap"); renderHome();
     Object.defineProperty(r, "_res", { value: res, enumerable:false });
-    showRecapSheet(r, photos.slice(), titleOf(p), res, moneyMin);
-    try{ surpBackMaybe({ min: elapsed, m: r.m, nc: res ? res.cells || 0 : 0, pp: r.pp || 0, cs: Math.round((r.eu || 0) * CS), streak: (game.streak && game.streak.n) || 0, express: !!p.express }); }catch(e){}   // 🕹️🎄 v4.5
+    const recapFiles = photos.slice(), recapTitle = titleOf(p), surpInfo = { min: elapsed, m: r.m, nc: res ? res.cells || 0 : 0, pp: r.pp || 0, cs: Math.round((r.eu || 0) * CS), streak: (game.streak && game.streak.n) || 0, express: !!p.express };
+    const showAll = () => { showRecapSheet(r, recapFiles, recapTitle, res, moneyMin); try{ surpBackMaybe(surpInfo); }catch(e){} };   // 🕹️🎄 v4.5
+    let played = false;   // 🎬 v4.9.9 : le tracé du jour en 3D d'abord (si three.js est déjà là), puis le récap
+    try{ played = elapsed >= 2 && !p.express && fxWalk(track.slice(), { m: r.m, min: elapsed, nc: res && !res.short ? res.cells || 0 : 0, cs: isTester() ? 0 : surpInfo.cs }, showAll); }catch(e){ played = false; }
+    if (!played) showAll();
     pushState(true); queueWalk(r, res);
     if (duoWait) duoCheck(false).then(pn => {
       if (!pn) return;
@@ -7412,7 +7712,7 @@
         draw(usual, nlight ? "#b6c2b6" : "#26322d", 3, false);
         const col = nlight ? NC.light : NC.col;
         g.save(); g.globalAlpha = NC.a; g.strokeStyle = col; g.lineWidth = 3.4; g.shadowColor = col; g.shadowBlur = (nlight ? 3 : 12) * NC.a;
-        try{ const tr = getTraces(); const lt = tr.length ? tr[tr.length - 1] : null; if (lt){ const pts = decPoly(lt.s, 5); g.beginPath(); pts.forEach((q, i2) => { const [x, y] = XY(q); i2 ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); } }catch(e){}
+        try{ const tr = getTraces(); const lt = tr.length ? tr[tr.length - 1] : null; if (lt){ let pts = decPoly(lt.s, 5); if (miniTraceP < 1) pts = pts.slice(0, Math.max(2, Math.ceil(pts.length * miniTraceP))); g.beginPath(); pts.forEach((q, i2) => { const [x, y] = XY(q); i2 ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); } }catch(e){}
         g.restore();
         g.save(); g.setLineDash([2, 7]); draw(fresh, nlight ? "#c48a0c" : "#f0c24b", 3.2, !nlight); g.restore(); }
       else{ draw(usual, bw ? (nuit ? "#6f7378" : "#9a9da2") : nuit ? "#3d6e5d" : "#4f9a7c", 3.2, false); draw(fresh, bw ? (nuit ? "#ffffff" : "#111111") : nuit ? "#c6ff3d" : "#8bc400", 3.4, true); }
@@ -7442,6 +7742,7 @@
     $("#miniTr").textContent = hz ? `${arrowTo(c, hz)} ☁️🏴‍☠️ ${fmtKm(Math.max(0, dist(c, hz) - HUNT_CLOUD))}` : "";    try{ miniTapPlace(); }catch(e){}
     try{ extrasHome(c, hz, sz); }catch(e){}
     try{ lotLine(c, G1 ? hz : null, G1 ? sz : null); }catch(e){}
+    try{ reliefTick(cx, cy); }catch(e){}   // 🌃 v4.9.9
   }
   // v4.9.7 : trésor et cadeau argenté = une petite ligne fixe en bas de la carte (direction depuis la maison), plus rien qui bouge sur la carte
   function lotLine(c, hz, sz){
@@ -8194,7 +8495,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.8";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.9";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -8508,7 +8809,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     HUNT_FIRST = n("huntCs", 500); SILVER_CS = n("silverCs", 250); CHEST_EUR = n("chestCs", 100) / CS; DEFI_PTS = n("defiCs", 10);
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS; };
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>
