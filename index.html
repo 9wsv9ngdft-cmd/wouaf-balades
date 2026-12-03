@@ -1156,14 +1156,33 @@
   html.homeb2.cl .lotbtn svg{flex:none}
   html.homeb2.cl .lotbtn .lotn{min-width:16px;height:16px;border-radius:8px;background:#f0c24b;color:#2a1d0c;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 4px}
   html.homeb2.cl body:not(.nuit) .lotbtn{background:rgba(255,255,255,.9);color:#1a2130;border-color:rgba(138,100,16,.55)}
+  /* v4.9.18 : le bouton Trésors ouvre un choix ; la carte va jusqu'au nuage choisi, le met au centre et y reste */
   .lotglow{position:absolute;z-index:3;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
-  .lotglow.on{opacity:1;transform:translate(-50%,-50%) scale(1);animation:lotpulse 1.5s ease-in-out .6s 2}
+  .lotglow.on{opacity:1;transform:translate(-50%,-50%) scale(1);animation:lotpulse 1.8s ease-in-out .6s infinite}
   .lotglow.gold{background:radial-gradient(circle,rgba(240,194,75,.75) 0,rgba(227,177,61,.4) 45%,rgba(227,177,61,0) 72%)}
   .lotglow.silver{background:radial-gradient(circle,rgba(228,236,246,.85) 0,rgba(176,188,201,.45) 45%,rgba(176,188,201,0) 72%)}
-  @keyframes lotpulse{50%{transform:translate(-50%,-50%) scale(1.07)}}
-  .lotlab{all:unset;box-sizing:border-box;position:absolute;z-index:5;transform:translate(-50%,0);opacity:0;pointer-events:none;transition:opacity .35s ease;height:30px;padding:0 12px;border-radius:15px;display:flex;align-items:center;font:700 13px -apple-system,system-ui,sans-serif;white-space:nowrap;color:#f3efe6;background:rgba(10,14,12,.82);border:1px solid rgba(255,255,255,.18)}
-  .lotlab.on{opacity:1;pointer-events:auto;cursor:pointer}
-  body:not(.nuit) .lotlab{color:#1a2130;background:rgba(255,255,255,.94);border-color:rgba(0,0,0,.1)}
+  body:not(.nuit) .lotglow.silver{background:radial-gradient(circle,rgba(96,116,142,.6) 0,rgba(120,140,166,.38) 45%,rgba(120,140,166,0) 72%)}
+  @keyframes lotpulse{50%{transform:translate(-50%,-50%) scale(1.08)}}
+  .lotlab,.lotback,.lotmenu{display:none}
+  html.homeb2.cl .lotlab{all:unset;box-sizing:border-box;position:absolute;z-index:6;transform:translate(-50%,0);height:40px;padding:0 15px;border-radius:20px;display:flex;align-items:center;gap:6px;font:700 14px -apple-system,system-ui,sans-serif;white-space:nowrap;color:#f3efe6;background:rgba(10,14,12,.86);border:1px solid rgba(255,255,255,.2);cursor:pointer}
+  html.homeb2.cl .lotback{all:unset;box-sizing:border-box;position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(var(--floatH,150px) + 40px);height:44px;padding:0 18px;border-radius:22px;display:flex;align-items:center;gap:7px;font:700 14.5px -apple-system,system-ui,sans-serif;white-space:nowrap;color:#fff;background:#1f6b3a;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer}
+  html.homeb2.cl .lotmenu{all:unset;box-sizing:border-box;display:block;position:absolute;z-index:8;left:10px;top:calc(var(--mapTop,120px) + 52px);width:min(272px,calc(100% - 20px));border-radius:18px;overflow:hidden;background:rgba(14,19,17,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+  html.homeb2.cl .lotmenu button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:9px 14px;cursor:pointer;font-family:-apple-system,system-ui,sans-serif;color:#f3efe6}
+  html.homeb2.cl .lotmenu button + button{border-top:1px solid rgba(255,255,255,.12)}
+  html.homeb2.cl .lotmenu .li{font-size:24px;line-height:1;flex:none;width:30px;text-align:center}
+  html.homeb2.cl .lotmenu b{display:block;font-size:15px;font-weight:700}
+  html.homeb2.cl .lotmenu small{display:block;font-size:13px;margin-top:2px;color:#c6cedb}
+  html.homeb2.cl .lotmenu button:disabled{cursor:default}
+  html.homeb2.cl .lotmenu button:disabled .li{filter:grayscale(1);opacity:.55}
+  html.homeb2.cl .lotmenu button:disabled b,html.homeb2.cl .lotmenu button:disabled small{color:#99a2b0}
+  html.homeb2.cl .lotmenu[hidden],html.homeb2.cl .lotlab[hidden],html.homeb2.cl .lotback[hidden]{display:none}
+  html.homeb2.cl #goCard.lotview .hiermap{display:none}
+  html.homeb2.cl body:not(.nuit) .lotlab{color:#1a2130;background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.12)}
+  html.homeb2.cl body:not(.nuit) .lotmenu{background:rgba(255,255,255,.98);border-color:rgba(0,0,0,.12)}
+  html.homeb2.cl body:not(.nuit) .lotmenu button{color:#1a2130}
+  html.homeb2.cl body:not(.nuit) .lotmenu button + button{border-top-color:rgba(0,0,0,.1)}
+  html.homeb2.cl body:not(.nuit) .lotmenu small{color:#465063}
+  html.homeb2.cl body:not(.nuit) .lotmenu button:disabled b,html.homeb2.cl body:not(.nuit) .lotmenu button:disabled small{color:#636c7c}
   @media (prefers-reduced-motion: reduce){ .lotglow.on{animation:none} }
   html.homeb2.cl #tabbar #homeFoot .fwb{font-family:Didot,"Bodoni 72",Georgia,serif;font-weight:700;letter-spacing:.02em;font-size:11.5px}
   @media (prefers-reduced-motion: reduce){ html.homeb2.cl .minimap .mdog.paw{animation:none} html.homeb2.cl .minimap .mtilt{transition:none} }
@@ -1200,7 +1219,7 @@
       <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><span class="mtilt" id="miniTilt"><canvas id="miniCv"></canvas><canvas id="miniTron" aria-hidden="true"></canvas><canvas id="miniFx" aria-hidden="true"></canvas><span class="mdog" id="miniDog"></span></span><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
       <button class="hiermap" id="hierMap" aria-label="Hier : revoir ta dernière balade" hidden><canvas id="hierCv" width="216" height="216"></canvas><span id="hierCap"></span></button>
       <canvas id="wxFx" aria-hidden="true"></canvas><span class="edgeico gold" id="edTr" role="button" aria-label="Le trésor de la semaine" hidden></span><span class="edgeico silver" id="edSv" role="button" aria-label="Le cadeau argenté" hidden></span>
-      <button class="legbtn" id="legBtn" type="button" aria-expanded="false" aria-controls="miniLeg">ⓘ <span id="legBtnT">Légende</span></button><span class="evcorner" id="evCorner"><button class="lotbtn" id="lotBtn" type="button" hidden aria-label="Trésors : voir où chercher"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v3"/><rect x="3" y="11" width="18" height="9" rx="2"/><path d="M3 14.5h18"/><rect x="10.4" y="12.6" width="3.2" height="3.4" rx=".8" fill="#f0c24b" stroke="none"/></svg><span>Trésors</span><b class="lotn" id="lotN"></b></button></span>
+      <button class="legbtn" id="legBtn" type="button" aria-expanded="false" aria-controls="miniLeg">ⓘ <span id="legBtnT">Légende</span></button><span class="evcorner" id="evCorner"><button class="lotbtn" id="lotBtn" type="button" hidden aria-label="Trésors : choisir lequel voir" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v3"/><rect x="3" y="11" width="18" height="9" rx="2"/><path d="M3 14.5h18"/><rect x="10.4" y="12.6" width="3.2" height="3.4" rx=".8" fill="#f0c24b" stroke="none"/></svg><span>Trésors</span><b class="lotn" id="lotN"></b></button></span>
       <button class="mexplo" id="miniExplo" aria-label="Carte d'exploration : regarder ton quartier et les nuages, sans partir">☁️</button>
       <button class="gobj" id="goObj" aria-label="Mes objectifs du jour"></button>
       <button id="freeWalk" class="big go"><span class="gl"><span id="goText">▶️ C'est parti</span><span class="glot" id="goLot"></span></span><span class="gain" id="goGain"></span><span class="pcrown" id="goCrown" hidden aria-hidden="true">👑</span></button>
@@ -1302,7 +1321,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-03.083219";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-03.094012";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -8357,16 +8376,17 @@
     const vis = (x0, x1, y0, y1) => { const a = X(x0), b = X(x1), c2 = Y(y1), d = Y(y0); return b > -40 && a < W + 40 && d > -60 && c2 < H + 40; };
     g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
     const poly = (a, o) => { g.beginPath(); for (let i = o; i < a.length; i += 2) i === o ? g.moveTo(X(a[i]), Y(a[i + 1])) : g.lineTo(X(a[i]), Y(a[i + 1])); g.closePath(); };
-    g.fillStyle = C.water; for (const w of P.water){ poly(w, 0); g.fill(); }
+    const FAR = lotFarList(), also = k => FAR.length ? P[k].concat(...FAR.map(f => f[k])) : P[k], roads = also("roads");   // v4.9.18 : autour d'un trésor lointain
+    g.fillStyle = C.water; for (const w of also("water")){ poly(w, 0); g.fill(); }
     g.strokeStyle = C.water; g.lineCap = g.lineJoin = "round";
-    for (const w of P.wline){ g.lineWidth = Math.max(1.5, w[0] / mpp); g.beginPath(); for (let i = 1; i < w.length; i += 2) i === 1 ? g.moveTo(X(w[i]), Y(w[i + 1])) : g.lineTo(X(w[i]), Y(w[i + 1])); g.stroke(); }
+    for (const w of also("wline")){ g.lineWidth = Math.max(1.5, w[0] / mpp); g.beginPath(); for (let i = 1; i < w.length; i += 2) i === 1 ? g.moveTo(X(w[i]), Y(w[i + 1])) : g.lineTo(X(w[i]), Y(w[i + 1])); g.stroke(); }
     const pk = snow ? (light ? "#eef2f4" : "#1c262c") : C.park[season];
-    for (const gr of P.green){ g.fillStyle = gr[0] === 2 ? (light ? "#d8ddd4" : "#151b17") : pk; poly(gr, 1); g.fill(); }
+    for (const gr of also("green")){ g.fillStyle = gr[0] === 2 ? (light ? "#d8ddd4" : "#151b17") : pk; poly(gr, 1); g.fill(); }
     const tc = snow ? [light ? "#c8d2cc" : "#3a4a44"] : C.tree[season];
     for (const t of P.trees){ const x = X(t[0]), y = Y(t[1]); if (x < -5 || x > W + 5 || y < -5 || y > H + 5) continue; g.fillStyle = tc[Math.floor(t[3] * tc.length)]; g.beginPath(); g.arc(x, y, t[2] === 1 ? 1.8 : 1.5, 0, 7); g.fill(); }
     const wid = [Math.max(2.6, 12 / mpp), Math.max(1.8, 8 / mpp), Math.max(.9, 3 / mpp)], col = [wet ? C.wet : C.maj, wet ? C.wet : C.str, C.path];
     for (const cls of [2, 1, 0]){ g.strokeStyle = col[cls]; g.lineWidth = wid[cls]; g.beginPath();
-      for (const r of P.roads){ if (r[0] !== cls) continue; for (let i = 2; i < r.length; i += 2) i === 2 ? g.moveTo(X(r[i]), Y(r[i + 1])) : g.lineTo(X(r[i]), Y(r[i + 1])); }
+      for (const r of roads){ if (r[0] !== cls) continue; for (let i = 2; i < r.length; i += 2) i === 2 ? g.moveTo(X(r[i]), Y(r[i + 1])) : g.lineTo(X(r[i]), Y(r[i + 1])); }
       g.stroke(); }
     // mes chemins : cette semaine = bleu calme ; pas faits depuis 7 jours = doré (animé par-dessus)
     planFx.fresh = []; planFx.usualN = 0; const usual = [];
@@ -8408,7 +8428,7 @@
     const X = x => cx + (x + ox) / mpp, Y = y => cy - (y + oy) / mpp;
     let wk = ""; try{ wk = wxKindNow(); }catch(e){}
     const phase = planPhase(c), season = planSeason(), tr = getTraces();
-    const key = [W, H, dpr, light ? 1 : 0, phase, season, wk, P.at, tr.length, tr.length ? tr[tr.length - 1].t : 0, Math.round(cx), Math.round(cy), dayNum(), opt("planFx") ? 1 : 0, demoOn() ? 1 : 0, (() => { const m = mystLive(); return m ? m.d : "-"; })()].join("|");
+    const key = [W, H, dpr, light ? 1 : 0, phase, season, wk, P.at, tr.length, tr.length ? tr[tr.length - 1].t : 0, Math.round(cx), Math.round(cy), dayNum(), opt("planFx") ? 1 : 0, demoOn() ? 1 : 0, (() => { const m = mystLive(); return m ? m.d : "-"; })(), lotFarList().map(f => f.key).join(",")].join("|");
     if (!planCache || planKey !== key){ planCache = planRender(W, H, dpr, X, Y, mpp, light, phase, season, wk, c, ox, oy); planKey = key; }
     g.drawImage(planCache, 0, 0, W, H);
     planFx.view = { X, Y, W, H, dpr, light, mpp };
@@ -8561,7 +8581,7 @@
   const clOn = () => { try{ return !!opt("carteLibre") && homeB2On(); }catch(e){ return false; } };
   const mvMoved = () => mv.dx || mv.dy || mv.z !== 1;
   function mvHome(draw){
-    clearTimeout(mvIdle); mv.dx = mv.dy = 0; mv.z = 1;
+    clearTimeout(mvIdle); lotClear(); mv.dx = mv.dy = 0; mv.z = 1;
     const box = $("#miniMap"); if (box) box.classList.remove("free", "gest");
     if (draw !== false){ try{ drawMiniMap(); }catch(e){} }
   }
@@ -8572,7 +8592,7 @@
     const mpp = v.mpp / sc, cx = tx + sc * v.cx, cy = ty + sc * v.cy;
     mv.z = z; let dx = (v.cx0 - cx) * mpp, dy = (cy - v.cy0) * mpp;
     // on reste dans la zone du plan (1,4 km autour) : au-delà, il n'y a plus rien à voir
-    const lim = planUse() ? 1100 : 1600, r = Math.hypot(dx, dy); if (r > lim){ dx *= lim / r; dy *= lim / r; }
+    const lim = Math.max(planUse() ? 1100 : 1600, Math.hypot(mv.dx, mv.dy)), r = Math.hypot(dx, dy); if (r > lim){ dx *= lim / r; dy *= lim / r; }   // v4.9.18 : parti voir un trésor lointain, on peut rester là (et revenir), pas aller plus loin
     mv.dx = dx; mv.dy = dy;
   }
   function mvInfo(x, y){
@@ -8610,7 +8630,7 @@
     box.addEventListener("pointerdown", e => {
       if (!clOn() || (e.target.closest && e.target.closest("#miniDog"))) return;
       try{ box.setPointerCapture(e.pointerId); }catch(x){}
-      if (lotRun) lotStop();   // v4.9.17 : un doigt sur la carte arrête l'animation des trésors
+      lotSkip();   // v4.9.18 : le menu des trésors se ferme ; pendant le voyage, on arrive tout de suite
       mvDown = Date.now();
       if (!P.size){ base = { tx: 0, ty: 0, s: 1 }; cur = { ...base }; moved = 0; t0 = Date.now(); start = loc(e); wasFree = box.classList.contains("free"); flat = 0;
         clearTimeout(flatT); if (!wasFree && tilt.classList.contains("tilt")){ flat = 1; box.classList.add("free"); flatT = setTimeout(() => { flat = 0; if (P.size){ base = { tx: 0, ty: 0, s: 1 }; cur = { ...base }; rebase(); box.classList.add("gest"); } }, 340); } }
@@ -8621,7 +8641,7 @@
       let s = 1; if (n.d && ref.d){ s = n.d / ref.d; const z = mv.z * base.s * s; if (z > 5) s = 5 / (mv.z * base.s); if (z < MV_ZMIN) s = MV_ZMIN / (mv.z * base.s); }
       cur.s = base.s * s; cur.tx = n.m[0] - (ref.m[0] - base.tx) * s; cur.ty = n.m[1] - (ref.m[1] - base.ty) * s;
       if (start && Math.hypot(n.m[0] - start[0], n.m[1] - start[1]) > 8 || P.size > 1) moved = 1;
-      if (moved){ box.classList.add("free"); apply(); }
+      if (moved){ box.classList.add("free"); apply(); const l = $("#lotLab"); if (l) l.hidden = true; }   // v4.9.18 : l'étiquette du trésor revient après le redessin
     });
     const up = e => {
       if (!P.has(e.pointerId)) return; P.delete(e.pointerId);
@@ -8641,9 +8661,9 @@
     box.addEventListener("wheel", e => { if (!clOn()) return; e.preventDefault(); const [x, y] = loc(e), sc = Math.exp(-e.deltaY * .0015); box.classList.add("free"); mvCommit(x - x * sc, y - y * sc, sc); try{ drawMiniMap(); }catch(x){} mvBump(); }, { passive: false });
     const dog = $("#miniDog");
     if (dog){ dog.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && clOn()){ e.preventDefault(); $("#freeWalk").click(); } }); }
-    { const lt = $("#lotBtn"); if (lt) lt.addEventListener("click", e => { e.stopPropagation(); lotShow(); }); }   // v4.9.17 : bouton Trésors
+    { const lt = $("#lotBtn"); if (lt) lt.addEventListener("click", e => { e.stopPropagation(); lotMenu(); }); }   // v4.9.18 : bouton Trésors = le choix
     const lb = $("#legBtn"), gc = $("#goCard");
-    if (lb && gc) lb.addEventListener("click", e => { e.stopPropagation(); const o = !gc.classList.contains("legopen"); gc.classList.toggle("legopen", o); lb.setAttribute("aria-expanded", o); $("#legBtnT").textContent = o ? "Légende ✕" : "Légende"; clearTimeout(lb.t); if (o) lb.t = setTimeout(() => { gc.classList.remove("legopen"); lb.setAttribute("aria-expanded", "false"); $("#legBtnT").textContent = "Légende"; }, 7000); });
+    if (lb && gc) lb.addEventListener("click", e => { e.stopPropagation(); lotMenuShut(); const o = !gc.classList.contains("legopen"); gc.classList.toggle("legopen", o); lb.setAttribute("aria-expanded", o); $("#legBtnT").textContent = o ? "Légende ✕" : "Légende"; clearTimeout(lb.t); if (o) lb.t = setTimeout(() => { gc.classList.remove("legopen"); lb.setAttribute("aria-expanded", "false"); $("#legBtnT").textContent = "Légende"; }, 7000); });
   }
   function drawMiniMap(){
     const box = $("#miniMap"), cv = $("#miniCv"); if (!box || !cv) return;
@@ -8732,57 +8752,111 @@
     try{ reliefTick(cx, cy); }catch(e){}   // 🌃 v4.9.9
   }
   // v4.9.7 : trésor et cadeau argenté = une petite ligne fixe en bas de la carte (direction depuis la maison), plus rien qui bouge sur la carte
-  // v4.9.17 (carte libre) : un seul bouton « Trésors » dans le coin ; toucher = la carte glisse vers le nuage doré du trésor, puis vers le cadeau argenté, puis revient
-  let lotRun = 0, lotTm = [], lotT = null, lotUndo = false;
-  const lotAt = (fn, ms) => lotTm.push(setTimeout(fn, ms)), lotClamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  // v4.9.18 (carte libre, Éric 3/12 : « que ce soit centré », « il faut avoir le choix ») : le bouton « Trésors » ouvre un choix (trésor / cadeau argenté) ;
+  // la carte va jusqu'au nuage choisi, le met au centre et y reste (« Retour maison », double toucher, ou 30 s sans toucher)
+  let lotSel = "", lotT = null, lotTm = [], lotNext = null;
+  const lotAt = (fn, ms) => lotTm.push(setTimeout(fn, ms));
+  const lotGoal = k => { const p = lotT && (k === "gold" ? lotT.hz : lotT.sz); if (!p) return null;
+    const r = k === "gold" ? HUNT_CLOUD : SILVER_CLOUD, m = Math.max(0, dist(lotT.c, p) - r);
+    return { k, p, r, far: m < 10 ? "tout près" : fmtM(m), ic: k === "gold" ? "🏴‍☠️" : "🎁", name: k === "gold" ? "Trésor" : "Cadeau argenté", cs: k === "gold" ? HUNT_FIRST : SILVER_CS, open: () => k === "gold" ? sheetTreasure() : sheetSilver() }; };
+  function lotEl(id, tag, cls, host){
+    let e = $("#" + id); if (e) return e; if (!host) return null;
+    e = document.createElement(tag); e.id = id; e.className = cls; e.hidden = true; if (tag === "button") e.type = "button"; host.appendChild(e); return e;
+  }
+  function lotMenuShut(){ const m = $("#lotMenu"), b = $("#lotBtn"); if (m) m.hidden = true; if (b) b.setAttribute("aria-expanded", "false"); }
+  function lotMenuFill(){
+    const m = $("#lotMenu"); if (!m || !lotT) return;
+    const html = ["gold", "silver"].map(k => { const g = lotGoal(k), nom = k === "gold" ? "Trésor de la semaine" : "Cadeau argenté";
+      return `<button type="button" data-go="${k}"${g ? "" : " disabled"}><span class="li" aria-hidden="true">${k === "gold" ? "🏴‍☠️" : "🎁"}</span><span><b>${nom}</b><small>${g ? `${arrowTo(lotT.c, g.p)} ${g.far} · ${g.cs} 🪙` : k === "gold" ? "Déjà trouvé cette semaine" : "Pas de cadeau en ce moment"}</small></span></button>`; }).join("");
+    if (m.dataset.h !== html){ m.dataset.h = html; m.innerHTML = html; m.querySelectorAll("button[data-go]").forEach(x => x.onclick = e => { e.stopPropagation(); lotGo(x.dataset.go); }); }
+  }
+  function lotMenu(){
+    const gc = $("#goCard"); if (!gc || !lotT || !clOn()) return;
+    const m = lotEl("lotMenu", "div", "lotmenu", gc); if (!m.hidden) return lotMenuShut();
+    const lb = $("#legBtn"); if (gc.classList.contains("legopen") && lb) lb.click();
+    m.hidden = false; $("#lotBtn").setAttribute("aria-expanded", "true"); lotMenuFill();
+  }
   function lotBtn(c, hz, sz){
     lotT = c && (hz || sz) ? { c, hz, sz } : null;
     const b = $("#lotBtn"); if (!b) return;
     b.hidden = !lotT; const n = $("#lotN"); if (n) n.textContent = lotT ? (hz ? 1 : 0) + (sz ? 1 : 0) : "";
-    if (!lotT && lotRun) lotStop();
+    if (!lotT) lotMenuShut(); else if ($("#lotMenu") && !$("#lotMenu").hidden) lotMenuFill();
+    if (lotSel && !lotGoal(lotSel)){ lotClear(); setTimeout(() => mvHome(), 0); }   // trouvé entre-temps : retour à la maison
+    else lotPlace();
   }
-  function lotStop(){
-    lotTm.forEach(clearTimeout); lotTm = [];
-    const box = $("#miniMap"), tilt = $("#miniTilt");
-    for (const s of ["#lotGlow", "#lotLab"]){ const e = $(s); if (e) e.classList.remove("on"); }
-    if (lotRun && tilt && box){ tilt.style.transition = ""; tilt.style.transform = ""; tilt.style.removeProperty("--inv"); if (lotUndo) box.classList.remove("free"); }
-    lotRun = 0; lotUndo = false;
+  // retire la lueur, l'étiquette, le menu et « Retour maison » (la carte, elle, est remise par mvHome)
+  function lotClear(){
+    lotTm.forEach(clearTimeout); lotTm = []; lotMenuShut();
+    if (lotSel){ const t = $("#miniTilt"); if (t){ t.style.transition = ""; t.style.transform = ""; t.style.opacity = ""; } }
+    lotNext = null; lotSel = "";
+    const gc = $("#goCard"); if (gc) gc.classList.remove("lotview");
+    for (const id of ["#lotGlow", "#lotLab", "#lotBack"]){ const e = $(id); if (e){ e.hidden = true; e.classList.remove("on"); } }
   }
-  function lotShow(){
-    if (lotRun){ lotStop(); return; }
-    const T = lotT, box = $("#miniMap"), tilt = $("#miniTilt"); if (!T || !box || !tilt || !clOn()) return;
-    const goals = [];
-    if (T.hz) goals.push({ k: "gold", p: T.hz, r: HUNT_CLOUD, lab: `🏴‍☠️ Trésor · ${fmtKm(Math.max(0, dist(T.c, T.hz) - HUNT_CLOUD))}`, open: () => sheetTreasure() });
-    if (T.sz) goals.push({ k: "silver", p: T.sz, r: SILVER_CLOUD, lab: `🎁 Cadeau argenté · ${fmtM(Math.max(0, dist(T.c, T.sz) - SILVER_CLOUD))}`, open: () => sheetSilver() });
-    if (!goals.length) return;
-    lotRun = 1; mvBump();
-    if (mvMoved()) mvHome();   // la carte se redessine à la maison avant de partir
-    const still = fxReduce(), wasTilt = tilt.classList.contains("tilt") && !box.classList.contains("free");
-    lotUndo = wasTilt; if (wasTilt) box.classList.add("free");   // la carte penchée se pose à plat en douceur (0,35 s), puis ça part
-    const v = miniView; if (!v){ lotStop(); return; }
-    const W = v.W, cs = getComputedStyle(document.documentElement), mapTop = parseFloat(cs.getPropertyValue("--mapTop")) || 0, fl = parseFloat(cs.getPropertyValue("--floatH")) || 150;
-    const inner = { l: 56, r: W - 56, t: mapTop + 90, b: Math.max(mapTop + 220, v.H - fl - 90) };
-    const OV = Math.max(0, -(parseFloat(($("#miniCv") || { style: {} }).style.left) || 0)), kx = 111320 * Math.cos(T.c.lat * Math.PI / 180);
-    let glow = $("#lotGlow"), lab = $("#lotLab");
-    if (!glow){ glow = document.createElement("span"); glow.id = "lotGlow"; glow.className = "lotglow"; box.appendChild(glow); }
-    if (!lab){ lab = document.createElement("button"); lab.id = "lotLab"; lab.className = "lotlab"; lab.type = "button"; box.appendChild(lab); }
-    const t0 = still ? 40 : 720, run = i => {
-      if (!lotRun) return;
-      if (i >= goals.length){ tilt.style.transform = "translate(0px,0px)"; lotAt(lotStop, still ? 0 : 780); return; }
-      const g = goals[i], tx = v.cx + (g.p.lon - T.c.lon) * kx / v.mpp, ty = v.cy - (g.p.lat - T.c.lat) * 110540 / v.mpp;
-      let px = (inner.l + inner.r) / 2 - tx, py = (inner.t + inner.b) / 2 - ty;
-      const lim = Math.max(0, OV - 10), m = Math.max(Math.abs(px), Math.abs(py)); if (m > lim && m > 0){ px *= lim / m; py *= lim / m; }   // on ne sort jamais de la toile dessinée : pas de bord vide
-      if (still) px = py = 0;
-      const gx = lotClamp(tx + px, inner.l, inner.r), gy = lotClamp(ty + py, inner.t, inner.b), rr = lotClamp(g.r / v.mpp, 38, 130);
-      tilt.style.transformOrigin = "0 0"; tilt.style.transition = still ? "none" : "transform .8s cubic-bezier(.4,0,.2,1)"; tilt.style.transform = `translate(${Math.round(px)}px,${Math.round(py)}px)`;
-      glow.className = "lotglow " + g.k; glow.style.cssText = `left:${gx}px;top:${gy}px;width:${2 * rr}px;height:${2 * rr}px`;
-      lab.textContent = g.lab; lab.style.left = lotClamp(gx, 100, W - 100) + "px"; lab.style.top = Math.min(gy + rr * .45 + 6, v.H - fl - 60) + "px";
-      lab.onclick = e => { e.stopPropagation(); lotStop(); try{ g.open(); }catch(x){} };
-      lotAt(() => { glow.classList.add("on"); lab.classList.add("on"); }, t0);
-      lotAt(() => { glow.classList.remove("on"); lab.classList.remove("on"); }, t0 + 1900);
-      lotAt(() => run(i + 1), t0 + 2350);
+  // après chaque redessin : la lueur et l'étiquette suivent le nuage choisi
+  function lotPlace(){
+    if (!lotSel || lotNext) return;
+    const g = lotGoal(lotSel), v = miniView, box = $("#miniMap"), gc = $("#goCard"), tilt = $("#miniTilt"); if (!g || !v || !box || !gc || !tilt) return;
+    const x = v.cx + (g.p.lon - v.c.lon) * 111320 * Math.cos(v.c.lat * Math.PI / 180) / v.mpp, y = v.cy - (g.p.lat - v.c.lat) * 110540 / v.mpp, rr = Math.max(38, Math.min(150, g.r / v.mpp));
+    const glow = lotEl("lotGlow", "span", "lotglow", tilt), lab = lotEl("lotLab", "button", "lotlab", gc), back = lotEl("lotBack", "button", "lotback", gc);
+    const was = glow.classList.contains("on");
+    glow.hidden = false; glow.className = "lotglow " + g.k + (was ? " on" : ""); glow.style.cssText = `left:${x}px;top:${y}px;width:${2 * rr}px;height:${2 * rr}px`;
+    if (!was) lotAt(() => glow.classList.add("on"), 30);
+    const mTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mapTop")) || 0, fl = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--floatH")) || 150;
+    const ly = y + Math.min(60, rr * .55), vis = x > 0 && x < v.W && y > mTop && y < v.H - fl - 60;
+    lab.hidden = !vis; lab.textContent = `${g.ic} ${g.name} · ${g.far} ›`;
+    lab.style.left = Math.max(120, Math.min(v.W - 120, x)) + "px"; lab.style.top = Math.max(mTop + 100, Math.min(v.H - fl - 100, ly)) + "px";
+    lab.onclick = e => { e.stopPropagation(); lotClear(); mvHome(); try{ g.open(); }catch(x2){} };
+    back.hidden = false; back.textContent = "🏠 Retour maison"; back.onclick = e => { e.stopPropagation(); mvHome(); };
+    gc.classList.add("lotview");
+  }
+  // 🧩 le plan s'arrête à 1,4 km : si le nuage choisi dépasse, on va chercher rues, parcs et eau autour de LUI (une fois par ouverture de l'app, seulement quand on le demande).
+  // Gardé à part, pour le dessin de l'accueil seulement : le %, la rue mystère et « Propose-moi » ne changent pas.
+  const LOT_R = 1100, lotFar = {};
+  function lotFarList(){ return PLAN ? Object.values(lotFar).filter(q => q && q.at0 === PLAN.at) : []; }
+  async function lotFarLoad(p){
+    if (!planUse() || dist(PLAN.c, p) + 700 <= PLAN_R) return;
+    const at0 = PLAN.at, c = PLAN.c, key = [at0, p.lat.toFixed(4), p.lon.toFixed(4)].join("|"); if (key in lotFar) return;
+    lotFar[key] = null;
+    try{
+      const A = `(around:${LOT_R},${p.lat.toFixed(5)},${p.lon.toFixed(5)})`;
+      const q = `[out:json][timeout:25];(way${A}[highway];way${A}[leisure~"^(park|garden|playground|dog_park|pitch|nature_reserve)$"];way${A}[landuse~"^(grass|forest|recreation_ground|meadow|cemetery|allotments|village_green|orchard)$"];way${A}[natural~"^(wood|water|scrub|grassland|heath)$"];way${A}[waterway~"^(river|stream|canal|riverbank)$"];);out geom qt;`;
+      const j = await getJSON(`${OVERPASS}?data=${encodeURIComponent(q)}`, 30000), f = planPack((j && j.elements) || [], c);
+      if (!f.roads.length) throw new Error("vide");
+      f.at0 = at0; f.key = key; lotFar[key] = f; planCache = null; drawMiniMap();
+    }catch(e){ delete lotFar[key]; }   // pas de réseau : la lueur reste, on réessaiera au prochain choix
+  }
+  function lotGo(k){
+    const g = lotGoal(k), box = $("#miniMap"), tilt = $("#miniTilt"), gc = $("#goCard"); if (!g || !box || !tilt || !gc || !clOn() || !miniView) return;
+    const wasTilt = tilt.classList.contains("tilt") && !box.classList.contains("free");
+    lotClear(); mvDown = 0; box.classList.remove("gest"); box.classList.add("free"); lotSel = k; gc.classList.add("lotview"); mvBump();
+    lotFarLoad(g.p);
+    const still = fxReduce(), v = miniView, W = v.W, H = v.H, cs = getComputedStyle(document.documentElement);
+    const mTop = parseFloat(cs.getPropertyValue("--mapTop")) || 0, fl = parseFloat(cs.getPropertyValue("--floatH")) || 150;
+    const kx = 111320 * Math.cos(v.c.lat * Math.PI / 180), E = (g.p.lon - v.c.lon) * kx, N = (g.p.lat - v.c.lat) * 110540;
+    const mpp = 1700 / W, ty = (mTop + H - fl) / 2, to = { dx: E, dy: N + (ty - v.cy0) * mpp, z: 1 };   // le nuage au milieu de la partie visible
+    // sens du voyage à l'écran, limité à la marge dessinée (pas de bord vide)
+    const sx = v.cx + E / v.mpp - W / 2, sy = v.cy - N / v.mpp - ty, L = Math.hypot(sx, sy) || 1, d = Math.min(L, Math.max(0, Math.round(Math.max(W, H) * .3) - 12));
+    const ux = sx / L * d, uy = sy / L * d;
+    const arrive = () => { mv.dx = to.dx; mv.dy = to.dy; mv.z = to.z; try{ drawMiniMap(); }catch(e){} };
+    if (still){ arrive(); return; }
+    lotNext = arrive;
+    const go = () => {
+      tilt.style.transition = "transform .45s cubic-bezier(.5,0,.9,.6),opacity .45s ease-in"; tilt.style.transform = `translate(${Math.round(-ux)}px,${Math.round(-uy)}px)`; tilt.style.opacity = ".35";
+      lotAt(() => {   // à mi-chemin : on redessine sur le nuage, puis on finit le voyage en douceur
+        tilt.style.transition = "none"; tilt.style.transform = `translate(${Math.round(ux)}px,${Math.round(uy)}px)`; lotNext = null; arrive();
+        void tilt.offsetWidth;
+        tilt.style.transition = "transform .65s cubic-bezier(.1,.5,.3,1),opacity .4s ease-out"; tilt.style.transform = "translate(0px,0px)"; tilt.style.opacity = "1";
+        lotAt(() => { tilt.style.transition = ""; tilt.style.transform = ""; tilt.style.opacity = ""; }, 700);
+      }, 460);
     };
-    lotAt(() => run(0), wasTilt && !still ? 380 : 0);
+    lotAt(go, wasTilt ? 380 : 20);   // la carte penchée se pose d'abord à plat
+  }
+  // un doigt se pose pendant le voyage : on arrive tout de suite
+  function lotSkip(){
+    lotMenuShut();
+    const t = $("#miniTilt"); if (!lotSel || !t || !(lotNext || t.style.transform || t.style.opacity)) return;
+    lotTm.forEach(clearTimeout); lotTm = []; t.style.transition = "none"; t.style.transform = ""; t.style.opacity = "";
+    const f = lotNext; lotNext = null; if (f) f(); else lotPlace(); t.style.transition = "";
   }
   function lotLine(c, hz, sz){
     const el = $("#lotLine"); if (!el) return;
@@ -8945,7 +9019,7 @@
       if (ev && h1){ const want = cl && g1t ? g1t : h1; if (ev.parentNode !== want){ if (want === g1t) g1t.insertBefore(ev, $("#g1Enq")); else want.appendChild(ev); try{ renderEvDeco(); }catch(e){} } } }
     { const mm = $("#miniMap"), dog = $("#miniDog"); if (mm) mm.setAttribute("aria-label", cl ? "Carte du quartier : pincer pour zoomer, glisser pour bouger, toucher deux fois pour revenir à la maison" : "Partir avec Roxy : touche la carte");
       if (dog){ if (cl){ dog.setAttribute("role", "button"); dog.tabIndex = 0; dog.setAttribute("aria-label", "Partir en balade avec Roxy"); } else { dog.removeAttribute("role"); dog.removeAttribute("tabindex"); dog.removeAttribute("aria-label"); } } }
-    if (!on && mvMoved()) mvHome(false);
+    if (!on && (mvMoved() || lotSel)) mvHome(false);
     if (on){ try{ planAnimStart(); }catch(e){} }   // v4.9.14 : la carte qui vit repart après une fiche ou l'app cachée (avant : elle s'arrêtait pour de bon)
     const fl = $("#goFloat");
     if (fl && !fl.dataset.ok){ fl.dataset.ok = 1; ["#weekBar", "#home"].forEach(sel => { const e = $(sel); if (e) fl.appendChild(e); }); }
@@ -9550,7 +9624,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.17";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.18";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",

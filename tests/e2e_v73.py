@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     top = P.evaluate("document.querySelector('#g1Top').getBoundingClientRect().top")
     check("le bandeau Roxy est tout en haut", 0 <= top <= 60, top)
     foot = P.inner_text("#homeFoot")
-    check("« Wouaf Balades · v4.9.17 » en bas", "Wouaf Balades" in foot and "4.9.17" in foot, foot)
+    check("« Wouaf Balades · v4.9.18 » en bas", "Wouaf Balades" in foot and "4.9.18" in foot, foot)
     ev = P.evaluate("(() => { const e = document.querySelector('#evDeco'); return e && e.parentNode.id + '|' + e.textContent; })()")
     check("🎄 Avent dans le bandeau du haut (4.9.17)", ev.startswith("g1Top|") and "🎄" in ev, ev)
     check("légende repliée", not P.evaluate("document.querySelector('#miniLeg').offsetParent"))
