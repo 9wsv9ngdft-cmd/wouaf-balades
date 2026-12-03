@@ -982,3 +982,23 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🔎 **Pages jamais ouvertes** (`DECOUV`) : tableau de bord (par promeneur ayant accepté les statistiques, à partir de 3 jours mesurés) ; « Tu connais… ? »
   (Montre-moi / Pas pour moi) sur la 3e carte du Point du jour (option `decouvre` ; Éric : aperçu). Aucune nouvelle donnée envoyée ; réponses dans `wouaf-decouv`.
 - Tests : `tests/e2e_v75.py`. `e2e_v61.py` échoue toujours sur « novembre » (date du jour).
+
+## Version 4.9.20 « Croquette » (APP_NUM 64, libellé 4.9.20 ; « code-moi ça » d'Éric le 3/12 à 16 h 33 ; maquette https://claude.ai/artifact/WN7mog1mn9CHzwhxEYGSiC ; l'accord « Vas-y » d'Éric est demandé avant la mise en ligne)
+- 🎬 **Générique d'ouverture** (option `fxIntro`, allumée ; avec le vrai plan) : 2,8 s **à chaque ouverture** (et au retour dans l'app après 1 min cachée) sur un calque à part `#miniIntro`
+  (dans `#miniTilt`, au-dessus de `#miniFx`, même marge `OV`) : fond, eau et parcs en fondu, **les rues se tracent depuis la maison** (cercle qui grandit, `clip`, avec un front lumineux),
+  **les immeubles montent** (les plus proches d'abord, petit rebond `backOut`), teinte du moment, **réverbères** puis fenêtres (s'il fait nuit), halo vert de la maison ; puis fondu (0,35 s) sur la vraie carte.
+  **Relief gardé avec** : `introPlay` relance la bascule de `#miniTilt` (`tgo`). Un toucher sur la carte le passe (`introFinish`). `introMaybe` : attend qu'aucune fiche ne soit ouverte (25 s au plus) ;
+  **pas de générique si le plan n'est pas là en 4 s** (1er téléchargement). « Réduire les animations » : rien.
+- 💡 **Lumières à la vraie tombée de la nuit** (option `fxNuit`) : `nightF()` (0 le jour → 1 la nuit, de 15 min avant le coucher à 30 min après ; pareil le matin) à partir de `planSun` (même calcul que `planPhase`,
+  date + maison, sur le téléphone). **Réverbères** (`planLamps` : tous les ~46 m le long des rues de classe 0 et 1, de chaque côté à tour de rôle ; seuil `th` différent pour chacun) dessinés par `nightDraw`
+  dans `planAnim` : ils s'allument un par un en grésillant (`lampOn`), un sur 41 est « fatigué » et clignote de temps en temps ; trop nombreux à l'écran = un sur deux / trois partout (700 max).
+  **Fenêtres** : gardées toute la journée avec un seuil (`w.th`), 1 sur 17 est une télé bleutée qui scintille. Option éteinte = comme avant (fenêtres seulement la nuit).
+- ✨ **Surprises dans le ciel** (option `skyFx`) : calque `#miniSky` au-dessus de la carte (pas penché, sans toucher). Une seule par ouverture, après le générique (`skyMaybe`, `skyPick`) :
+  le soir (nuit ≥ 0,6) **1 fois sur 5** : décembre (jusqu'au 25) surtout le **🛷 traîneau** qui passe devant **la vraie lune** (`moonDraw` : âge depuis la nouvelle lune du 6/1/2000, 29,53 j),
+  sinon 🌠 étoile filante, ✈️ avion, 🥳 fenêtre en fête (`planFx.party`, dessinée par `nightDraw`) ; **🎆 feux d'artifice** le 31/12 dès 18 h, le 1/1 avant 3 h, le 14/7 dès 21 h (6 fois sur 10) ;
+  **🔔 cloches** à Pâques ±3 jours, de jour (1 fois sur 5) ; 🌠 mi-août (10–15) 4 fois sur 10 (Perséides). Le jour : rien (sauf Pâques).
+- 🎛️ Superviseur › Options › 🎬 : 3 interrupteurs (`fxIntro`, `fxNuit`, `skyFx`). Superviseur › Voir les surprises › **🌆 Le quartier qui s'allume** : 8 aperçus (générique, nuit qui tombe en accéléré
+  `nightDemo` / `nfOver`, traîneau, étoile, avion, feux, fête, cloches), joués sur l'accueil.
+- Rien n'est envoyé, rien n'est téléchargé (pas de three.js). Les 6 petits promeneurs de la « carte qui vit » (4.9.11) ne changent pas.
+- Tests : `tests/e2e_v76.py` (générique au 2e lancement, pas au 1er, toucher = passer, option éteinte ; lumière la nuit / à la tombée / pas le jour ; coucher à Paris ; chaque surprise ; choix du hasard).
+  `e2e_accueil`, `e2e_v49`, `e2e_v61` passés à 4.9.20.

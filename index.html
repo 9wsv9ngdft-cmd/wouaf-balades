@@ -936,7 +936,8 @@
   #scrDiag{position:fixed;left:8px;right:8px;top:42%;z-index:4500;pointer-events:none;white-space:pre-wrap;font:600 11.5px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.78);color:#9ff5c9;padding:8px 10px;border-radius:10px}
   /* 🎬 v4.9.9 : relief de l'accueil (CSS) et scènes 3D plein écran */
   .minimap .mtilt{position:absolute;inset:0;display:block}
-  #miniFx,#miniTron{pointer-events:none}
+  #miniFx,#miniTron,#miniIntro,#miniSky{pointer-events:none}
+  #miniIntro{transition:opacity .35s ease} #miniIntro.out{opacity:0} #miniSky{z-index:3}
   #miniTron{animation:tronBreath 5.5s ease-in-out infinite}
   @keyframes tronBreath{0%,100%{opacity:.8}50%{opacity:1}}
   @media (prefers-reduced-motion: reduce){ #miniTron{animation:none} }
@@ -1219,7 +1220,7 @@
     <div id="heroSay"></div>
     <div class="flabel" id="durLabel">Combien de temps ?</div>
     <div class="gocard" id="goCard">
-      <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><span class="mtilt" id="miniTilt"><canvas id="miniCv"></canvas><canvas id="miniTron" aria-hidden="true"></canvas><canvas id="miniFx" aria-hidden="true"></canvas><span class="mdog" id="miniDog"></span></span><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
+      <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><span class="mtilt" id="miniTilt"><canvas id="miniCv"></canvas><canvas id="miniTron" aria-hidden="true"></canvas><canvas id="miniFx" aria-hidden="true"></canvas><canvas id="miniIntro" aria-hidden="true"></canvas><span class="mdog" id="miniDog"></span></span><canvas id="miniSky" aria-hidden="true"></canvas><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
       <button class="hiermap" id="hierMap" aria-label="Hier : revoir ta dernière balade" hidden><canvas id="hierCv" width="216" height="216"></canvas><span id="hierCap"></span></button>
       <canvas id="wxFx" aria-hidden="true"></canvas><span class="edgeico gold" id="edTr" role="button" aria-label="Le trésor de la semaine" hidden></span><span class="edgeico silver" id="edSv" role="button" aria-label="Le cadeau argenté" hidden></span>
       <button class="legbtn" id="legBtn" type="button" aria-expanded="false" aria-controls="miniLeg">ⓘ <span id="legBtnT">Légende</span></button><span class="evcorner" id="evCorner"><button class="lotbtn" id="lotBtn" type="button" hidden aria-label="Trésors : choisir lequel voir" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v3"/><rect x="3" y="11" width="18" height="9" rx="2"/><path d="M3 14.5h18"/><rect x="10.4" y="12.6" width="3.2" height="3.4" rx=".8" fill="#f0c24b" stroke="none"/></svg><span>Trésors</span><b class="lotn" id="lotN"></b></button></span>
@@ -1324,7 +1325,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-03.121322";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-03.165653";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2421,7 +2422,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true, myst:true, mystCs:10, planRoutes:true, carteLibre:true, decouvre:true, fxQuartier:true, fxMyst:true, fxCouronne:true };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true, myst:true, mystCs:10, planRoutes:true, carteLibre:true, decouvre:true, fxQuartier:true, fxMyst:true, fxCouronne:true, fxIntro:true, fxNuit:true, skyFx:true };
   const opt = k => { if (k === "carteLibre" && window.__NOCL) return false;   /* tests d'avant la 4.9.14 */ let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; let applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -4488,7 +4489,7 @@
       ${sw("decouvre", "🔎 " + esc(DOG) + " fait découvrir les pages", "dans le Point du jour : « Tu connais… ? » pour une page jamais ouverte, seulement pour qui a accepté les statistiques")}
       ${sw("rangement", "Nouveau rangement des menus", "onglet Mes balades, Album en fiche, menu Moi allégé, Roxy avec Propose-moi, plus de série")}
       <h3 class="optt">🎬 Animations</h3>
-      ${sw("planFx", "Carte qui vit", "pointillés dorés qui avancent, étincelles, fenêtres la nuit, petits promeneurs (avec le vrai plan)")}${sw("fxRelief", "Relief de la carte à l'ouverture", "0,8 s, à la 1re ouverture du jour, sans rien télécharger")}${sw("fxFin", "Fin de balade en 3D", "le tracé se dessine, la caméra s'envole, puis le récap")}${sw("fxCoffre", "Coffre, trésor et cadeau argenté en 3D", "le coffre s'ouvre, les pièces volent jusqu'à la tirelire")}${sw("fxAnnee", "« Ton année avec " + esc(DOG) + " » le 31 décembre", "survol de toutes les balades de l'année, une fois")}${sw("fxQuartier", "Le quartier qui se lève", "aux paliers de 10, 25, 50, 75, 100 % des rues : les immeubles poussent, tes rues s'allument")}${sw("fxMyst", "La rue mystère qui s'embrase", "à la fin de la balade où elle a été trouvée, à la place du tracé du jour")}${sw("fxCouronne", "La couronne en 3D", "prise, volée, et le podium du lundi")}
+      ${sw("planFx", "Carte qui vit", "pointillés dorés qui avancent, étincelles, fenêtres la nuit, petits promeneurs (avec le vrai plan)")}${sw("fxRelief", "Relief de la carte à l'ouverture", "0,8 s, à la 1re ouverture du jour, sans rien télécharger")}${sw("fxFin", "Fin de balade en 3D", "le tracé se dessine, la caméra s'envole, puis le récap")}${sw("fxCoffre", "Coffre, trésor et cadeau argenté en 3D", "le coffre s'ouvre, les pièces volent jusqu'à la tirelire")}${sw("fxAnnee", "« Ton année avec " + esc(DOG) + " » le 31 décembre", "survol de toutes les balades de l'année, une fois")}${sw("fxQuartier", "Le quartier qui se lève", "aux paliers de 10, 25, 50, 75, 100 % des rues : les immeubles poussent, tes rues s'allument")}${sw("fxMyst", "La rue mystère qui s'embrase", "à la fin de la balade où elle a été trouvée, à la place du tracé du jour")}${sw("fxCouronne", "La couronne en 3D", "prise, volée, et le podium du lundi")}${sw("fxIntro", "🌆 Générique d'ouverture", "2,8 s à chaque ouverture : les rues se tracent depuis la maison, les immeubles montent, les lumières s'allument (avec le vrai plan ; un toucher le passe)")}${sw("fxNuit", "💡 Lumières à la vraie tombée de la nuit", "réverbères qui s'allument un par un à l'heure de la nuit, fenêtres, télés, réverbère fatigué (avec le vrai plan)")}${sw("skyFx", "✨ Surprises dans le ciel", "rares, le soir : traîneau en décembre, étoile filante, avion, fenêtre en fête, feux d'artifice le 31/12 et le 14/7, cloches à Pâques")}
       <p class="howto">La 3D se télécharge pendant la balade, jamais au lancement. Pas de réseau = l'écran d'avant. Superviseur › Voir les surprises pour les essayer.</p>
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
@@ -5841,11 +5842,16 @@
 
   // 👁️ Superviseur › Voir les surprises › 🎬 : chaque animation sur demande (vraies balades du téléphone, sinon balades inventées), rien n'est compté
   function fxDemo(k){
-    const back = () => setTimeout(sheetSurprises, 300), sw = { relief: "fxRelief", fin: "fxFin", coffre: "fxCoffre", tresor: "fxCoffre", argent: "fxCoffre", annee: "fxAnnee", quartier: "fxQuartier", myst: "fxMyst", prise: "fxCouronne", vole: "fxCouronne", lundi: "fxCouronne" }[k];
-    if ((k === "quartier" || k === "myst") && !planUse()){ toast("🎬 Il faut le plan du quartier sur ce téléphone (Superviseur › 🗺️ Plan du quartier).", 4500); return; }
+    const back = () => setTimeout(sheetSurprises, 300), sw = { relief: "fxRelief", fin: "fxFin", coffre: "fxCoffre", tresor: "fxCoffre", argent: "fxCoffre", annee: "fxAnnee", quartier: "fxQuartier", myst: "fxMyst", prise: "fxCouronne", vole: "fxCouronne", lundi: "fxCouronne", intro: "fxIntro", nuit: "fxNuit", sleigh: "skyFx", star: "skyFx", plane: "skyFx", fire: "skyFx", party: "skyFx", bells: "skyFx" }[k];
+    if ((k === "quartier" || k === "myst" || k === "intro" || k === "nuit" || k === "party") && !planUse()){ toast("🎬 Il faut le plan du quartier sur ce téléphone (Superviseur › 🗺️ Plan du quartier).", 4500); return; }
     if (!opt(sw)){ toast("🎬 Cette animation est éteinte dans Options.", 3500); return; }
     if (fxReduce()){ toast("🎬 Le téléphone demande moins d'animations (Accessibilité › Mouvement) : rien ne joue.", 5000); return; }
     closeSheet();
+    if (["intro", "nuit", "sleigh", "star", "plane", "fire", "party", "bells"].includes(k)){   // 🌆 v4.9.20 : sur l'accueil, sans 3D
+      setTimeout(() => { let ok = true; try{ if (k === "intro"){ introRun = null; ok = introPlay(); } else if (k === "nuit") nightDemo(); else ok = skyPlay(k); }catch(e){ ok = false; }
+        if (!ok) toast("🎬 Ça se voit sur l'accueil, avec le vrai plan du quartier.", 4000); }, 450);
+      return;
+    }
     if (k === "relief"){
       store.set("wouaf-relief", ""); const w = $("#miniTilt"); if (w) w.classList.remove("tilt", "tgo");
       setTimeout(() => { try{ drawMiniMap(); }catch(e){} if (!(w && w.classList.contains("tilt"))) toast("🎬 Le relief se voit sur l'accueil, avec la carte néon et une maison.", 4500); }, 350); return;
@@ -5892,7 +5898,14 @@
         <button data-fx="prise"><span>👑</span>Couronne prise</button><button data-fx="vole"><span>😱</span>Couronne volée</button>
         <button data-fx="lundi"><span>🏆</span>Podium du lundi</button>
       </div>
-      <p class="howto">En vrai : ouverture ~1 fois sur 8 (une fois par jour) · retour de balade de 20 min ou plus : 1 fois sur 5, 1 sur 3 dès 45 min, 1 sur 2 dès 1 h · pop-up bien lu (+10, une fois par jour) · pop-up zappé en moins de 4 s (une fois par jour).</p>
+      <div class="flabel">🌆 Le quartier qui s'allume (sur l'accueil)</div>
+      <div class="mlist" style="grid-template-columns:1fr 1fr">
+        <button data-fx="intro"><span>🎬</span>Générique d'ouverture</button><button data-fx="nuit"><span>🌆</span>La nuit tombe (accéléré)</button>
+        <button data-fx="sleigh"><span>🛷</span>Traîneau</button><button data-fx="star"><span>🌠</span>Étoile filante</button>
+        <button data-fx="plane"><span>✈️</span>Avion</button><button data-fx="fire"><span>🎆</span>Feux d'artifice</button>
+        <button data-fx="party"><span>🥳</span>Fenêtre en fête</button><button data-fx="bells"><span>🔔</span>Cloches de Pâques</button>
+      </div>
+      <p class="howto">En vrai : ouverture ~1 fois sur 8 (une fois par jour) · retour de balade de 20 min ou plus : 1 fois sur 5, 1 sur 3 dès 45 min, 1 sur 2 dès 1 h · pop-up bien lu (+10, une fois par jour) · pop-up zappé en moins de 4 s (une fois par jour) · générique : à chaque ouverture · ciel : 1 fois sur 5 le soir (traîneau en décembre, feux le 31/12 et le 14/7, cloches à Pâques).</p>
       <div class="btns"><button class="ghost" id="spsBack">← Superviseur</button></div>`);
     document.querySelectorAll("#sheet [data-sp]").forEach(b => b.onclick = () => {
       const th = b.dataset.th, k = b.dataset.sp;
@@ -8461,10 +8474,10 @@
       let s2 = 0; for (let k = 0; k < pts.length - 1; k++) s2 += pts[k][0] * pts[k + 1][1] - pts[k + 1][0] * pts[k][1];
       for (let k = 0; k < pts.length - 1; k++){ const a = pts[k], d = pts[k + 1], dx = d[0] - a[0], dy = d[1] - a[1], ny = s2 > 0 ? -dx : dx; if (ny <= 0) continue;
         g.fillStyle = (s2 > 0 ? dy : -dy) > 0 ? C.side : C.side2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(d[0], d[1]); g.lineTo(d[0], d[1] - hp); g.lineTo(a[0], a[1] - hp); g.closePath(); g.fill();
-        if (hp > 5 && Math.hypot(dx, dy) > 5 && planFx.win.length < 600){ const h1 = (i * 7 + k * 13) % 97 / 97; planFx.win.push({ x: a[0] + dx * (.25 + h1 * .5), y: a[1] + dy * (.25 + h1 * .5) - hp * (.3 + (h1 * 3 % 1) * .4), ph: h1 * 6.28, sp: .12 + h1 * .4 }); } }
+        if (hp > 5 && Math.hypot(dx, dy) > 5 && planFx.win.length < 600){ const h1 = (i * 7 + k * 13) % 97 / 97; planFx.win.push({ x: a[0] + dx * (.25 + h1 * .5), y: a[1] + dy * (.25 + h1 * .5) - hp * (.3 + (h1 * 3 % 1) * .4), ph: h1 * 6.28, sp: .12 + h1 * .4, th: .08 + (h1 * 7 % 1) * .85, tv: (i * 31 + k) % 17 === 0 }); } }
       g.fillStyle = top; g.strokeStyle = C.edge; g.lineWidth = 1; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y - hp) : g.moveTo(x, y - hp)); g.closePath(); g.fill(); g.stroke();
     }
-    if (!night) planFx.win = [];
+    if (!night && !opt("fxNuit")) planFx.win = [];
     // la lumière du moment
     const tint = phase === "gold" ? (light ? "rgba(255,165,80,.13)" : "rgba(255,150,60,.08)") : night ? (light ? "rgba(25,35,75,.30)" : "rgba(0,0,10,.25)") : (light ? "" : "rgba(120,160,220,.05)");
     if (tint){ g.fillStyle = tint; g.fillRect(0, 0, W, H); }
@@ -8478,8 +8491,9 @@
     const key = [W, H, dpr, light ? 1 : 0, phase, season, wk, P.at, tr.length, tr.length ? tr[tr.length - 1].t : 0, Math.round(cx), Math.round(cy), dayNum(), opt("planFx") ? 1 : 0, demoOn() ? 1 : 0, (() => { const m = mystLive(); return m ? m.d : "-"; })(), lotFarList().map(f => f.key).join(",")].join("|");
     if (!planCache || planKey !== key){ planCache = planRender(W, H, dpr, X, Y, mpp, light, phase, season, wk, c, ox, oy); planKey = key; }
     g.drawImage(planCache, 0, 0, W, H);
-    planFx.view = { X, Y, W, H, dpr, light, mpp };
+    planFx.view = { X, Y, W, H, dpr, light, mpp, ox, oy, c };
     planAnimStart();
+    if (introPending) setTimeout(introMaybe, 0);
   }
   // 🎞️ la carte vit, doucement et jamais en boucle (seulement sur l'accueil, ~25 images/s, rien quand l'app est cachée ou en balade)
   let planRaf = 0, planLastF = 0, planStreak = null, planWalkers = null;
@@ -8516,7 +8530,7 @@
         const f = segL[i] ? d / segL[i] : 0, x = my[i][0] + (my[i + 1][0] - my[i][0]) * f, y = my[i][1] + (my[i + 1][1] - my[i][1]) * f, al = .6 + .4 * Math.sin(t * 5 + k * 1.7);
         const gr = g.createRadialGradient(x, y, 0, x, y, 7); gr.addColorStop(0, `rgba(255,250,220,${al})`); gr.addColorStop(1, "rgba(255,220,120,0)"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); }
     }
-    for (const w of planFx.win){ const a = Math.sin(t * w.sp + w.ph); if (a < -.2) continue; g.fillStyle = `rgba(255,214,140,${Math.min(1, a + .2) * .8})`; g.fillRect(w.x - 1, w.y - 1, 2, 2); }   // fenêtres, la nuit
+    try{ nightDraw(g, v, now, W, H); }catch(e){}   // 💡 v4.9.20 : réverbères, fenêtres et télés selon la vraie tombée de la nuit
     const N = PLAN.nodes; if (N.length > 4){   // quelques promeneurs inventés, à pas lents, qui tournent au hasard
       if (!planWalkers) planWalkers = Array.from({ length: 6 }, () => { const a = N[Math.floor(Math.random() * N.length)]; return { a, b: a.e[0], t: Math.random(), sp: 9 + Math.random() * 6 }; });
       g.fillStyle = light ? "rgba(30,60,90,.75)" : "rgba(200,235,255,.85)";
@@ -8526,6 +8540,249 @@
         g.save(); g.globalAlpha = .22; g.beginPath(); g.arc(x, y, 4.4, 0, 7); g.fill(); g.restore(); g.beginPath(); g.arc(x, y, 1.9, 0, 7); g.fill(); }
     }
   }
+  // ---------- 🌆 v4.9.20 : le quartier qui s'allume (maquette https://claude.ai/artifact/WN7mog1mn9CHzwhxEYGSiC, « code-moi ça » d'Éric le 3/12 à 16 h 33) ----------
+  // 1) Lumières à la vraie tombée de la nuit (option fxNuit) : l'heure du coucher se calcule sur le téléphone (date + maison arrondie), rien n'est envoyé ;
+  //    les réverbères s'allument un par un en grésillant, puis les fenêtres ; quelques télés bleutées, un réverbère fatigué qui clignote de temps en temps.
+  // 2) Générique d'ouverture (option fxIntro) : 2,8 s à chaque ouverture (et au retour après 1 min) : les rues se tracent depuis la maison, les immeubles
+  //    montent, les lumières s'allument ; la carte se penche en même temps (relief) ; un toucher le passe. Dessiné sur un calque à part (#miniIntro), puis fondu.
+  // 3) Surprises dans le ciel (option skyFx) : rares (1 fois sur 5 le soir), une par ouverture : traîneau devant la vraie lune (décembre), étoile filante, avion,
+  //    fenêtre en fête, feux d'artifice (31/12, 14/7), cloches (Pâques). Calque #miniSky, au-dessus de la carte, sans toucher.
+  const c01 = x => Math.max(0, Math.min(1, x)), outC = t => 1 - Math.pow(1 - t, 3), backOut = t => { const k = 1.7; t -= 1; return 1 + t * t * ((k + 1) * t + k); };
+  function planSun(c){
+    const d = new Date(), N = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / DAYMS), lat = c.lat * Math.PI / 180;
+    const dec = -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI / 365 * (N + 10)), x = -Math.tan(lat) * Math.tan(dec), H = Math.acos(Math.max(-1, Math.min(1, x))) * 12 / Math.PI;
+    const noon = 12 - c.lon / 15 - d.getTimezoneOffset() / 60; return { rise: noon - H, set: noon + H };
+  }
+  let nfOver = null;   // aperçu du superviseur : la nuit qui tombe en accéléré
+  function nightF(){
+    if (nfOver != null) return nfOver;
+    const c = (PLAN && PLAN.c) || game.home; if (!c) return 0;
+    const s = planSun(c), d = new Date(), h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+    return Math.max(c01((h - (s.set - .25)) / .75), c01(((s.rise + .25) - h) / .75));
+  }
+  // réverbères le long des rues (pas des chemins), un tous les ~46 m, de chaque côté à tour de rôle
+  let LAMPS = null, lampsAt = 0, lampOn = null, lampLast = 0;
+  function planLamps(){
+    if (LAMPS && lampsAt === PLAN.at) return LAMPS;
+    const L = []; let n = 0;
+    for (const r of PLAN.roads){ if (r[0] > 1) continue; let carry = 20;
+      for (let i = 4; i < r.length; i += 2){ const x0 = r[i - 2], y0 = r[i - 1], x1 = r[i], y1 = r[i + 1], l = Math.hypot(x1 - x0, y1 - y0); if (!l) continue;
+        let d = carry; while (d < l){ n++; const f = d / l, sd = n % 2 ? 6 : -6, h = ((n * 2654435761) >>> 0) % 1000 / 1000;
+          L.push({ x: x0 + (x1 - x0) * f - (y1 - y0) / l * sd, y: y0 + (y1 - y0) * f + (x1 - x0) / l * sd, th: .04 + h * .9, f: h, bad: n % 41 === 0 }); d += 46; }
+        carry = d - l; } }
+    LAMPS = L; lampsAt = PLAN.at; lampOn = new Float64Array(L.length); return L;
+  }
+  const LAMP_SPR = (() => { const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"), gr = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    gr.addColorStop(0, "rgba(255,236,196,.6)"); gr.addColorStop(.3, "rgba(255,226,170,.18)"); gr.addColorStop(1, "rgba(255,226,170,0)"); g.fillStyle = gr; g.fillRect(0, 0, 48, 48); return c; })();
+  const lampSize = mpp => Math.max(6, Math.min(16, 46 / mpp));
+  function lampAlpha(l, st, now){
+    let a = st < 1 ? (Math.sin(now * .09 + l.f * 90) > .1 ? 1 : .15) * Math.max(.25, st) : .9 + .1 * Math.sin(now / 700 + l.f * 40);
+    if (st >= 1 && l.bad){ const ph = (now / 1000 + l.f * 13) % 7; if (ph < 1) a = Math.sin(now * .08 + l.f * 99) * Math.sin(now * .023) > -.1 ? 1 : .1; }
+    return a;
+  }
+  function lampsDraw(g, v, now, W, H, nf){
+    const L = planLamps(), hs = lampSize(v.mpp), quiet = now - lampLast > 1500; lampLast = now;   // retour sur l'accueil : celles déjà allumées le sont sans grésiller
+    const vis = [];
+    for (let i = 0; i < L.length; i++){ const l = L[i];
+      if (l.th > nf){ lampOn[i] = 0; continue; }
+      if (!lampOn[i]) lampOn[i] = quiet ? now - 9999 : now;
+      const x = v.X(l.x), y = v.Y(l.y); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue; vis.push(i, x, y); }
+    const step = Math.max(1, Math.ceil(vis.length / 3 / 700)) * 3;   // beaucoup de réverbères à l'écran (dézoom) : un sur deux, un sur trois… partout, pas seulement d'un côté
+    g.save();
+    for (let k = 0; k < vis.length; k += step){ const i = vis[k], x = vis[k + 1], y = vis[k + 2];
+      g.globalAlpha = lampAlpha(L[i], (now - lampOn[i]) / 600, now); g.drawImage(LAMP_SPR, x - hs, y - hs, hs * 2, hs * 2); g.fillStyle = "#fff4d6"; g.fillRect(x - .8, y - .8, 1.6, 1.6); }
+    g.restore();
+  }
+  // appelé par planAnim (calque #miniFx, penché avec la carte)
+  function nightDraw(g, v, now, W, H){
+    const fx = !!opt("fxNuit"), t = now / 1000, nf = fx ? nightF() : planPhase(v.c) === "night" ? 1 : 0, pa = planFx.party;
+    if (fx && nf > 0) lampsDraw(g, v, now, W, H, nf);
+    for (const w of planFx.win){
+      if (pa && pa.w === w && now < pa.end){ const col = `hsl(${(now / 3) % 360},95%,62%)`, r = Math.sin(now / 90) > 0 ? 7 : 5, gr = g.createRadialGradient(w.x, w.y, 0, w.x, w.y, r);
+        gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.beginPath(); g.arc(w.x, w.y, r, 0, 7); g.fill(); g.fillStyle = "#fff"; g.fillRect(w.x - 1.2, w.y - 1.2, 2.4, 2.4); continue; }
+      if (fx && w.th > nf) continue;
+      if (fx && w.tv && nf > .5){ g.fillStyle = `rgba(150,190,255,${(.35 + .45 * Math.abs(Math.sin(t * 11 + w.ph * 9) * Math.sin(t * 3.7 + w.ph))).toFixed(3)})`; g.fillRect(w.x - 1, w.y - 1, 2, 2); continue; }
+      const a = Math.sin(t * w.sp + w.ph); if (a < -.2) continue; g.fillStyle = `rgba(255,214,140,${Math.min(1, a + .2) * .8})`; g.fillRect(w.x - 1, w.y - 1, 2, 2); }
+  }
+  function nightDemo(){
+    const t0 = performance.now(); nfOver = 0; planAnimStart(); toast("🌆 La nuit tombe (en accéléré)…", 3000);
+    const step = () => { const u = (performance.now() - t0) / 9000; if (u < 1){ nfOver = u; requestAnimationFrame(step); } else { nfOver = 1; setTimeout(() => { nfOver = null; }, 9000); } };
+    requestAnimationFrame(step);
+  }
+
+  // 🎬 le générique d'ouverture
+  let introPending = true, introRun = null, introFirst = Date.now(), introHidAt = 0;
+  function introMaybe(){
+    if (!introPending || introRun) return;
+    if (!opt("fxIntro") || fxReduce() || !planOn()){ introPending = false; skyMaybe(); return; }
+    // plan arrivé tard (1er téléchargement, plus de 4 s) : pas de générique ; une fiche ouverte : on attend (25 s au plus)
+    const later = !planUse() || !planFx.view || fxBusy() || document.body.classList.contains("hasmap") || !document.documentElement.classList.contains("homeb2") || (mvDown && Date.now() - mvDown < 3000);
+    if (later){ if (Date.now() - introFirst > 25000 || (!planUse() && Date.now() - introFirst > 4000)){ introPending = false; skyMaybe(); return; } clearTimeout(introMaybe.t); introMaybe.t = setTimeout(introMaybe, 900); return; }
+    introPending = false; if (!introPlay()) skyMaybe();
+  }
+  function introPlay(){
+    const cv = $("#miniIntro"); if (!cv || !PLAN) return false;
+    try{ drawMiniMap(); }catch(e){}
+    const V = planFx.view; if (!V) return false;
+    const P = PLAN, { X, Y, W, H, mpp, light } = V, C = PLAN_COL[light ? "light" : "dark"], hx = -V.ox, hy = -V.oy, hX = X(hx), hY = Y(hy);
+    const R = Math.min(1500, Math.max(300, Math.max(Math.hypot(hX, hY), Math.hypot(W - hX, hY), Math.hypot(hX, H - hY), Math.hypot(W - hX, H - hY)) * mpp));
+    const on = (xs, ys) => xs.some((x, i) => x > -60 && x < W + 60 && ys[i] > -60 && ys[i] < H + 60);
+    const polyP = (a, o) => { const p = new Path2D(), xs = [], ys = []; for (let i = o; i < a.length; i += 2){ const x = X(a[i]), y = Y(a[i + 1]); xs.push(x); ys.push(y); i === o ? p.moveTo(x, y) : p.lineTo(x, y); } p.closePath(); return on(xs, ys) ? p : null; };
+    const lineP = (a, o) => { const p = new Path2D(), xs = [], ys = []; for (let i = o; i < a.length; i += 2){ const x = X(a[i]), y = Y(a[i + 1]); xs.push(x); ys.push(y); i === o ? p.moveTo(x, y) : p.lineTo(x, y); } return on(xs, ys) ? p : null; };
+    let wk = ""; try{ wk = wxKindNow(); }catch(e){}
+    const snow = wk === "snow", season = planSeason(), phase = planPhase(V.c), nf = opt("fxNuit") ? nightF() : phase === "night" ? 1 : 0;
+    const water = P.water.map(w => polyP(w, 0)).filter(Boolean), wl = P.wline.map(w => [lineP(w, 1), Math.max(1.5, w[0] / mpp)]).filter(q => q[0]);
+    const pk = snow ? (light ? "#eef2f4" : "#1c262c") : C.park[season], green = P.green.map(gr => [polyP(gr, 1), gr[0] === 2 ? (light ? "#d8ddd4" : "#151b17") : pk]).filter(q => q[0]);
+    const rp = [new Path2D(), new Path2D(), new Path2D()], wid = [Math.max(2.6, 12 / mpp), Math.max(1.8, 8 / mpp), Math.max(.9, 3 / mpp)], col = [C.maj, C.str, C.path];
+    for (const r of P.roads){ const p = lineP(r, 2); if (p) rp[r[0]].addPath(p); }
+    const ex = 2.2 / mpp, blds = [];
+    for (let i = 0; i < P.bld.length; i++){ const bb = P.bb[i], b = P.bld[i], pts = []; for (let k = 1; k < b.length; k += 2) pts.push([X(b[k]), Y(b[k + 1])]);
+      if (!pts.some(([x, y]) => x > -40 && x < W + 40 && y > -60 && y < H + 40)) continue;
+      let s2 = 0; for (let k = 0; k < pts.length - 1; k++) s2 += pts[k][0] * pts[k + 1][1] - pts[k + 1][0] * pts[k][1];
+      const sides = []; for (let k = 0; k < pts.length - 1; k++){ const a = pts[k], d = pts[k + 1], dx = d[0] - a[0], dy = d[1] - a[1], ny = s2 > 0 ? -dx : dx; if (ny <= 0) continue; sides.push([a, d, (s2 > 0 ? dy : -dy) > 0 ? C.side : C.side2]); }
+      blds.push({ pts, sides, hp: Math.min(30, b[0] * ex), d: Math.hypot((bb[0] + bb[1]) / 2 - hx, (bb[2] + bb[3]) / 2 - hy), y: bb[2] }); }
+    blds.sort((a, b) => b.y - a.y);
+    const lamps = []; if (nf > 0) planLamps().forEach(l => { if (l.th > nf) return; const x = X(l.x), y = Y(l.y); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return; lamps.push({ l, x, y, d: Math.hypot(l.x - hx, l.y - hy) }); });
+    if (lamps.length > 700){ const k = Math.ceil(lamps.length / 700); for (let i = lamps.length - 1; i >= 0; i--) if (i % k) lamps.splice(i, 1); }
+    const win = opt("fxNuit") ? planFx.win.filter(w => w.th <= nf) : phase === "night" ? planFx.win : [];
+    const tint = phase === "gold" ? (light ? "rgba(255,165,80,.13)" : "rgba(255,150,60,.08)") : phase === "night" ? (light ? "rgba(25,35,75,.30)" : "rgba(0,0,10,.25)") : (light ? "" : "rgba(120,160,220,.05)");
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.classList.remove("out");
+    const g = cv.getContext("2d"), hs = lampSize(mpp), END = 2800, front = light ? "rgba(30,80,190,.85)" : "rgba(200,235,255,.95)";
+    // la carte se penche pendant le générique (relief gardé avec, décidé par Éric le 3/12)
+    try{ const w = $("#miniTilt"), box = $("#miniMap"); if (w && box && box.classList.contains("relief") && !box.classList.contains("free")){ store.set("wouaf-relief", dayKey(Date.now())); w.classList.remove("tgo"); void w.offsetWidth; w.classList.add("tilt", "tgo"); w.addEventListener("animationend", () => w.classList.remove("tgo"), { once: true }); } }catch(e){}
+    const t0 = performance.now(); introRun = { t0, end: false };
+    const frame = now => {
+      if (!introRun || introRun.t0 !== t0) return;
+      const t = introRun.end ? END : now - t0;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+      g.globalAlpha = outC(c01((t - 150) / 900));
+      g.fillStyle = C.water; for (const w of water) g.fill(w); g.strokeStyle = C.water; g.lineCap = g.lineJoin = "round"; for (const [p, lw] of wl){ g.lineWidth = lw; g.stroke(p); }
+      for (const [p, c] of green){ g.fillStyle = c; g.fill(p); }
+      g.globalAlpha = 1;
+      const rr = R * outC(c01((t - 250) / 1300)) / mpp;
+      if (rr > 0){ g.save(); g.beginPath(); g.arc(hX, hY, rr, 0, 7); g.clip(); g.lineCap = g.lineJoin = "round";
+        for (const cls of [2, 1, 0]){ g.strokeStyle = col[cls]; g.lineWidth = wid[cls]; g.stroke(rp[cls]); } g.restore();
+        if (t < 1650){ g.save(); g.beginPath(); g.arc(hX, hY, rr, 0, 7); g.arc(hX, hY, Math.max(0, rr - 28), 0, 7, true); g.clip("evenodd"); g.strokeStyle = front; g.lineCap = "round";
+          for (const cls of [1, 0]){ g.lineWidth = wid[cls] + 1; g.stroke(rp[cls]); } g.restore(); } }
+      const top = snow ? C.snow : C.top;
+      for (const b of blds){ const p = c01((t - (800 + b.d / R * 1300)) / 520); if (p <= 0) continue; const hp = b.hp * backOut(p);
+        g.globalAlpha = c01(p * 4);
+        for (const [a, d, c] of b.sides){ g.fillStyle = c; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(d[0], d[1]); g.lineTo(d[0], d[1] - hp); g.lineTo(a[0], a[1] - hp); g.closePath(); g.fill(); }
+        g.fillStyle = top; g.strokeStyle = C.edge; g.lineWidth = 1; g.beginPath(); b.pts.forEach(([x, y], k) => k ? g.lineTo(x, y - hp) : g.moveTo(x, y - hp)); g.closePath(); g.fill(); g.stroke(); }
+      g.globalAlpha = 1;
+      if (tint){ g.fillStyle = tint; g.fillRect(0, 0, W, H); }
+      for (const q of lamps){ const a = c01((t - (1450 + q.d / R * 1100)) / 220); if (!a) continue; g.globalAlpha = a < 1 ? (Math.sin(t * .09 + q.l.f * 90) > 0 ? 1 : .3) * a : 1;
+        g.drawImage(LAMP_SPR, q.x - hs, q.y - hs, hs * 2, hs * 2); g.fillStyle = "#fff4d6"; g.fillRect(q.x - .8, q.y - .8, 1.6, 1.6); }
+      g.globalAlpha = c01((t - 2050) / 500) * .8; g.fillStyle = "#ffd68c"; for (const w of win) if (!w.tv) g.fillRect(w.x - 1, w.y - 1, 2, 2);
+      g.globalAlpha = 1 - c01((t - 300) / 700); if (g.globalAlpha > 0){ const gr = g.createRadialGradient(hX, hY, 0, hX, hY, 70); gr.addColorStop(0, "rgba(126,214,150,.45)"); gr.addColorStop(1, "rgba(126,214,150,0)"); g.fillStyle = gr; g.fillRect(hX - 70, hY - 70, 140, 140); }
+      g.globalAlpha = 1;
+      if (t >= END){ introFinish(); return; }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    return true;
+  }
+  function introFinish(){
+    if (!introRun || introRun.done) return; introRun.end = true; introRun.done = true;
+    const cv = $("#miniIntro"), run = introRun; if (cv) cv.classList.add("out");
+    setTimeout(() => { if (introRun === run){ introRun = null; if (cv){ cv.width = 0; cv.classList.remove("out"); } } }, 420);
+    setTimeout(skyMaybe, 700);
+  }
+  setTimeout(introMaybe, 400);   // au lancement (le plan est lu sur le téléphone en ~50 ms)
+  document.addEventListener("pointerdown", e => { if (introRun && !introRun.done && e.target && e.target.closest && e.target.closest("#miniMap")) introFinish(); }, true);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden){ introHidAt = Date.now(); return; }
+    if (introHidAt && Date.now() - introHidAt > 60000 && !state.walk){ introPending = true; skyPending = true; introFirst = Date.now(); setTimeout(introMaybe, 500); }
+  });
+
+  // ✨ les surprises dans le ciel
+  let skyPending = true, skyList = [], skyRaf = 0;
+  const skyOk = () => !!opt("skyFx") && !fxReduce() && document.documentElement.classList.contains("homeb2") && !state.walk && !document.body.classList.contains("hasmap") && !document.hidden;
+  function skyPick(){
+    const d = new Date(), m = d.getMonth() + 1, day = d.getDate(), h = d.getHours(), nf = nightF(), r = Math.random();
+    if ((m === 12 && day === 31 && h >= 18) || (m === 1 && day === 1 && h < 3) || (m === 7 && day === 14 && h >= 21) || (m === 7 && day === 15 && h < 2)) return r < .6 ? "fire" : null;
+    try{ const e = easter(d.getFullYear()), dd = Math.abs(Math.round((new Date(d.getFullYear(), m - 1, day) - e) / DAYMS)); if (dd <= 3 && nf < .5) return r < .2 ? "bells" : null; }catch(e){}
+    if (nf < .6) return null;
+    if (m === 8 && day >= 10 && day <= 15) return r < .4 ? "star" : null;   // les Perséides
+    if (r >= .2) return null;
+    const pool = m === 12 && day <= 25 ? ["sleigh", "sleigh", "sleigh", "star", "plane", "party"] : ["star", "star", "plane", "party"];
+    const k = pool[Math.floor(Math.random() * pool.length)]; return k === "party" && !(planFx.win || []).length ? "star" : k;
+  }
+  function skyMaybe(){
+    if (!skyPending) return; skyPending = false; if (!skyOk()) return;
+    const k = skyPick(); if (k) setTimeout(() => { if (skyOk() && !fxBusy()) skyPlay(k); }, 800);
+  }
+  // la vraie lune : âge depuis une nouvelle lune connue (6/1/2000 18 h 14 UTC), cycle de 29,53 jours
+  function moonDraw(c, x, y, r, al){
+    const f = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / DAYMS) % 29.530588) / 29.530588;
+    c.save(); c.globalAlpha = al; const hg = c.createRadialGradient(x, y, r * .6, x, y, r * 4); hg.addColorStop(0, "rgba(220,230,255,.3)"); hg.addColorStop(1, "rgba(220,230,255,0)"); c.fillStyle = hg; c.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
+    const o = document.createElement("canvas"), S = Math.ceil(r * 2 + 4); o.width = o.height = S; const q = o.getContext("2d");
+    q.fillStyle = "#eef2ff"; q.beginPath(); q.arc(S / 2, S / 2, r, 0, 7); q.fill(); q.fillStyle = "rgba(150,165,200,.35)"; q.beginPath(); q.arc(S / 2 - r * .3, S / 2 - r * .2, r * .2, 0, 7); q.arc(S / 2 + r * .3, S / 2 + r * .25, r * .15, 0, 7); q.fill();
+    const k = f < .5 ? f * 2 : (1 - f) * 2, dx = (f < .5 ? -1 : 1) * 2 * r * k;   // ombre qui glisse : nouvelle lune → pleine lune → nouvelle lune
+    q.globalCompositeOperation = "destination-out"; q.beginPath(); q.arc(S / 2 + dx, S / 2, r * 1.02, 0, 7); q.fill();
+    c.drawImage(o, x - S / 2, y - S / 2); c.restore();
+  }
+  function skyPlay(k){
+    const cv = $("#miniSky"), box = $("#miniMap"); if (!cv || !box) return false;
+    const W = box.clientWidth, H = box.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1); if (!W || !H) return false;
+    if (cv.width !== Math.round(W * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mapTop")) || 100) + 70, now0 = performance.now(), mx = W * .78, my = top + 30;
+    const add = (dur, draw, delay = 0) => skyList.push({ t0: now0 + delay, dur, draw });
+    if (k === "sleigh"){ const sp = [];
+      add(7600, (c, u, now) => { moonDraw(c, mx, my, 15, c01(u * 8) * c01((1 - u) * 6));
+        const x = -100 + (W + 220) * c01((u - .06) / .9), y = my + ((x - mx) / W) ** 2 * 260 - 2, s = 1.5;
+        if (u > .06 && u < .97 && Math.random() < .7) sp.push({ x: x - 18 * s, y: y + 2, t: now, vx: (Math.random() - .5) * 8, vy: 6 + Math.random() * 10 });
+        for (let i = sp.length - 1; i >= 0; i--){ const q = sp[i], a = (now - q.t) / 1200; if (a >= 1){ sp.splice(i, 1); continue; } c.globalAlpha = (1 - a) * .9; c.fillStyle = i % 3 ? "#fff4d6" : "#cfe3ff"; c.fillRect(q.x + q.vx * a, q.y + q.vy * a, 1.6, 1.6); }
+        c.globalAlpha = 1; if (u < .06 || u > .97) return; c.save(); c.translate(x, y); c.scale(s, s); sleighDraw(c, now); c.restore(); }); }
+    else if (k === "star"){ const a = Math.random() * W * .55, b = top - 30 + Math.random() * 60, L = W * .45;
+      add(1100, (c, u) => { const e = outC(u), x = a + L * e, y = b + L * .42 * e, tx = x - 70 * (1 - u * .5), ty = y - 29 * (1 - u * .5), gr = c.createLinearGradient(tx, ty, x, y);
+        gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(1, `rgba(255,255,255,${1 - u})`); c.strokeStyle = gr; c.lineWidth = 1.8; c.beginPath(); c.moveTo(tx, ty); c.lineTo(x, y); c.stroke();
+        c.fillStyle = `rgba(255,255,255,${1 - u})`; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); }); }
+    else if (k === "plane"){ const y = top - 20 + Math.random() * 50;
+      add(12000, (c, u, now) => { const x = W + 20 - (W + 40) * u; c.fillStyle = "rgba(255,255,255,.75)"; c.fillRect(x, y, 1.6, 1.6); c.fillStyle = "#ff5a5a"; c.fillRect(x + 5, y + 1, 1.6, 1.6);
+        if (now % 1000 < 110){ c.fillStyle = "#fff"; c.beginPath(); c.arc(x + 2, y + .5, 2.2, 0, 7); c.fill(); } }); }
+    else if (k === "fire"){ const COLS = ["#ff6b6b", "#ffd166", "#7fb8ff", "#c792ff", "#7ee0b5", "#ffffff"];
+      for (let i = 0; i < 8; i++){ const x = W * (.12 + Math.random() * .76), y = top - 10 + Math.random() * H * .22, cl = COLS[i % COLS.length], P = Array.from({ length: 64 }, () => { const a = Math.random() * 6.3, v = 55 + Math.random() * 60; return [Math.cos(a) * v, Math.sin(a) * v]; });
+        add(2300, (c, u) => { c.globalCompositeOperation = "lighter";
+          if (u < .25){ c.fillStyle = "#fff4d6"; c.fillRect(x, H * .62 - (H * .62 - y) * outC(u / .25), 1.6, 4); }
+          else { const k2 = (u - .25) / .75; c.fillStyle = cl; c.globalAlpha = 1 - k2; for (const [vx, vy] of P) c.fillRect(x + vx * outC(k2), y + vy * outC(k2) + 30 * k2 * k2, 2.6, 2.6);
+            if (k2 < .15){ c.globalAlpha = (.15 - k2) * 4; c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); } }
+          c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; }, i * 650 + Math.random() * 300); } }
+    else if (k === "bells"){ const y0 = top + 10;
+      add(8000, (c, u, now) => { for (let i = 0; i < 3; i++){ const x = -60 + (W + 140) * u - i * 46, y = y0 + i * 20 + Math.sin(now / 300 + i) * 6; c.save(); c.translate(x, y); c.rotate(Math.sin(now / 250 + i * 2) * .25); bellDraw(c); c.restore(); } }); }
+    else if (k === "party"){ const v = planFx.view, ws = (planFx.win || []).filter(w => !opt("fxNuit") || w.th <= Math.max(nightF(), .01));
+      const pool = ws.length ? ws : planFx.win || []; if (!pool.length || !v) return false;
+      const hx = v.X(-v.ox), hy = v.Y(-v.oy); let best = pool[0], bd = 1e9; for (const w of pool){ const d = Math.hypot(w.x - hx, w.y - hy - 40) + Math.random() * 60; if (d < bd){ bd = d; best = w; } }
+      planFx.party = { w: best, end: performance.now() + 7000 }; planAnimStart(); return true; }
+    else return false;
+    if (!skyRaf) skyRaf = requestAnimationFrame(skyLoop);
+    return true;
+  }
+  function skyLoop(now){
+    skyRaf = 0; const cv = $("#miniSky"); if (!cv) return;
+    const g = cv.getContext("2d"), dpr = cv.width / Math.max(1, cv.clientWidth || 1); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    for (let i = skyList.length - 1; i >= 0; i--){ const f = skyList[i], u = (now - f.t0) / f.dur; if (u >= 1){ skyList.splice(i, 1); continue; } if (u < 0) continue; try{ f.draw(g, u, now); }catch(e){ skyList.splice(i, 1); } }
+    if (skyList.length) skyRaf = requestAnimationFrame(skyLoop); else cv.width = 0;
+  }
+  function sleighDraw(c, now){
+    c.fillStyle = "#0c1118"; c.strokeStyle = "rgba(215,226,240,.85)"; c.lineWidth = .7;
+    const deer = (dx, ph) => { const b = Math.sin(now / 110 + ph) * 1.2, l = Math.sin(now / 90 + ph) * .6; c.save(); c.translate(dx, -4 + b);
+      c.beginPath(); c.ellipse(0, 0, 6.5, 2.6, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(4, -1); c.lineTo(7, -5); c.lineTo(9.5, -5.2); c.stroke();
+      c.beginPath(); c.ellipse(9, -5.4, 2.3, 1.4, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(8.2, -6.4); c.lineTo(7.4, -9.4); c.moveTo(7.8, -8.2); c.lineTo(6, -9.2); c.moveTo(9.4, -6.6); c.lineTo(10, -9.6); c.stroke();
+      c.beginPath(); c.moveTo(-4, 1.5); c.lineTo(-5.5 - 2 * l, 6); c.moveTo(-2.5, 1.8); c.lineTo(-1.5 + 2 * l, 6); c.moveTo(3, 1.5); c.lineTo(5 + 2 * l, 5.6); c.moveTo(4.2, 1.3); c.lineTo(2 - 2 * l, 5.6); c.stroke(); c.restore(); };
+    deer(52, 2); deer(36, 1); deer(20, 0);
+    c.beginPath(); c.moveTo(10, -4); c.quadraticCurveTo(16, -6, 22, -5); c.stroke();
+    c.beginPath(); c.moveTo(-13, -2); c.lineTo(9, -2); c.lineTo(7, 4); c.lineTo(-11, 4); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-14, 6.5); c.lineTo(11, 6.5); c.quadraticCurveTo(15, 6.5, 14, 2.5); c.stroke();
+    c.beginPath(); c.arc(-9, -5, 3.6, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(-1.5, -5, 3.4, Math.PI, 0); c.fill(); c.stroke(); c.beginPath(); c.arc(-1.5, -10, 2.2, 0, 7); c.fill(); c.stroke();
+  }
+  function bellDraw(c){
+    c.fillStyle = "#e6b84a"; c.strokeStyle = "#7a5512"; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(-7, 7); c.quadraticCurveTo(-7, -8, 0, -9); c.quadraticCurveTo(7, -8, 7, 7); c.lineTo(9, 9); c.lineTo(-9, 9); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "#7a5512"; c.beginPath(); c.arc(0, 10.5, 1.8, 0, 7); c.fill();
+    c.strokeStyle = "#d64550"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -9); c.quadraticCurveTo(-6, -15, -10, -11); c.moveTo(0, -9); c.quadraticCurveTo(6, -15, 10, -11); c.stroke();
+  }
+
   // 🔑 Superviseur › Plan du quartier : état et « Recharger maintenant »
   function sheetPlan(){
     const P = PLAN, pc = planPct();
@@ -8718,7 +8975,7 @@
     const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
     // v4.9.14 (corrigé le 2/12 22 h) : en carte libre, la carte est dessinée plus grande que l'écran (marge OV tout autour), pour que glisser / dézoomer montre déjà la suite au lieu de bords noirs
     const OV = clOn() ? Math.round(Math.max(W, H) * .3) : 0, CW = W + 2 * OV, CH = H + 2 * OV;
-    for (const el of [cv, $("#miniTron"), $("#miniFx")]) if (el){ el.style.left = el.style.top = OV ? -OV + "px" : ""; el.style.width = OV ? CW + "px" : ""; el.style.height = OV ? CH + "px" : ""; }
+    for (const el of [cv, $("#miniTron"), $("#miniFx"), $("#miniIntro")]) if (el){ el.style.left = el.style.top = OV ? -OV + "px" : ""; el.style.width = OV ? CW + "px" : ""; el.style.height = OV ? CH + "px" : ""; }
     let c = game.home;
     if (!c){ try{ const tr = getTraces(), pts = tr.length ? decPoly(tr[tr.length - 1].s, 5) : []; c = pts[0] || null; }catch(e){} }
     $("#miniNone").textContent = c ? "" : "🗺️ Ton quartier apparaîtra ici après ta première balade";
@@ -9687,7 +9944,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.19";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.20";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -10002,7 +10259,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS;
     try{ if (planLoaded) planMapsAll(); }catch(e){} };   // 🗺️ v4.9.12 : option « même plan partout » allumée / éteinte
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>
