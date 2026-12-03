@@ -933,7 +933,10 @@
   #scrDiag{position:fixed;left:8px;right:8px;top:42%;z-index:4500;pointer-events:none;white-space:pre-wrap;font:600 11.5px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.78);color:#9ff5c9;padding:8px 10px;border-radius:10px}
   /* 🎬 v4.9.9 : relief de l'accueil (CSS) et scènes 3D plein écran */
   .minimap .mtilt{position:absolute;inset:0;display:block}
-  #miniFx{pointer-events:none}
+  #miniFx,#miniTron{pointer-events:none}
+  #miniTron{animation:tronBreath 5.5s ease-in-out infinite}
+  @keyframes tronBreath{0%,100%{opacity:.8}50%{opacity:1}}
+  @media (prefers-reduced-motion: reduce){ #miniTron{animation:none} }
   .planmap .leaflet-tile-pane .leaflet-layer:not(.planlayer){filter:grayscale(1) opacity(.45)}
   @media (prefers-color-scheme: dark){.planmap .leaflet-tile-pane .leaflet-layer:not(.planlayer){filter:invert(1) hue-rotate(180deg) grayscale(.8) brightness(.55)} .planmap.leaflet-container{background:#0a0e14}}
   .minimap .lg.never i{outline:1px solid rgba(127,127,127,.45)}
@@ -1118,7 +1121,8 @@
   /* 🗺️ v4.9.14 : carte libre (option carteLibre) : un seul bandeau en haut, la carte se manipule, on part avec la patte, coins discrets */
   .legbtn,.evcorner{display:none}
   html.homeb2.cl header{display:none}
-  html.homeb2.cl .g1top{margin-top:calc(env(safe-area-inset-top) + 6px)}
+  html.homeb2.cl .g1top{margin-top:calc(env(safe-area-inset-top) + 14px)}   /* v4.9.16 : un peu plus bas (+8 px) */
+  .g1gar{display:none !important} html.homeb2.cl.xmas .g1gar{display:block !important}   /* v4.9.16 : la guirlande sous le bandeau unique (l'ancien bandeau est caché en carte libre) */
   html.homeb2.cl #goCard .minimap{touch-action:none}
   html.homeb2.cl #miniExplo,html.homeb2.cl #goCard .minimap .mtap{display:none !important}
   html.homeb2.cl .minimap .mtilt{transition:transform .35s ease}
@@ -1128,18 +1132,39 @@
   html.homeb2.cl .minimap .mdog.paw svg{width:28px;height:28px}
   html.homeb2.cl .minimap .mdog.paw::after{content:"Partir";position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:8px;background:#1f6b3a;color:#fff;font:700 13px/1 -apple-system,system-ui,sans-serif;padding:5px 11px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.5);white-space:nowrap}
   @keyframes clpaw{50%{box-shadow:0 0 0 12px rgba(126,214,150,.12),0 0 32px 10px rgba(126,214,150,.32);transform:translate(-50%,-50%) scale(calc(var(--inv,1) * 1.08))}}
-  html.homeb2.cl .legbtn{display:flex;all:unset;box-sizing:border-box;position:absolute;right:10px;top:calc(var(--mapTop,120px) + 10px);z-index:5;height:30px;padding:0 11px;border-radius:15px;align-items:center;gap:5px;font:700 12.5px -apple-system,system-ui,sans-serif;color:#e8ecf2;background:rgba(10,14,12,.72);border:1px solid rgba(255,255,255,.12);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  html.homeb2.cl .legbtn{display:flex;all:unset;box-sizing:border-box;position:absolute;right:10px;top:calc(var(--mapTop,120px) + 15px);z-index:5;height:30px;padding:0 11px;border-radius:15px;align-items:center;gap:5px;font:700 12.5px -apple-system,system-ui,sans-serif;color:#e8ecf2;background:rgba(10,14,12,.72);border:1px solid rgba(255,255,255,.12);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   html.homeb2.cl .legbtn{display:flex}
   html.homeb2.cl body:not(.nuit) .legbtn{background:rgba(255,255,255,.88);color:#1a2130;border-color:rgba(0,0,0,.08)}
-  html.homeb2.cl #goCard .minimap .mleg{display:none !important;left:auto;right:10px;top:calc(var(--mapTop,120px) + 46px);flex-direction:column;align-items:stretch;gap:4px}
+  html.homeb2.cl #goCard .minimap .mleg{display:none !important;left:auto;right:10px;top:calc(var(--mapTop,120px) + 51px);flex-direction:column;align-items:stretch;gap:4px}
   html.homeb2.cl #goCard.legopen .minimap .mleg:not([hidden]){display:flex !important}
   html.homeb2.cl #goCard .minimap .lg{font-size:12px;padding:3px 9px}
-  .minimap .lg.fresh.grad i{width:22px;background:linear-gradient(90deg,rgba(240,194,75,.45),#f0c24b,#ff9e2c) !important;box-shadow:0 0 4px rgba(255,158,44,.6)}
-  body:not(.nuit) .minimap .lg.fresh.grad i{background:linear-gradient(90deg,rgba(196,138,12,.45),#c48a0c,#c75f00) !important;box-shadow:none}
-  html.homeb2.cl .evcorner{display:block;position:absolute;left:10px;top:calc(var(--mapTop,120px) + 10px);z-index:5}
+  .minimap .lg.fresh.grad i{width:22px;background:linear-gradient(90deg,rgba(228,242,255,.35),rgba(236,247,255,.8),#fff) !important;box-shadow:0 0 6px rgba(190,225,255,.9)}
+  body:not(.nuit) .minimap .lg.fresh.grad i{background:linear-gradient(90deg,rgba(40,85,160,.35),rgba(24,62,146,.75),#12399c) !important;box-shadow:0 0 4px rgba(20,60,170,.4)}
+  html.homeb2.cl .evcorner{display:block;position:absolute;left:10px;top:calc(var(--mapTop,120px) + 15px);z-index:5}
   html.homeb2.cl .evcorner .evchip{font-size:13px;padding:5px 11px 5px 9px;margin:0;border-width:1.5px}
   html.homeb2.cl .evcorner .evchip.tree{font-size:13px;padding:5px 11px 5px 9px}
-  html.homeb2.cl #goCard .minimap .mpct{font-size:11.5px;padding:2px 8px}
+  html.homeb2.cl #goCard .minimap .mpct{display:none !important}   /* v4.9.17 : plus de « % des rues » sur la carte (Éric, 2/12) */
+  /* v4.9.17 : l'Avent est dans le bandeau du haut (avec la tirelire et la coupe) */
+  html.homeb2.cl #g1Top #evDeco{flex:none;display:flex;align-items:center}
+  html.homeb2.cl #g1Top .evchip{all:unset;box-sizing:border-box;position:relative;height:40px;min-width:40px;padding:0 9px;border-radius:999px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;font-weight:700;cursor:pointer;white-space:nowrap}
+  html.homeb2.cl #g1Top .evchip:not(.tree){font-size:14px}
+  html.homeb2.cl body:not(.nuit) #g1Top .evchip{background:rgba(0,0,0,.06)}
+  html.homeb2.cl #g1Top .evchip.ping::after{top:4px;right:4px}
+  /* v4.9.17 : un seul bouton « Trésors » (trésor pirate + cadeau argenté) dans le coin haut gauche ; toucher = animation sur la carte */
+  html.homeb2.cl .lotbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;height:30px;padding:0 9px 0 9px;border-radius:15px;font:700 12.5px -apple-system,system-ui,sans-serif;color:#e8ecf2;background:rgba(10,14,12,.72);border:1px solid rgba(240,194,75,.5);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  html.homeb2.cl .lotbtn[hidden]{display:none}
+  html.homeb2.cl .lotbtn svg{flex:none}
+  html.homeb2.cl .lotbtn .lotn{min-width:16px;height:16px;border-radius:8px;background:#f0c24b;color:#2a1d0c;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 4px}
+  html.homeb2.cl body:not(.nuit) .lotbtn{background:rgba(255,255,255,.9);color:#1a2130;border-color:rgba(138,100,16,.55)}
+  .lotglow{position:absolute;z-index:3;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+  .lotglow.on{opacity:1;transform:translate(-50%,-50%) scale(1);animation:lotpulse 1.5s ease-in-out .6s 2}
+  .lotglow.gold{background:radial-gradient(circle,rgba(240,194,75,.75) 0,rgba(227,177,61,.4) 45%,rgba(227,177,61,0) 72%)}
+  .lotglow.silver{background:radial-gradient(circle,rgba(228,236,246,.85) 0,rgba(176,188,201,.45) 45%,rgba(176,188,201,0) 72%)}
+  @keyframes lotpulse{50%{transform:translate(-50%,-50%) scale(1.07)}}
+  .lotlab{all:unset;box-sizing:border-box;position:absolute;z-index:5;transform:translate(-50%,0);opacity:0;pointer-events:none;transition:opacity .35s ease;height:30px;padding:0 12px;border-radius:15px;display:flex;align-items:center;font:700 13px -apple-system,system-ui,sans-serif;white-space:nowrap;color:#f3efe6;background:rgba(10,14,12,.82);border:1px solid rgba(255,255,255,.18)}
+  .lotlab.on{opacity:1;pointer-events:auto;cursor:pointer}
+  body:not(.nuit) .lotlab{color:#1a2130;background:rgba(255,255,255,.94);border-color:rgba(0,0,0,.1)}
+  @media (prefers-reduced-motion: reduce){ .lotglow.on{animation:none} }
   html.homeb2.cl #tabbar #homeFoot .fwb{font-family:Didot,"Bodoni 72",Georgia,serif;font-weight:700;letter-spacing:.02em;font-size:11.5px}
   @media (prefers-reduced-motion: reduce){ html.homeb2.cl .minimap .mdog.paw{animation:none} html.homeb2.cl .minimap .mtilt{transition:none} }
 </style>
@@ -1159,6 +1184,7 @@
     <div class="g1top" id="g1Top">
       <button class="g1say" id="g1Say" type="button"><img id="g1Av" alt=""><span id="g1SayT"></span></button>
       <button class="g1p gold" id="g1Purse" type="button"></button><button class="g1p" id="g1Rank" type="button"></button><button class="g1enq" id="g1Enq" type="button" hidden aria-label="Enquête de Roxy : le dossier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2a1d0c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h5M8 16h3"/><circle cx="16.5" cy="14.5" r="2.2"/></svg><i class="dot" id="g1EnqDot" hidden></i></button>
+      <span class="garland g1gar" aria-hidden="true"></span>
     </div>
     <div class="heroRow"><div class="hero">
       <button class="heroDog" id="heroDog" aria-label="Caresser Roxy"></button>
@@ -1171,10 +1197,10 @@
     <div id="heroSay"></div>
     <div class="flabel" id="durLabel">Combien de temps ?</div>
     <div class="gocard" id="goCard">
-      <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><span class="mtilt" id="miniTilt"><canvas id="miniCv"></canvas><canvas id="miniFx" aria-hidden="true"></canvas><span class="mdog" id="miniDog"></span></span><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
+      <button class="minimap" id="miniMap" aria-label="Partir avec Roxy : touche la carte"><span class="mtilt" id="miniTilt"><canvas id="miniCv"></canvas><canvas id="miniTron" aria-hidden="true"></canvas><canvas id="miniFx" aria-hidden="true"></canvas><span class="mdog" id="miniDog"></span></span><span class="mleg" id="miniLeg" hidden><span class="lg fresh"><i></i>pas faites depuis 7 jours</span><span class="lg usual"><i></i>tes rues habituelles</span></span><span class="mpct" id="miniPct"></span><span class="mtr" id="miniTr"></span><span class="mnone" id="miniNone"></span><span class="mtap" id="miniTap">👆 Touche la carte pour partir</span></button>
       <button class="hiermap" id="hierMap" aria-label="Hier : revoir ta dernière balade" hidden><canvas id="hierCv" width="216" height="216"></canvas><span id="hierCap"></span></button>
       <canvas id="wxFx" aria-hidden="true"></canvas><span class="edgeico gold" id="edTr" role="button" aria-label="Le trésor de la semaine" hidden></span><span class="edgeico silver" id="edSv" role="button" aria-label="Le cadeau argenté" hidden></span>
-      <button class="legbtn" id="legBtn" type="button" aria-expanded="false" aria-controls="miniLeg">ⓘ <span id="legBtnT">Légende</span></button><span class="evcorner" id="evCorner"></span>
+      <button class="legbtn" id="legBtn" type="button" aria-expanded="false" aria-controls="miniLeg">ⓘ <span id="legBtnT">Légende</span></button><span class="evcorner" id="evCorner"><button class="lotbtn" id="lotBtn" type="button" hidden aria-label="Trésors : voir où chercher"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v3"/><rect x="3" y="11" width="18" height="9" rx="2"/><path d="M3 14.5h18"/><rect x="10.4" y="12.6" width="3.2" height="3.4" rx=".8" fill="#f0c24b" stroke="none"/></svg><span>Trésors</span><b class="lotn" id="lotN"></b></button></span>
       <button class="mexplo" id="miniExplo" aria-label="Carte d'exploration : regarder ton quartier et les nuages, sans partir">☁️</button>
       <button class="gobj" id="goObj" aria-label="Mes objectifs du jour"></button>
       <button id="freeWalk" class="big go"><span class="gl"><span id="goText">▶️ C'est parti</span><span class="glot" id="goLot"></span></span><span class="gain" id="goGain"></span><span class="pcrown" id="goCrown" hidden aria-hidden="true">👑</span></button>
@@ -1276,7 +1302,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-02.220839";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-03.083219";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -5049,7 +5075,7 @@
     const soon = aventSoon(), ad = aventDayNum();
     if (isBday()){ el.textContent = "🎂"; el.className = ""; el.onclick = null; return; }
     if (soon){ el.innerHTML = `<button class="evchip" aria-label="Calendrier de l'Avent dans ${soon} jour${soon > 1 ? "s" : ""}">🎄 J-${soon}</button>`; }
-    else if (ad || (EVENT && dIso(Date.now()).slice(5, 7) === "12")){ el.innerHTML = `<button class="evchip tree${ad && aventPending() ? " ping" : ""}" aria-label="Calendrier de l'Avent">🎄${el.parentNode && el.parentNode.id === "evCorner" ? " Avent" : ""}</button>`; }
+    else if (ad || (EVENT && dIso(Date.now()).slice(5, 7) === "12")){ el.innerHTML = `<button class="evchip tree${ad && aventPending() ? " ping" : ""}" aria-label="Calendrier de l'Avent">🎄</button>`; }
     else { el.textContent = EVENT ? EVENT.deco : ""; return; }
     el.firstChild.onclick = e => { e.stopPropagation(); sheetEvents(); };
   }
@@ -8273,15 +8299,55 @@
       park: { winter: "#122019", spring: "#13281b", summer: "#123020", autumn: "#22200f" }, tree: { winter: ["#22372a"], spring: ["#2b6a3e", "#e7a7c8"], summer: ["#2b6a3e", "#357d49"], autumn: ["#c8742c", "#a9562a", "#2b5a36"] } },
     light: { bg: "#e9ede7", maj: "#fbf6e8", str: "#ffffff", path: "#f3f1ea", water: "#b5d4ea", top: "#e2ddd4", side: "#c3bcb0", side2: "#d0cabf", edge: "rgba(0,0,0,.08)", week: "#5b8fb0", fresh: "#c48a0c", snow: "#f6f9fc", wet: "#eef3f8",
       park: { winter: "#d5dfd0", spring: "#cfe6c4", summer: "#bfe0b0", autumn: "#e5d6b8" }, tree: { winter: ["#aebcaa"], spring: ["#8cc27c", "#f0b8d2"], summer: ["#7fbf6e", "#69ad5a"], autumn: ["#d9944a", "#c9773a", "#8cb07a"] } } };
-  // v4.9.14 : le dégradé des rues pas faites (fin et pâle à 7 jours, or franc à 15, or orangé épais avec un halo après 30) ; t = temps de l'animation (0 = immobile)
-  const FRESH_STY = { dark: [null, ["rgba(240,194,75,.5)", 2], ["#f0c24b", 2.8], ["#ff9e2c", 3.6]], light: [null, ["rgba(196,138,12,.55)", 2], ["#c48a0c", 2.8], ["#c75f00", 3.6]] };
-  function freshDraw(g, list, light, t){
+  // v4.9.17 (Éric, 2/12 : « un trait uniforme, à la Tron ») : les rues pas faites depuis 7 jours sont des TRAITS PLEINS lumineux, fixes (dessinés une seule fois, sans flou coûteux) ;
+  // le dégradé se lit par l'épaisseur, l'éclat et le halo : 7–14 j fin et pâle, 15–30 j plus franc, > 30 j épais, blanc, avec un grand halo. Mode clair : bleu électrique foncé.
+  // entrées : [couleur du halo, largeur, couleur du milieu, largeur, couleur du cœur, largeur]
+  const FRESH_STY = {
+    dark: [null, ["rgba(190,220,255,.07)", 5, null, 0, "rgba(228,242,255,.42)", 1.5], ["rgba(190,225,255,.11)", 8, "rgba(205,232,255,.2)", 4.2, "rgba(236,247,255,.78)", 2.3], ["rgba(170,215,255,.15)", 13, "rgba(200,230,255,.32)", 6.5, "#ffffff", 3.3]],
+    light: [null, ["rgba(30,70,150,.06)", 5, null, 0, "rgba(40,85,160,.4)", 1.6], ["rgba(30,70,160,.10)", 8, "rgba(30,70,160,.17)", 4.2, "rgba(24,62,146,.74)", 2.4], ["rgba(20,60,170,.15)", 13, "rgba(20,60,170,.28)", 6.5, "#12399c", 3.4]] };
+  function freshDraw(g, list, light){
     const S = FRESH_STY[light ? "light" : "dark"];
+    g.save(); g.lineCap = g.lineJoin = "round"; g.setLineDash([]);
     for (const tier of [1, 2, 3]){ const L = list.filter(q => (q[4] || 1) === tier); if (!L.length) continue;
-      g.save(); g.lineCap = "round"; g.setLineDash(tier === 3 ? [3, 6] : [2, 6]); g.lineDashOffset = -t * (2 + tier * 1.5); g.strokeStyle = S[tier][0]; g.lineWidth = S[tier][1];
-      if (t) g.globalAlpha = (tier === 1 ? .7 : .8) + (tier === 1 ? .15 : .2) * Math.sin(t * (.6 + tier * .25));
-      if (!light && tier > 1){ g.shadowColor = tier === 3 ? "rgba(255,150,40,.9)" : "rgba(240,194,75,.7)"; g.shadowBlur = tier === 3 ? 9 : 5; }
-      g.beginPath(); for (const q of L){ g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); } g.stroke(); g.restore(); }
+      g.beginPath(); for (const q of L){ g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); }
+      const st = S[tier]; for (let k = 0; k < 6; k += 2){ if (!st[k] || !st[k + 1]) continue; g.strokeStyle = st[k]; g.lineWidth = st[k + 1]; g.stroke(); } }
+    g.restore();
+  }
+  // calque fixe au-dessus des immeubles (respire doucement par CSS : rien à redessiner), refait seulement quand le plan ou les balades changent
+  let tronKey = "";
+  function tronLayer(CW, CH, dpr, light){
+    const cv = $("#miniTron"); if (!cv) return;
+    const on = !!(opt("planFx") && !fxReduce() && planUse() && planFx.fresh.length);
+    if (!on){ if (cv.width) cv.width = 0; tronKey = ""; return; }
+    const key = [planKey, CW, CH, dpr, light ? 1 : 0, planFx.fresh.length].join("|");
+    if (key === tronKey && cv.width) return; tronKey = key;
+    cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
+    const g = cv.getContext("2d"); g.scale(dpr, dpr); freshDraw(g, planFx.fresh, light);
+  }
+  // une « moto » de lumière : on suit des morceaux de rue qui se touchent (le tracé d'une balade) pour que la traînée tourne avec la rue
+  function streakChain(fr){
+    for (let tries = 0; tries < 8; tries++){
+      const old = fr.filter(q => q[4] >= 2), pool = old.length && Math.random() < .75 ? old : fr; if (!pool.length) return null;
+      let i = fr.indexOf(pool[Math.floor(Math.random() * pool.length)]); if (i < 0) continue;
+      const nr = (a, b) => Math.hypot(a[2] - b[0], a[3] - b[1]) < 1.6;
+      for (let k = 0; k < 25 && i > 0 && nr(fr[i - 1], fr[i]); k++) i--;
+      const pts = [[fr[i][0], fr[i][1]]], cum = [0]; let len = 0, j = i;
+      while (j < fr.length && len < 230){ const q = fr[j]; pts.push([q[2], q[3]]); len += Math.hypot(q[2] - q[0], q[3] - q[1]); cum.push(len); if (j + 1 < fr.length && nr(q, fr[j + 1])) j++; else break; }
+      if (len < 55) continue;
+      if (Math.random() < .5){ pts.reverse(); const c2 = cum.map(x => len - x).reverse(); return { pts, cum: c2, len }; }
+      return { pts, cum, len };
+    }
+    return null;
+  }
+  function chainAt(ch, d){ d = Math.max(0, Math.min(ch.len, d)); let k = 1; while (k < ch.cum.length - 1 && ch.cum[k] < d) k++;
+    const a = ch.pts[k - 1], b = ch.pts[k], l = (ch.cum[k] - ch.cum[k - 1]) || 1, f = (d - ch.cum[k - 1]) / l; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+  function streakDraw(g, sk, light){
+    const ch = sk.ch, h = Math.min(ch.len, sk.d), t = Math.max(0, sk.d - sk.tl); if (h <= t) return;
+    const fade = Math.max(0, Math.min(1, sk.d / 22, (ch.len + sk.tl - sk.d) / 22)), N = 8, rgb = light ? "24,62,200" : "255,255,255";
+    g.lineCap = "round";
+    let p = chainAt(ch, t);
+    for (let j = 1; j <= N; j++){ const q = chainAt(ch, t + (h - t) * j / N), a = j / N; g.strokeStyle = `rgba(${rgb},${(.85 * a * a * fade).toFixed(3)})`; g.lineWidth = 1.2 + 2.2 * a; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); p = q; }
+    if (sk.d <= ch.len){ const gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], 8); gr.addColorStop(0, `rgba(${rgb},${(.9 * fade).toFixed(3)})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], 8, 0, 7); g.fill(); }
   }
   function planRender(W, H, dpr, X, Y, mpp, light, phase, season, wk, home, ox, oy){
     const cv = document.createElement("canvas"); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -8317,7 +8383,7 @@
         if (isNewCell(ce)){ seg.push(freshTier(ce)); planFx.fresh.push(seg); } else usual.push(seg); } }
     planFx.usualN = usual.length;
     g.strokeStyle = C.week; g.lineWidth = 2.6; g.beginPath(); for (const s of usual){ g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke();
-    if (!opt("planFx") || fxReduce()) freshDraw(g, planFx.fresh, light, 0);
+    if (!opt("planFx") || fxReduce()) freshDraw(g, planFx.fresh, light);
     // immeubles en volume, de l'arrière vers l'avant
     const ex = 2.2 / mpp, list = [];
     for (let i = 0; i < P.bld.length; i++){ const bb = P.bb[i]; if (bb[1] < mL || bb[0] > mR || !vis(bb[0], bb[1], bb[2], bb[3])) continue; list.push(i); }
@@ -8349,7 +8415,7 @@
     planAnimStart();
   }
   // 🎞️ la carte vit, doucement et jamais en boucle (seulement sur l'accueil, ~25 images/s, rien quand l'app est cachée ou en balade)
-  let planRaf = 0, planLastF = 0, planSpark = null, planNextSpark = 0, planWalkers = null;
+  let planRaf = 0, planLastF = 0, planStreak = null, planWalkers = null;
   function planAnimStart(){ if (!planRaf) planRaf = requestAnimationFrame(planAnim); }
   function planAnim(now){
     planRaf = 0;
@@ -8357,24 +8423,26 @@
     const v = planFx.view, on = !!(v && opt("planFx") && planUse() && document.documentElement.classList.contains("homeb2") && !document.hidden && !state.walk && !document.body.classList.contains("hasmap") && !fxReduce());
     if (!on){ if (cv.width) cv.width = 0; return; }
     planRaf = requestAnimationFrame(planAnim);
-    if (now - planLastF < 40) return;
+    if (now - planLastF < 15) return;   // v4.9.17 : une image par rafraîchissement d'écran (avant 25 / s, d'où l'effet saccadé) ; le calque est léger (dpr 1, sans flou)
     const dt = Math.min(.1, planLastF ? (now - planLastF) / 1000 : 0); planLastF = now; const t = now / 1000;
-    const { X, Y, W, H, dpr, light } = v, C = PLAN_COL[light ? "light" : "dark"];
+    const { X, Y, W, H, light } = v, C = PLAN_COL[light ? "light" : "dark"], dpr = 1;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = "round";
     const fr = planFx.fresh;
-    if (fr.length){   // rues pas faites depuis 7 jours : pointillés qui avancent lentement et respirent
-      freshDraw(g, fr, light, t);
-      if (!planSpark && now > planNextSpark){ const old = fr.filter(q => q[4] === 3), pool = old.length && Math.random() < .7 ? old : fr, s = pool[Math.floor(Math.random() * pool.length)], f = Math.random() < .5; planSpark = f ? [s[0], s[1], s[2], s[3], 0] : [s[2], s[3], s[0], s[1], 0]; }
-      if (planSpark){ planSpark[4] += dt / 2.2; const k = Math.min(1, planSpark[4]), x = planSpark[0] + (planSpark[2] - planSpark[0]) * k, y = planSpark[1] + (planSpark[3] - planSpark[1]) * k, al = Math.sin(Math.PI * k);
-        const gr = g.createRadialGradient(x, y, 0, x, y, 10); gr.addColorStop(0, `rgba(255,236,170,${.95 * al})`); gr.addColorStop(1, "rgba(255,220,120,0)"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill();
-        if (k >= 1){ planSpark = null; planNextSpark = now + 4000 + Math.random() * 5000; } }
+    if (fr.length){   // v4.9.17 : quelques traînées de lumière glissent le long des rues les plus anciennes (les rues elles-mêmes sont fixes : calque #miniTron)
+      if (!planStreak) planStreak = [];
+      const want = fr.length > 160 ? 4 : fr.length > 60 ? 3 : 2;
+      while (planStreak.length < want) planStreak.push({ ch: null, d: 0, wait: Math.random() * 1500, v: 62 + Math.random() * 30, tl: 34 + Math.random() * 14 });
+      for (const sk of planStreak){
+        if (!sk.ch){ sk.wait -= dt * 1000; if (sk.wait > 0) continue; sk.ch = streakChain(fr); sk.d = 0; if (!sk.ch){ sk.wait = 2500; continue; } }
+        sk.d += dt * sk.v; if (sk.d - sk.tl > sk.ch.len){ sk.ch = null; sk.wait = 500 + Math.random() * 2500; continue; }
+        streakDraw(g, sk, light);
+      }
     }
     const my = planFx.myst;
     if (my && my.length > 1){   // 🔮 rue mystère : halo qui respire + paillettes qui la parcourent, plus fort que les autres rues
       const br = .55 + .45 * Math.sin(t * 2.1);
       g.save(); g.lineJoin = "round"; g.strokeStyle = light ? `rgba(240,170,0,${.25 + .3 * br})` : `rgba(255,220,110,${.25 + .35 * br})`; g.lineWidth = 10 + 6 * br;
-      if (!light){ g.shadowColor = "rgba(255,210,90,.95)"; g.shadowBlur = 14; }
       g.beginPath(); my.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore();
       let tot = 0; const segL = []; for (let i = 1; i < my.length; i++){ const L = Math.hypot(my[i][0] - my[i - 1][0], my[i][1] - my[i - 1][1]); segL.push(L); tot += L; }
       for (let k = 0; k < 4; k++){ let d = ((t * 22 + k * tot / 4) % (tot || 1)), i = 0; while (i < segL.length - 1 && d > segL[i]){ d -= segL[i]; i++; }
@@ -8388,7 +8456,7 @@
       for (const p of planWalkers){ const L = Math.max(1, Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y)); p.t += dt * p.sp / L;
         if (p.t >= 1){ const o = p.b.e.filter(n => n !== p.a), nx = (o.length ? o : p.b.e)[Math.floor(Math.random() * (o.length || p.b.e.length))]; p.a = p.b; p.b = nx; p.t = 0; }
         const x = X(p.a.x + (p.b.x - p.a.x) * p.t), y = Y(p.a.y + (p.b.y - p.a.y) * p.t);
-        if (!light){ g.shadowColor = "rgba(160,220,255,.9)"; g.shadowBlur = 6; } g.beginPath(); g.arc(x, y, 1.9, 0, 7); g.fill(); g.shadowBlur = 0; }
+        g.save(); g.globalAlpha = .22; g.beginPath(); g.arc(x, y, 4.4, 0, 7); g.fill(); g.restore(); g.beginPath(); g.arc(x, y, 1.9, 0, 7); g.fill(); }
     }
   }
   // 🔑 Superviseur › Plan du quartier : état et « Recharger maintenant »
@@ -8489,7 +8557,7 @@
   // Pendant le geste, la carte bouge en CSS (rien n'est redessiné), puis elle est redessinée une fois le doigt levé. Retour seul sur la maison après 30 s sans toucher.
   // Option carteLibre (Superviseur › Options › Accueil) ; éteinte = l'ancienne carte (toucher la carte = partir).
   const mv = { dx: 0, dy: 0, z: 1 }, MV_ZMIN = .85;
-  let miniView = null, mvIdle = 0, mvSuppress = false, mvTapT = 0, mvTapAt = 0;
+  let miniView = null, mvIdle = 0, mvSuppress = false, mvTapT = 0, mvTapAt = 0, mvDown = 0;   // mvDown : heure du dernier geste en cours (0 = aucun doigt) ; v4.9.16 : pas de redessin pendant un geste
   const clOn = () => { try{ return !!opt("carteLibre") && homeB2On(); }catch(e){ return false; } };
   const mvMoved = () => mv.dx || mv.dy || mv.z !== 1;
   function mvHome(draw){
@@ -8533,14 +8601,23 @@
     const snap = () => { const a = [...P.values()]; if (a.length >= 2) return { m: [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2], d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1 }; return a.length ? { m: a[0], d: 0 } : null; };
     const apply = () => { tilt.style.transformOrigin = "0 0"; tilt.style.transform = `translate(${cur.tx}px,${cur.ty}px) scale(${cur.s})`; tilt.style.setProperty("--inv", 1 / cur.s); };   // la patte garde sa taille
     const rebase = () => { base = { ...cur }; ref = snap(); };
+    let wasFree = false, flat = 0, flatT = 0;   // v4.9.16 : carte penchée au 1er toucher → elle se pose à plat en douceur (0,33 s), le geste commence après
+    const settle = () => {   // fin de geste : on retire le décalage SANS glisser (gest garde « transition: none »), on redessine, puis on rend les transitions
+      mvDown = 0; tilt.style.transform = ""; tilt.style.removeProperty("--inv");
+      try{ drawMiniMap(); }catch(x){}
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!P.size) box.classList.remove("gest"); }));
+    };
     box.addEventListener("pointerdown", e => {
       if (!clOn() || (e.target.closest && e.target.closest("#miniDog"))) return;
       try{ box.setPointerCapture(e.pointerId); }catch(x){}
-      if (!P.size){ base = { tx: 0, ty: 0, s: 1 }; cur = { ...base }; moved = 0; t0 = Date.now(); start = loc(e); }
-      P.set(e.pointerId, loc(e)); rebase(); box.classList.add("gest"); mvBump();
+      if (lotRun) lotStop();   // v4.9.17 : un doigt sur la carte arrête l'animation des trésors
+      mvDown = Date.now();
+      if (!P.size){ base = { tx: 0, ty: 0, s: 1 }; cur = { ...base }; moved = 0; t0 = Date.now(); start = loc(e); wasFree = box.classList.contains("free"); flat = 0;
+        clearTimeout(flatT); if (!wasFree && tilt.classList.contains("tilt")){ flat = 1; box.classList.add("free"); flatT = setTimeout(() => { flat = 0; if (P.size){ base = { tx: 0, ty: 0, s: 1 }; cur = { ...base }; rebase(); box.classList.add("gest"); } }, 340); } }
+      P.set(e.pointerId, loc(e)); rebase(); if (!flat) box.classList.add("gest"); mvBump();
     });
     box.addEventListener("pointermove", e => {
-      if (!P.has(e.pointerId)) return; P.set(e.pointerId, loc(e)); const n = snap(); if (!n || !ref) return;
+      if (!P.has(e.pointerId)) return; P.set(e.pointerId, loc(e)); mvDown = Date.now(); if (flat) return; const n = snap(); if (!n || !ref) return;
       let s = 1; if (n.d && ref.d){ s = n.d / ref.d; const z = mv.z * base.s * s; if (z > 5) s = 5 / (mv.z * base.s); if (z < MV_ZMIN) s = MV_ZMIN / (mv.z * base.s); }
       cur.s = base.s * s; cur.tx = n.m[0] - (ref.m[0] - base.tx) * s; cur.ty = n.m[1] - (ref.m[1] - base.ty) * s;
       if (start && Math.hypot(n.m[0] - start[0], n.m[1] - start[1]) > 8 || P.size > 1) moved = 1;
@@ -8549,29 +8626,32 @@
     const up = e => {
       if (!P.has(e.pointerId)) return; P.delete(e.pointerId);
       if (P.size){ rebase(); return; }
-      box.classList.remove("gest");
-      if (moved){ mvSuppress = true; setTimeout(() => { mvSuppress = false; }, 400); mvCommit(cur.tx, cur.ty, cur.s); tilt.style.transform = ""; tilt.style.removeProperty("--inv"); try{ drawMiniMap(); }catch(x){} mvBump(); return; }
+      clearTimeout(flatT); flat = 0;
+      if (moved){ box.classList.add("gest"); mvSuppress = true; setTimeout(() => { mvSuppress = false; }, 400); mvCommit(cur.tx, cur.ty, cur.s); settle(); mvBump(); return; }
+      mvDown = 0; box.classList.remove("gest");
       if (Date.now() - t0 > 400 || !start) return;
-      const was = box.classList.contains("free"), [x, y] = start, now = Date.now();
+      const was = wasFree, [x, y] = start, now = Date.now();
       mvSuppress = true; setTimeout(() => { mvSuppress = false; }, 400);
       if (now - mvTapAt < 320){ clearTimeout(mvTapT); mvTapAt = 0; mvHome(); toast("🏠 Retour à la maison", 1600); return; }
       mvTapAt = now; clearTimeout(mvTapT);
       if (!was){ box.classList.add("free"); mvBump(); return; }   // carte penchée : le 1er toucher la pose à plat
       mvTapT = setTimeout(() => { mvInfo(x, y); }, 330);
     };
-    box.addEventListener("pointerup", up); box.addEventListener("pointercancel", e => { P.delete(e.pointerId); if (!P.size){ box.classList.remove("gest"); tilt.style.transform = ""; tilt.style.removeProperty("--inv"); } });
+    box.addEventListener("pointerup", up); box.addEventListener("pointercancel", e => { P.delete(e.pointerId); if (!P.size){ clearTimeout(flatT); flat = 0; box.classList.add("gest"); settle(); } });
     box.addEventListener("wheel", e => { if (!clOn()) return; e.preventDefault(); const [x, y] = loc(e), sc = Math.exp(-e.deltaY * .0015); box.classList.add("free"); mvCommit(x - x * sc, y - y * sc, sc); try{ drawMiniMap(); }catch(x){} mvBump(); }, { passive: false });
     const dog = $("#miniDog");
     if (dog){ dog.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && clOn()){ e.preventDefault(); $("#freeWalk").click(); } }); }
+    { const lt = $("#lotBtn"); if (lt) lt.addEventListener("click", e => { e.stopPropagation(); lotShow(); }); }   // v4.9.17 : bouton Trésors
     const lb = $("#legBtn"), gc = $("#goCard");
     if (lb && gc) lb.addEventListener("click", e => { e.stopPropagation(); const o = !gc.classList.contains("legopen"); gc.classList.toggle("legopen", o); lb.setAttribute("aria-expanded", o); $("#legBtnT").textContent = o ? "Légende ✕" : "Légende"; clearTimeout(lb.t); if (o) lb.t = setTimeout(() => { gc.classList.remove("legopen"); lb.setAttribute("aria-expanded", "false"); $("#legBtnT").textContent = "Légende"; }, 7000); });
   }
   function drawMiniMap(){
     const box = $("#miniMap"), cv = $("#miniCv"); if (!box || !cv) return;
+    if (mvDown && Date.now() - mvDown < 3000) return;   // v4.9.16 : un doigt est sur la carte : on ne redessine pas (sinon elle saute sous les doigts) ; le lâcher redessine
     const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
     // v4.9.14 (corrigé le 2/12 22 h) : en carte libre, la carte est dessinée plus grande que l'écran (marge OV tout autour), pour que glisser / dézoomer montre déjà la suite au lieu de bords noirs
     const OV = clOn() ? Math.round(Math.max(W, H) * .3) : 0, CW = W + 2 * OV, CH = H + 2 * OV;
-    for (const el of [cv, $("#miniFx")]) if (el){ el.style.left = el.style.top = OV ? -OV + "px" : ""; el.style.width = OV ? CW + "px" : ""; el.style.height = OV ? CH + "px" : ""; }
+    for (const el of [cv, $("#miniTron"), $("#miniFx")]) if (el){ el.style.left = el.style.top = OV ? -OV + "px" : ""; el.style.width = OV ? CW + "px" : ""; el.style.height = OV ? CH + "px" : ""; }
     let c = game.home;
     if (!c){ try{ const tr = getTraces(), pts = tr.length ? decPoly(tr[tr.length - 1].s, 5) : []; c = pts[0] || null; }catch(e){} }
     $("#miniNone").textContent = c ? "" : "🗺️ Ton quartier apparaîtra ici après ta première balade";
@@ -8587,8 +8667,8 @@
     const dcx = cx + OV, dcy = cy + OV;   // coordonnées dans la toile (avec la marge)
     const XY = p => [dcx + (p.lon - c.lon) * kx / mpp, dcy - (p.lat - c.lat) * 110540 / mpp];
     let nFresh = 0, nUsual = 0; const PL = planUse(), PW = !PL && planWait();   // 🗺️ v4.9.11 : le vrai plan à la place des cases et des chemins
-    if (PL){ try{ planDraw(g, CW, CH, dpr, dcx, dcy, mpp, c, nlight); nFresh = planFx.fresh.length; nUsual = planFx.usualN; }catch(e){} }
-    else { const fx = $("#miniFx"); if (fx && fx.width) fx.width = 0; }
+    if (PL){ try{ planDraw(g, CW, CH, dpr, dcx, dcy, mpp, c, nlight); nFresh = planFx.fresh.length; nUsual = planFx.usualN; }catch(e){} try{ tronLayer(CW, CH, dpr, nlight); }catch(e){} }
+    else { const fx = $("#miniFx"); if (fx && fx.width) fx.width = 0; const tr = $("#miniTron"); if (tr && tr.width) tr.width = 0; tronKey = ""; }
     if (!PL && !PW){
     g.strokeStyle = nuit ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.05)"; g.lineWidth = 1;
     for (let x = (dcx % 26); x < CW; x += 26){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, CH); g.stroke(); }
@@ -8645,15 +8725,73 @@
         g.font = "18px system-ui"; g.textAlign = "center"; g.fillText("🏴‍☠️", x, y + 6); } }
     dog.style.display = ""; dog.style.left = cx + "px"; dog.style.top = cy + "px"; dog.style.backgroundImage = "none"; dog.classList.add("paw"); if (!dog.firstChild) dog.innerHTML = PAW_SVG;
     try{ const pp = PL ? planPct() : null; if (pp && store.get("wouaf-palier", null) == null) store.set("wouaf-palier", palierOf(pp.pct));   // 🏙️ v4.9.14 : point de départ des paliers
-      $("#miniPct").textContent = !game.home ? "" : pp ? `${pp.pct} % des rues` : `${fogStats().pct} %`; }catch(e){}
+      $("#miniPct").textContent = !game.home || clOn() ? "" : pp ? `${pp.pct} % des rues` : `${fogStats().pct} %`; }catch(e){}
     $("#miniTr").textContent = hz ? `${arrowTo(c, hz)} ☁️🏴‍☠️ ${fmtKm(Math.max(0, dist(c, hz) - HUNT_CLOUD))}` : "";    try{ miniTapPlace(); }catch(e){}
     try{ extrasHome(c, hz, sz); }catch(e){}
     try{ lotLine(c, G1 ? hz : null, G1 ? sz : null); }catch(e){}
     try{ reliefTick(cx, cy); }catch(e){}   // 🌃 v4.9.9
   }
   // v4.9.7 : trésor et cadeau argenté = une petite ligne fixe en bas de la carte (direction depuis la maison), plus rien qui bouge sur la carte
+  // v4.9.17 (carte libre) : un seul bouton « Trésors » dans le coin ; toucher = la carte glisse vers le nuage doré du trésor, puis vers le cadeau argenté, puis revient
+  let lotRun = 0, lotTm = [], lotT = null, lotUndo = false;
+  const lotAt = (fn, ms) => lotTm.push(setTimeout(fn, ms)), lotClamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  function lotBtn(c, hz, sz){
+    lotT = c && (hz || sz) ? { c, hz, sz } : null;
+    const b = $("#lotBtn"); if (!b) return;
+    b.hidden = !lotT; const n = $("#lotN"); if (n) n.textContent = lotT ? (hz ? 1 : 0) + (sz ? 1 : 0) : "";
+    if (!lotT && lotRun) lotStop();
+  }
+  function lotStop(){
+    lotTm.forEach(clearTimeout); lotTm = [];
+    const box = $("#miniMap"), tilt = $("#miniTilt");
+    for (const s of ["#lotGlow", "#lotLab"]){ const e = $(s); if (e) e.classList.remove("on"); }
+    if (lotRun && tilt && box){ tilt.style.transition = ""; tilt.style.transform = ""; tilt.style.removeProperty("--inv"); if (lotUndo) box.classList.remove("free"); }
+    lotRun = 0; lotUndo = false;
+  }
+  function lotShow(){
+    if (lotRun){ lotStop(); return; }
+    const T = lotT, box = $("#miniMap"), tilt = $("#miniTilt"); if (!T || !box || !tilt || !clOn()) return;
+    const goals = [];
+    if (T.hz) goals.push({ k: "gold", p: T.hz, r: HUNT_CLOUD, lab: `🏴‍☠️ Trésor · ${fmtKm(Math.max(0, dist(T.c, T.hz) - HUNT_CLOUD))}`, open: () => sheetTreasure() });
+    if (T.sz) goals.push({ k: "silver", p: T.sz, r: SILVER_CLOUD, lab: `🎁 Cadeau argenté · ${fmtM(Math.max(0, dist(T.c, T.sz) - SILVER_CLOUD))}`, open: () => sheetSilver() });
+    if (!goals.length) return;
+    lotRun = 1; mvBump();
+    if (mvMoved()) mvHome();   // la carte se redessine à la maison avant de partir
+    const still = fxReduce(), wasTilt = tilt.classList.contains("tilt") && !box.classList.contains("free");
+    lotUndo = wasTilt; if (wasTilt) box.classList.add("free");   // la carte penchée se pose à plat en douceur (0,35 s), puis ça part
+    const v = miniView; if (!v){ lotStop(); return; }
+    const W = v.W, cs = getComputedStyle(document.documentElement), mapTop = parseFloat(cs.getPropertyValue("--mapTop")) || 0, fl = parseFloat(cs.getPropertyValue("--floatH")) || 150;
+    const inner = { l: 56, r: W - 56, t: mapTop + 90, b: Math.max(mapTop + 220, v.H - fl - 90) };
+    const OV = Math.max(0, -(parseFloat(($("#miniCv") || { style: {} }).style.left) || 0)), kx = 111320 * Math.cos(T.c.lat * Math.PI / 180);
+    let glow = $("#lotGlow"), lab = $("#lotLab");
+    if (!glow){ glow = document.createElement("span"); glow.id = "lotGlow"; glow.className = "lotglow"; box.appendChild(glow); }
+    if (!lab){ lab = document.createElement("button"); lab.id = "lotLab"; lab.className = "lotlab"; lab.type = "button"; box.appendChild(lab); }
+    const t0 = still ? 40 : 720, run = i => {
+      if (!lotRun) return;
+      if (i >= goals.length){ tilt.style.transform = "translate(0px,0px)"; lotAt(lotStop, still ? 0 : 780); return; }
+      const g = goals[i], tx = v.cx + (g.p.lon - T.c.lon) * kx / v.mpp, ty = v.cy - (g.p.lat - T.c.lat) * 110540 / v.mpp;
+      let px = (inner.l + inner.r) / 2 - tx, py = (inner.t + inner.b) / 2 - ty;
+      const lim = Math.max(0, OV - 10), m = Math.max(Math.abs(px), Math.abs(py)); if (m > lim && m > 0){ px *= lim / m; py *= lim / m; }   // on ne sort jamais de la toile dessinée : pas de bord vide
+      if (still) px = py = 0;
+      const gx = lotClamp(tx + px, inner.l, inner.r), gy = lotClamp(ty + py, inner.t, inner.b), rr = lotClamp(g.r / v.mpp, 38, 130);
+      tilt.style.transformOrigin = "0 0"; tilt.style.transition = still ? "none" : "transform .8s cubic-bezier(.4,0,.2,1)"; tilt.style.transform = `translate(${Math.round(px)}px,${Math.round(py)}px)`;
+      glow.className = "lotglow " + g.k; glow.style.cssText = `left:${gx}px;top:${gy}px;width:${2 * rr}px;height:${2 * rr}px`;
+      lab.textContent = g.lab; lab.style.left = lotClamp(gx, 100, W - 100) + "px"; lab.style.top = Math.min(gy + rr * .45 + 6, v.H - fl - 60) + "px";
+      lab.onclick = e => { e.stopPropagation(); lotStop(); try{ g.open(); }catch(x){} };
+      lotAt(() => { glow.classList.add("on"); lab.classList.add("on"); }, t0);
+      lotAt(() => { glow.classList.remove("on"); lab.classList.remove("on"); }, t0 + 1900);
+      lotAt(() => run(i + 1), t0 + 2350);
+    };
+    lotAt(() => run(0), wasTilt && !still ? 380 : 0);
+  }
   function lotLine(c, hz, sz){
     const el = $("#lotLine"); if (!el) return;
+    if (clOn()){   // v4.9.17 : plus de lignes en bas, un seul bouton
+      lotBtn(c, hz, sz); el.hidden = true; if (el.dataset.h){ el.dataset.h = ""; el.innerHTML = ""; }
+      try{ const fl = $("#goFloat"); if (fl) document.documentElement.style.setProperty("--floatH", Math.round(fl.getBoundingClientRect().height) + "px"); }catch(e){}
+      return;
+    }
+    lotBtn(null, null, null);
     const parts = [];
     if (c && hz) parts.push(`<button class="gold" id="llTr" aria-label="Le trésor de la semaine : par là, ${fmtKm(Math.max(0, dist(c, hz) - HUNT_CLOUD))}">🏴‍☠️ ${arrowTo(c, hz)} trésor par là</button>`);
     if (c && sz) parts.push(`<button class="silver" id="llSv" aria-label="Le cadeau argenté : ${fmtM(Math.max(0, dist(c, sz) - SILVER_CLOUD))}">🥈 ${arrowTo(c, sz)} ${fmtM(Math.max(0, dist(c, sz) - SILVER_CLOUD))}</button>`);
@@ -8803,8 +8941,8 @@
     const h = document.documentElement, on = homeB2On();
     h.classList.toggle("homeb2", on); h.classList.toggle("g1", !!opt("g1"));
     const cl = !!opt("carteLibre"); h.classList.toggle("cl", cl);   // 🗺️ v4.9.14
-    { const ev = $("#evDeco"), ec = $("#evCorner"), h1 = document.querySelector("header h1");
-      if (ev && ec && h1){ const want = cl ? ec : h1; if (ev.parentNode !== want){ want.appendChild(ev); try{ renderEvDeco(); }catch(e){} } } }
+    { const ev = $("#evDeco"), g1t = $("#g1Top"), h1 = document.querySelector("header h1");   // v4.9.17 : en carte libre l'Avent est dans le bandeau, avant le dossier de l'enquête
+      if (ev && h1){ const want = cl && g1t ? g1t : h1; if (ev.parentNode !== want){ if (want === g1t) g1t.insertBefore(ev, $("#g1Enq")); else want.appendChild(ev); try{ renderEvDeco(); }catch(e){} } } }
     { const mm = $("#miniMap"), dog = $("#miniDog"); if (mm) mm.setAttribute("aria-label", cl ? "Carte du quartier : pincer pour zoomer, glisser pour bouger, toucher deux fois pour revenir à la maison" : "Partir avec Roxy : touche la carte");
       if (dog){ if (cl){ dog.setAttribute("role", "button"); dog.tabIndex = 0; dog.setAttribute("aria-label", "Partir en balade avec Roxy"); } else { dog.removeAttribute("role"); dog.removeAttribute("tabindex"); dog.removeAttribute("aria-label"); } } }
     if (!on && mvMoved()) mvHome(false);
@@ -9412,7 +9550,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.15";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.17";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",

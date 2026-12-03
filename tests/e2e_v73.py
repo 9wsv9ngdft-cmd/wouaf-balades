@@ -51,9 +51,9 @@ with sync_playwright() as pw:
     top = P.evaluate("document.querySelector('#g1Top').getBoundingClientRect().top")
     check("le bandeau Roxy est tout en haut", 0 <= top <= 60, top)
     foot = P.inner_text("#homeFoot")
-    check("« Wouaf Balades · v4.9.15 » en bas", "Wouaf Balades" in foot and "4.9.15" in foot, foot)
+    check("« Wouaf Balades · v4.9.17 » en bas", "Wouaf Balades" in foot and "4.9.17" in foot, foot)
     ev = P.evaluate("(() => { const e = document.querySelector('#evDeco'); return e && e.parentNode.id + '|' + e.textContent; })()")
-    check("🎄 Avent dans le coin de la carte", ev.startswith("evCorner|") and "Avent" in ev, ev)
+    check("🎄 Avent dans le bandeau du haut (4.9.17)", ev.startswith("g1Top|") and "🎄" in ev, ev)
     check("légende repliée", not P.evaluate("document.querySelector('#miniLeg').offsetParent"))
     P.click("#legBtn"); P.wait_for_timeout(200)
     lt = P.evaluate("document.querySelector('#miniLeg').offsetParent ? document.querySelector('#miniLeg').innerText : ''")
@@ -63,7 +63,8 @@ with sync_playwright() as pw:
     tiers = P.evaluate("window.__wouaf.planFxFresh().map(q => q[4])")
     check("dégradé : rues à 1 mois (niveau 3) et à 3 jours (pas dans le doré)", 3 in tiers, sorted(set(tiers)))
     P.screenshot(path="/tmp/v73_home.png")
-    # la carte bouge sans lancer la balade
+    # la carte bouge sans lancer la balade (4.9.16 : la carte penchée se pose d'abord à plat ; ici on la pose avant)
+    P.evaluate("document.querySelector('#miniMap').classList.add('free')"); P.wait_for_timeout(450)
     box = P.locator("#miniMap").bounding_box()
     cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] * .65
     P.mouse.move(cx, cy); P.mouse.down(); P.mouse.move(cx - 60, cy - 40, steps=6); P.mouse.up(); P.wait_for_timeout(500)
@@ -74,7 +75,7 @@ with sync_playwright() as pw:
     z = P.evaluate("window.__wouaf.getMv().z")
     check("zoom (molette / pincer)", z > 1.3, z)
     # pincer à deux doigts (événements pointer)
-    P.evaluate("window.__wouaf.mvHome()")
+    P.evaluate("window.__wouaf.mvHome(); document.querySelector('#miniMap').classList.add('free')")
     zz = P.evaluate("""(() => { const box = document.querySelector('#miniMap'), r = box.getBoundingClientRect(), X = r.left + r.width / 2, Y = r.top + r.height * .6;
       const ev = (t, id, x, y) => box.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: y, bubbles: true, pointerType: 'touch', isPrimary: id === 1 }));
       ev('pointerdown', 1, X - 30, Y); ev('pointerdown', 2, X + 30, Y);
@@ -86,10 +87,10 @@ with sync_playwright() as pw:
     check("toile plus grande que l'écran (marge tout autour)", ov[0] > ov[1] * 1.4 and ov[2] < -50, ov)
     inv = P.evaluate("""(() => { const box = document.querySelector('#miniMap'), r = box.getBoundingClientRect(), X = r.left + r.width / 2, Y = r.top + r.height * .6;
       const ev = (t, id, x, y) => box.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: y, bubbles: true, pointerType: 'touch' }));
-      window.__wouaf.mvHome(); ev('pointerdown', 1, X - 30, Y); ev('pointerdown', 2, X + 30, Y); ev('pointermove', 1, X - 60, Y); ev('pointermove', 2, X + 60, Y);
+      window.__wouaf.mvHome(); document.querySelector('#miniMap').classList.add('free'); ev('pointerdown', 1, X - 30, Y); ev('pointerdown', 2, X + 30, Y); ev('pointermove', 1, X - 60, Y); ev('pointermove', 2, X + 60, Y);
       const v = parseFloat(document.querySelector('#miniTilt').style.getPropertyValue('--inv')); ev('pointerup', 1, X - 60, Y); ev('pointerup', 2, X + 60, Y); return v; })()""")
     check("pendant le pincement, la patte garde sa taille (--inv)", inv and inv < .8, inv)
-    P.evaluate("window.__wouaf.mvHome()")
+    P.evaluate("window.__wouaf.mvHome(); document.querySelector('#miniMap').classList.add('free')")
     P.mouse.move(cx, cy); P.mouse.down()
     for k in range(1, 9): P.mouse.move(cx + 300, cy + 300 * (k % 2), steps=3); P.mouse.move(cx, cy, steps=1)
     P.mouse.up(); P.wait_for_timeout(300)
@@ -97,7 +98,7 @@ with sync_playwright() as pw:
         P.mouse.move(cx, cy); P.mouse.down(); P.mouse.move(cx + 350, cy + 350, steps=8); P.mouse.up(); P.wait_for_timeout(200)
     mv = P.evaluate("window.__wouaf.getMv()")
     check("on ne part pas au-delà du plan (1,1 km au plus)", (mv["dx"] ** 2 + mv["dy"] ** 2) ** .5 <= 1101, mv)
-    P.evaluate("window.__wouaf.mvHome()"); P.mouse.move(cx, cy)
+    P.evaluate("window.__wouaf.mvHome(); document.querySelector('#miniMap').classList.add('free')"); P.mouse.move(cx, cy)
     for _ in range(8): P.mouse.wheel(0, 500); P.wait_for_timeout(60)
     check("dézoom limité (0,85)", abs(P.evaluate("window.__wouaf.getMv().z") - .85) < .01, P.evaluate("window.__wouaf.getMv().z"))
     # double toucher = retour maison
@@ -118,7 +119,7 @@ with sync_playwright() as pw:
     check("toucher une rue jamais faite : « Jamais faite »", "Jamais faite" in t2 or "Rue mystère" in t2, "")
     check("toucher la carte ne lance pas la balade", not P.evaluate("!!window.__wouaf.state.walk"))
     # la patte lance la balade
-    P.evaluate("window.__wouaf.mvHome()"); P.wait_for_timeout(300)
+    P.evaluate("window.__wouaf.mvHome(); document.querySelector('#miniMap').classList.add('free')"); P.wait_for_timeout(300)
     P.click("#miniDog", force=True); P.wait_for_timeout(500)
     check("toucher la patte : « On y va ? »", P.locator("#chFree").is_visible())
     # l'animation repart après une fiche
