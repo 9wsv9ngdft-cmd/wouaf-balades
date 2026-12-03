@@ -974,3 +974,11 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - La limite de 1,1 km (`mvCommit`) reste, sauf quand on est déjà plus loin (trésor lointain) : on peut revenir, pas aller plus loin.
 - 🧩 **Rues autour d'un trésor lointain** (`lotFarLoad`) : si le nuage dépasse du plan (1,4 km), rues, parcs et eau à 1,1 km autour de LUI (Overpass), seulement quand on le choisit, gardés en mémoire (rien au lancement), dessinés sur l'accueil seulement, sans immeubles ; le % des rues, la rue mystère et Propose-moi ne changent pas.
 - Tests : `tests/e2e_v74.py` (choix, centrage, retour, ligne grisée, trésor lointain et ses rues). ⚠️ Parties 3D de `e2e_v73` non relancées (three.js absent).
+
+## Version 4.9.19 « Croquette » (APP_NUM 64, libellé 4.9.19 ; « Faisons tout le reste » d'Éric le 3/12 ; mise en ligne sur son « Vas-y, mets en ligne » le 3/12 ; ancienne version : branche `ancienne-4.9.18`)
+- 🐛 **Recalage au lancement** (`recale`, app de l'écran d'accueil seulement) : fiche invisible ouverte puis fermée (2 images) à l'ouverture et au retour dans l'app,
+  contre le décalage image / zones tactiles de l'iPhone (cause probable, non reproduite). Jamais en balade, sous un doigt ni par-dessus une fiche.
+- 🧭 **Plus de bouton Accueil** : Balades · Défier · Roxy (au centre) · Album · Moi ; retour par Fermer, ✕ ou « ← Accueil ».
+- 🔎 **Pages jamais ouvertes** (`DECOUV`) : tableau de bord (par promeneur ayant accepté les statistiques, à partir de 3 jours mesurés) ; « Tu connais… ? »
+  (Montre-moi / Pas pour moi) sur la 3e carte du Point du jour (option `decouvre` ; Éric : aperçu). Aucune nouvelle donnée envoyée ; réponses dans `wouaf-decouv`.
+- Tests : `tests/e2e_v75.py`. `e2e_v61.py` échoue toujours sur « novembre » (date du jour).

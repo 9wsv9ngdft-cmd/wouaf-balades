@@ -280,7 +280,10 @@
   #walkbar .photo{background:rgba(255,255,255,.18);color:#fff}
   .modal{position:fixed;inset:0;background:rgba(20,30,22,.45);display:none;align-items:flex-end;justify-content:center;z-index:2000}
   .modal.open{display:flex}
+  .modal.recale{opacity:0;pointer-events:none}   /* v4.9.19 : recalage invisible des zones tactiles de l'iPhone */
   .modal{overscroll-behavior:contain}
+  .popdec{margin:12px 0 4px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);text-align:center} .popdec p{margin:0 0 8px} .popdec p:last-child{margin:0}
+  .popdecb{display:flex;gap:8px} .popdecb button{flex:1;margin:0}
   body.locked{position:fixed;left:0;right:0;overflow:hidden}
   .sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:0;max-height:90vh;max-height:90dvh;overflow:auto;display:flex;flex-direction:column;position:relative}
   .sheet .sbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 18px 14px}
@@ -1277,7 +1280,7 @@
   </details></footer>
 </main>
 
-<nav id="tabbar" aria-label="Navigation"><button data-t="home" class="on"><i>🏠</i><span>Accueil</span></button><button data-t="balades" id="tabBal"><i>🗺️</i><span>Balades</span></button><button data-t="duel"><i>⚔️</i><span>Défier</span></button><button data-t="roxy"><i>🐶</i><span>Roxy</span></button><button data-t="album"><i>📸</i><span>Album</span></button><button data-t="moi"><i>👤</i><span>Moi</span></button></nav>
+<nav id="tabbar" aria-label="Navigation"><button data-t="balades" id="tabBal"><i>🗺️</i><span>Balades</span></button><button data-t="duel"><i>⚔️</i><span>Défier</span></button><button data-t="roxy"><i>🐶</i><span>Roxy</span></button><button data-t="album"><i>📸</i><span>Album</span></button><button data-t="moi"><i>👤</i><span>Moi</span></button></nav>
 
 <div id="walkbar" role="region" aria-label="Balade en cours">
   <div id="walkBanner" class="wbanner" hidden><span id="wbText"></span><div class="wbb"><button id="wbA"></button><button id="wbB"></button></div></div>
@@ -1321,7 +1324,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-03.094012";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-03.121322";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2326,8 +2329,10 @@
     window.scrollTo(0, lockY); lockY = null;
     setTimeout(() => { try{ fitHome(); }catch(e){} }, 30);
   }
+  var recaling = false;   // v4.9.19 : recalage invisible en cours (voir recale)
+  function recaleEnd(){ if (!recaling) return false; recaling = false; $("#modal").classList.remove("recale"); return true; }
   function openSheet(html){
-    popOpen = false;
+    popOpen = false; recaleEnd();   // une vraie fiche prend la place
     try{ const m = /<h2[^>]*>([\s\S]*?)<\/h2>/.exec(html); if (m) useTrack(m[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()); }catch(e){}
     const s = $("#sheet");
     s.innerHTML = `<button class="sheetx" id="sheetX" aria-label="Fermer">✕</button><div class="sbody">${html}</div>`;
@@ -2416,7 +2421,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true, myst:true, mystCs:10, planRoutes:true, carteLibre:true, fxQuartier:true, fxMyst:true, fxCouronne:true };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true, myst:true, mystCs:10, planRoutes:true, carteLibre:true, decouvre:true, fxQuartier:true, fxMyst:true, fxCouronne:true };
   const opt = k => { if (k === "carteLibre" && window.__NOCL) return false;   /* tests d'avant la 4.9.14 */ let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; let applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -4388,6 +4393,41 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden){ useTime(); useStart = null; sendUsage(); } else { useStart = Date.now(); useOpen(); } });
   window.addEventListener("pagehide", () => { useTime(); sendUsage(true); });
 
+  // 🔎 v4.9.19 (Éric, 3/12) : les pages jamais ouvertes. Rien de nouveau n'est compté ni envoyé : on relit les « pages vues » déjà acceptées (14 jours).
+  // m = débuts des noms sous lesquels la page est comptée. « Pas pour moi » reste sur le téléphone (clé wouaf-decouv).
+  const DECOUV = [
+    { id:"enq", n:"Carnet d'enquête", q:"le carnet d'enquête", ic:"🕵️", m:["🕵️ Carnet d'enquête"], on:() => enqOn(), go:() => sheetEnquetes() },
+    { id:"chat", n:"Tchat", q:"le tchat avec Roxy", ic:"💬", m:["💬 Tchat", "💬 Roxy"], go:() => sheetChat() },
+    { id:"journal", n:"Journal de bord", q:"le journal de bord", ic:"📖", m:["📖 Journal de bord", "📖 Le journal"], go:() => sheetJournal() },
+    { id:"balades", n:"Mes balades", q:"la page Mes balades", ic:"🗺️", m:["🗺️ Mes balades"], on:() => rang(), go:() => sheetBalades() },
+    { id:"album", n:"Album", q:"l'album", ic:"📸", m:["📸 Album"], on:() => rang(), go:() => sheetAlbum() },
+    { id:"explo", n:"Carte d'exploration", q:"la carte d'exploration", ic:"☁️", m:["🗺️ Carte d'exploration"], go:() => openExplore() },
+    { id:"chaleur", n:"Carte de chaleur", q:"la carte de chaleur", ic:"🔥", m:["🔥 Carte de chaleur", "🔥 Ma carte de chaleur"], go:() => sheetHeat() },
+    { id:"rang", n:"Classement", q:"le classement de la semaine", ic:"🏆", m:["🏆 Le classement"], go:() => sheetRanks("week") },
+    { id:"copains", n:"Copains", q:"la page des copains de Roxy", ic:"🐕", m:["🐕 Les copains"], go:() => sheetCopains() },
+    { id:"avent", n:"Calendrier de l'Avent", q:"le calendrier de l'Avent", ic:"🎄", m:["🎄 Le calendrier", "🎉 Événements spéciaux"], on:() => !!aventDayNum(), go:() => sheetEvents() },
+  ];
+  const decNever = (page, names) => !names.some(n => page.m.some(m => n.startsWith(m)));
+  const DEC_KEY = "wouaf-decouv", DEC_MIN = 3, DEC_AGAIN = 14;   // au moins 3 jours mesurés ; une même page n'est pas reproposée avant 14 jours
+  const decState = () => Object.assign({ no:{}, shown:{}, day:"", id:"" }, store.get(DEC_KEY, {}) || {});
+  // la page à proposer aujourd'hui (la même toute la journée), ou null. Le testeur voit un aperçu, sans rien compter.
+  function decPick(){
+    try{
+      if (!opt("decouvre") || !profile.walker) return null;
+      const test = isTester(); if (!test && !useOn()) return null;   // seulement avec l'accord déjà donné pour les statistiques
+      const days = Object.values(store.get(USE_KEY, {})); if (!test && days.length < DEC_MIN) return null;
+      const names = days.flatMap(d => Object.keys(d.p || {})), st = decState(), today = dIso(Date.now()), now = Date.parse(today);
+      const ok = p => !st.no[p.id] && (!p.on || p.on()) && (test || decNever(p, names));
+      if (st.day === today){ const p = DECOUV.find(x => x.id === st.id); return p && ok(p) ? p : null; }
+      const p = DECOUV.find(x => ok(x) && !(st.shown[x.id] && now - Date.parse(st.shown[x.id]) < DEC_AGAIN * 86400000));
+      return p || null;
+    }catch(e){ return null; }
+  }
+  function decShown(id){ const st = decState(), today = dIso(Date.now()); st.day = today; st.id = id; st.shown[id] = today; store.set(DEC_KEY, st); }   // seulement une fois la carte vraiment vue
+  function decRefuse(id){ const st = decState(); st.no[id] = 1; store.set(DEC_KEY, st); }
+  const decHTML = p => `<div class="popdec" id="popDec"><p><b>${p.ic} Tu connais ${esc(p.q)} ?</b>${isTester() ? "<br><small>🧪 aperçu pour toi</small>" : ""}</p>
+    <div class="popdecb"><button id="popDecGo">Montre-moi</button><button class="ghost" id="popDecNo">Pas pour moi</button></div></div>`;
+
   // 📲 bouton « Sortir Roxy » sur l'écran d'accueil (app Raccourcis d'Apple : un vrai widget n'est pas possible pour une web app)
   const SHORTCUT_URL = "https://www.icloud.com/shortcuts/752fa82ea18c43caa619a8998b7d29fb";   // lien iCloud du raccourci partagé par Éric (à remplir) → bouton « Télécharger le raccourci »
   // « webapp:// » (iOS 26) ouvre l'app Wouaf de l'écran d'accueil au lieu de Safari (testé par Éric le 14/11 : cette forme-là, sans https)
@@ -4445,6 +4485,7 @@
       ${sw("carteLibre", "🗺️ Carte libre sur l'accueil", "pincer pour zoomer, glisser, toucher une rue ; on part en touchant la patte de la maison ; Roxy et la tirelire dans un seul bandeau en haut. Éteint : toucher la carte = partir")}
       ${sw("myst", "🔮 Rue mystère du jour", "une rue jamais faite qui brille, différente pour chacun ; la parcourir rapporte le montant ci-dessus")}
       ${sw("planRoutes", "« Propose-moi » plus malin", "boucles tracées sur les vraies rues du plan, par les rues pas faites (avec le vrai plan)")}
+      ${sw("decouvre", "🔎 " + esc(DOG) + " fait découvrir les pages", "dans le Point du jour : « Tu connais… ? » pour une page jamais ouverte, seulement pour qui a accepté les statistiques")}
       ${sw("rangement", "Nouveau rangement des menus", "onglet Mes balades, Album en fiche, menu Moi allégé, Roxy avec Propose-moi, plus de série")}
       <h3 class="optt">🎬 Animations</h3>
       ${sw("planFx", "Carte qui vit", "pointillés dorés qui avancent, étincelles, fenêtres la nuit, petits promeneurs (avec le vrai plan)")}${sw("fxRelief", "Relief de la carte à l'ouverture", "0,8 s, à la 1re ouverture du jour, sans rien télécharger")}${sw("fxFin", "Fin de balade en 3D", "le tracé se dessine, la caméra s'envole, puis le récap")}${sw("fxCoffre", "Coffre, trésor et cadeau argenté en 3D", "le coffre s'ouvre, les pièces volent jusqu'à la tirelire")}${sw("fxAnnee", "« Ton année avec " + esc(DOG) + " » le 31 décembre", "survol de toutes les balades de l'année, une fois")}${sw("fxQuartier", "Le quartier qui se lève", "aux paliers de 10, 25, 50, 75, 100 % des rues : les immeubles poussent, tes rues s'allument")}${sw("fxMyst", "La rue mystère qui s'embrase", "à la fin de la balade où elle a été trouvée, à la place du tracé du jour")}${sw("fxCouronne", "La couronne en 3D", "prise, volée, et le podium du lundi")}
@@ -4757,19 +4798,18 @@
     if (sheetOpen) closeSheet();
     const mark = x => document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.t === x));
     setTimeout(() => {
-      if (t === "home"){ if (document.body.classList.contains("page")) switchTab("walks"); }
-      else if (t === "roxy") sheetRoxy();
+      if (t === "roxy") sheetRoxy();
       else if (t === "rank") sheetRanks();
       else if (t === "duel") tabDuel();
       else if (t === "balades") sheetBalades();
       else if (t === "album" && rang()) sheetAlbum();
       else if (t === "album"){ switchTab("prog"); setTimeout(() => { const g = $("#phGrid"); if (g) g.scrollIntoView({ behavior:"smooth", block:"center" }); }, 80); }
       else if (t === "moi") openMenu();
-      mark(t === "roxy" || t === "rank" || t === "moi" || t === "duel" || t === "balades" ? "home" : t);
+      mark(t === "album" && !rang() ? t : "");   // v4.9.19 : plus de bouton Accueil (on revient par Fermer, ✕ ou « ← Accueil »)
     }, sheetOpen ? 140 : 0);
   }
   document.querySelectorAll("#tabbar button").forEach(b => b.addEventListener("click", () => tabGo(b.dataset.t)));
-  new MutationObserver(() => { const pg = document.body.classList.contains("page"); if (!pg) document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.t === "home")); }).observe(document.body, { attributes:true, attributeFilter:["class"] });
+  new MutationObserver(() => { const pg = document.body.classList.contains("page"); if (!pg) document.querySelectorAll("#tabbar button.on").forEach(b => b.classList.remove("on")); }).observe(document.body, { attributes:true, attributeFilter:["class"] });
   function sheetMoney(){
     const d = new Date(), m0 = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
     const ws = walksBetween(m0, Date.now() + 1);
@@ -5276,6 +5316,7 @@
     const soonN = aventSoon();
     if (soonN) gains.unshift(`🎄 <b>Calendrier de l'Avent dans ${soonN} jour${soonN > 1 ? "s" : ""}</b> : une case par jour, jusqu'à 1 500 🪙. Ouvre l'app chaque jour pour n'en rater aucune !`);
     const avHTML = ad ? `<button class="avpopbtn" id="popAvent">🎄 ${aventState().got[ad] ? `Case du ${ad} ouverte ✓ · voir ma scène` : `Ouvre ta case du ${ad} décembre (+${aPlan.cs} 🪙)`}</button>` : "";
+    const dec = decPick();
     const cards = [
       `<div class="popdog">${roxyHTML(accList(game.acc))}</div><h2>Aujourd'hui avec ${DOG}</h2>
         <p class="poplead">${walked ? `✓ Tu m'as sortie aujourd'hui. Merci ! 💛` : `Je dois sortir aujourd'hui. Toi : <b>pas encore de balade</b>.`}</p>
@@ -5284,6 +5325,7 @@
       `<div class="dc-ic">🎁</div><h2>À gagner aujourd'hui</h2>${avHTML}<ul class="popgain">${gains.map(x => `<li>${x}</li>`).join("")}</ul>${rang() ? `<button class="ghost" id="popMis">📋 Toutes les missions du jour</button>` : ""}`,
       `<div class="dc-ic">💡</div><h2>Le savais-tu ?</h2><p class="poptip">${esc(POP_TIPS[doy % POP_TIPS.length])}</p>
         <p class="popwhy">🐕 ${esc(POP_WHY[doy % POP_WHY.length])}</p>
+        ${dec ? decHTML(dec) : ""}
         <p class="howto">À demain ! Ouvre-moi chaque jour 🐾</p>`
     ];
     let i = 0; popT0 = Date.now(); popMax = 0;
@@ -5295,6 +5337,9 @@
       popOpen = true;
       const n = $("#popNext"); if (n) n.onclick = () => { if (i < cards.length - 1){ i++; draw(); } else closeSheet(); };
       const p = $("#popPrev"); if (p) p.onclick = () => { i--; draw(); };
+      if (dec && i === 2 && !isTester()) decShown(dec.id);
+      const dg = $("#popDecGo"); if (dg) dg.onclick = () => { popOpen = false; closeSheet(); setTimeout(dec.go, 150); };
+      const dn2 = $("#popDecNo"); if (dn2) dn2.onclick = () => { if (!isTester()) decRefuse(dec.id); $("#popDec").innerHTML = "<p>C'est noté 🐾</p>"; cards[2] = cards[2].replace(decHTML(dec), ""); };
       const j = $("#popJournal"); if (j) j.onclick = () => { popOpen = false; closeSheet(); setTimeout(sheetJournal, 150); };
       const pm = $("#popMis"); if (pm) pm.onclick = () => { popOpen = false; closeSheet(); setTimeout(sheetToday, 150); };
       const av = $("#popAvent"); if (av) av.onclick = () => { popOpen = false; closeSheet(); setTimeout(() => { const d = aventDayNum(); if (d && aventPending()) aventOpen(d); else sheetEvents(); }, 150); };
@@ -6618,7 +6663,9 @@
           const ks = Object.keys(us.days || {}).sort().slice(-7); let o = 0, sec = 0; const pg = {};
           for (const k of ks){ const x = us.days[k]; o += x.o || 0; sec += x.s || 0; for (const p in x.p || {}) pg[p] = (pg[p] || 0) + x.p[p]; }
           const top = Object.entries(pg).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([p, n]) => `${esc(p)} ${n}`).join(" · ");
-          return `📱 7 derniers jours : ${o} ouverture${o > 1 ? "s" : ""} · ${fmtMin(Math.round(sec / 60))} dans l'app${top ? `<br><small>👀 ${top}</small>` : ""}<br>`; })()}
+          const all = Object.keys(us.days || {}), names = all.flatMap(k => Object.keys((us.days[k] || {}).p || {}));
+          const never = DECOUV.filter(p => ((p.id !== "balades" && p.id !== "album") || rang()) && (p.id !== "enq" || (opt("enq") && !opt("enqNo" + enqSlug(d.walker)))) && (p.id !== "avent" || aventDayNum()) && decNever(p, names)).map(p => `${p.ic} ${esc(p.n)}`);
+          return `📱 7 derniers jours : ${o} ouverture${o > 1 ? "s" : ""} · ${fmtMin(Math.round(sec / 60))} dans l'app${top ? `<br><small>👀 ${top}</small>` : ""}<br>${!all.length ? "" : all.length < DEC_MIN ? `<small>👻 Pages jamais ouvertes : pas encore assez de jours</small><br>` : never.length ? `<small class="dnever">👻 Jamais ouvert (${all.length} derniers jours avec l'app) : ${never.join(" · ")}</small><br>` : ""}`; })()}
         ${(() => { const du = (j.duels || []).find(x => sameN(x.from, d.walker) || sameN(x.to, d.walker)); if (!du) return ""; const me = sameN(du.from, d.walker), op = me ? du.to : du.from, sc = du.score;
           return `⚔️ Duel avec ${escN(op)} : ${du.status === "pending" ? "en attente de réponse" : `${me ? sc.a : sc.b} – ${me ? sc.b : sc.a}`} (${DUEL_TYPE[du.type]})<br>`; })()}
         ${l ? `🐾 Dernière : ${l.toLocaleDateString("fr-FR", { weekday:"short", day:"numeric" })} à ${hm(l)}, ${fmtMin(last.min)} · ${fmtKm(last.m)} · +${last.cs} 🪙${last.pp ? " · 💧" : ""}${last.cc ? " · 💩" : ""}` : "Pas encore de balade"}
@@ -9086,6 +9133,22 @@
     if (e.target.closest && e.target.closest(".leaflet-container, #sheet, #surp")) return;
     if (e.cancelable) e.preventDefault();
   }, { passive:false });
+  // 🐛 v4.9.19 (Éric, 3/12) : app de l'écran d'accueil : au lancement, l'image et les zones qui réagissent au doigt peuvent être décalées (on vise un onglet, l'iPhone
+  // comprend « carte »). Ouvrir puis fermer une fiche remet tout en place : on le refait tout seul, invisible (2 images), à l'ouverture et au retour dans l'app.
+  // Jamais en balade, sous un doigt, ni par-dessus une vraie fiche. Cause probable, pas prouvée (impossible à reproduire hors iPhone).
+  let recaleTouch = 0;
+  ["touchstart", "touchmove", "touchend"].forEach(t => document.addEventListener(t, () => { recaleTouch = Date.now(); }, { capture:true, passive:true }));
+  function recale(){
+    if (!(window.__recale || navigator.standalone) || recaling || document.hidden || state.walk || lockY != null || $("#modal").classList.contains("open") || !onHome() || Date.now() - recaleTouch < 800) return false;
+    recaling = true; $("#modal").classList.add("recale", "open"); lockBody();
+    const done = () => { if (!recaleEnd()) return; $("#modal").classList.remove("open"); unlockBody(); recale.n = (recale.n || 0) + 1; };
+    requestAnimationFrame(() => requestAnimationFrame(done)); setTimeout(done, 400);   // filet : jamais bloqué si l'écran ne se redessine pas
+    return true;
+  }
+  const recaleSoon = list => list.forEach(t => setTimeout(() => { try{ recale(); }catch(e){} }, t));
+  recaleSoon([700, 1800, 3600]);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) recaleSoon([350, 1400]); });
+  window.addEventListener("pageshow", () => recaleSoon([500]));
   // 📏 v4.6 (lot 1, Éric 20/11 18 h 37 : « au bout de ~10 s tout saute vers le haut, le noir revient en bas ») : diagnostic visible SEULEMENT par le superviseur,
   // 20 s après l'ouverture (et au retour dans l'app) : les mesures d'écran 4 fois par seconde et le moment où elles changent. Éric fait des captures avant / après le saut.
   // Rien n'est envoyé. Coupé / rallumé dans Superviseur › 📏.
@@ -9624,7 +9687,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.18";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.19";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -9939,7 +10002,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS;
     try{ if (planLoaded) planMapsAll(); }catch(e){} };   // 🗺️ v4.9.12 : option « même plan partout » allumée / éteinte
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>
