@@ -549,17 +549,19 @@ async function dchBadge(env, qui, eauP, dev){
     if (eauP === "off" && !a.waterStart) return a.measured ? `L'eau est déjà coupée, ${m.name} 👍` : `L'eau n'était pas notée comme ouverte, ${m.name}.`;
     if (a.waterStart){
       if (eauP !== "off" && now - a.waterStart < 10000) return `Déjà noté, ${m.name} 👍`;
-      act[m.id] = Object.assign({}, a, { waterStart: null, waterMs: (a.waterMs || 0) + now - a.waterStart });
+      act[m.id] = Object.assign({}, a, { waterStart: null, waterMs: (a.waterMs || 0) + now - a.waterStart, cuts: (a.cuts || 0) + 1 });
       await dchPut(env, "act", act);
-      return `💧 Douche finie : ${Math.round((act[m.id].waterMs) / 60000)} min sous l'eau, environ ${Math.round(dchEau(act[m.id], cfg, now).l)} L. Badge la porte en sortant.`;
+      return `💧 Eau coupée : ${Math.round((act[m.id].waterMs) / 60000)} min sous l'eau, environ ${Math.round(dchEau(act[m.id], cfg, now).l)} L. 🌱 Chaque coupure compte ! Rebadge la porte en sortant.`;
     }
+    const again = (a.waterMs || 0) > 0;
     act[m.id] = Object.assign({}, a, { waterStart: now, measured: true, noShower: false });
     await dchPut(env, "act", act);
-    return `🚿 Bonne douche, ${m.name} ! Chrono de l'eau lancé.`;
+    return again ? `🚿 Eau remise, ${m.name} ! Le chrono repart (déjà ${Math.round(dchEau(a, cfg, now).l)} L).` : `🚿 Bonne douche, ${m.name} ! ${dchPick(DCH_HI)}`;
   }
   if (now - a.start < 20000) return `Déjà noté, ${m.name} 👍 Rebadge en sortant.`;
   const w = dchEau(Object.assign({}, a, { end: now }), cfg, now);
   const l = Math.round(w.l * 10) / 10, cost = Math.round(w.l * cfg.cost * 100) / 100;
+  const cuts = a.waterStart ? (a.cuts || 0) : Math.max(0, (a.cuts || 0) - 1);
   const s = { id: "s" + now.toString(36) + Math.random().toString(36).slice(2, 6), who: m.id, name: m.name, start: a.start, end: now,
     bathMs: now - a.start, waterMs: Math.round(w.ms), mode: w.mode, liters: l, cost, demo: false };
   const sess = await dchGet(env, "sess", []);
@@ -571,6 +573,7 @@ async function dchBadge(env, qui, eauP, dev){
     const moy = avant.reduce((t, x) => t + x.liters, 0) / avant.length;
     msg += l <= moy * 0.9 ? ` 👏 ${Math.round(moy - l)} L économisés par rapport à ta moyenne !` : l >= moy * 1.1 ? ` Un peu plus que ta moyenne (${Math.round(moy)} L).` : ` Pile dans ta moyenne.`;
   }
+  if (cuts > 0) msg += ` 🌱 Tu as coupé l'eau ${cuts === 1 ? "une fois" : cuts + " fois"} pendant la douche : bravo !`;
   return msg + " 💡 " + dchPick(DCH_TIPS);
 }
 async function douches(req, env, path){

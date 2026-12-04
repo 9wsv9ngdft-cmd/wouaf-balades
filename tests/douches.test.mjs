@@ -54,3 +54,18 @@ test("douches : même raccourci pour tous, reconnu par le nom de l'iPhone", asyn
   await w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op: { op: "setCfg", cfg: s.cfg } }) }), env, {});
   assert.match(await b("iPhone 15 Pro"), /Déjà noté, Papa/);
 });
+
+test("douches : couper et remettre l'eau pendant la douche (Siri)", async () => {
+  const w = await loadWorker(), env = makeEnv();
+  const b = async q => (await w.fetch(new Request("https://w.test/douches/badge?qui=Tom" + q), env, {})).text();
+  await b(""); await b("&eau=on");
+  const shift = async (k, ms) => { const s = await (await w.fetch(new Request("https://w.test/douches"), env, {})).json(); s.act.tom[k] -= ms; s.act.tom.start -= ms;
+    await w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op: { op: "setAct", mid: "tom", a: s.act.tom } }) }), env, {}); };
+  await shift("waterStart", 3 * 60000);
+  assert.match(await b("&eau=off"), /Eau coupée : 3 min/);           // savon
+  assert.match(await b("&eau=on"), /Eau remise, Tom ! .* 30 L/);
+  await shift("waterStart", 2 * 60000);
+  assert.match(await b("&eau=off"), /Eau coupée : 5 min/);           // fin de la douche
+  const fin = await b("");
+  assert.match(fin, /environ 50 L/); assert.match(fin, /coupé l'eau une fois/);
+});
