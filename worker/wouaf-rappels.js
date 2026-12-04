@@ -450,7 +450,7 @@ async function honorsAll(env, now){
 // Gardé : prénoms, heures d'entrée / sortie, durées, litres, coût. Ni position ni e-mail.
 //   GET  /douches              → { cfg, act, sess }
 //   POST /douches  { op }      → applique l'opération, renvoie l'état
-//   GET  /douches/badge?qui=Prénom[&eau=1] → phrase pour la notification du raccourci NFC
+//   GET  /douches/badge?qui=Prénom → porte (entrée / sortie) ; &eau=on / &eau=off (Siri : « je prends ma douche » / « j'ai fini ») ; &eau=1 = bascule
 // ======================================================================================
 const DCH_COLORS = ["#0a5f8a","#e8553a","#18a7b5","#8e5bd6","#e0a100","#2f9e5b","#d6457f","#556270"];
 const DCH_DEF = { flow: 10, deduct: 3, cost: 0.01, members: [] };
@@ -502,7 +502,8 @@ async function dchApply(env, o){
     return dchPut(env, "sess", sess.filter(s => !ids.has(s.id)));
   }
 }
-async function dchBadge(env, qui, eau){
+async function dchBadge(env, qui, eauP){
+  const eau = eauP === "1" || eauP === "on" || eauP === "off";
   const now = Date.now(), nom = String(qui || "").trim().slice(0, 30);
   if (!nom) return "Il manque le prénom dans le lien (…/douches/badge?qui=Prénom).";
   const cfg = Object.assign({}, DCH_DEF, (await dchGet(env, "cfg", null)) || {});
@@ -515,20 +516,23 @@ async function dchBadge(env, qui, eau){
   }
   const act = await dchGet(env, "act", {}), a = act[m.id];
   if (!a){
+    if (eauP === "off") return `Tu n'étais pas noté dans la salle de bain, ${m.name}. Rien à arrêter.`;
     act[m.id] = { start: now, waterStart: eau ? now : null, waterMs: 0, measured: !!eau, noShower: false };
     await dchPut(env, "act", act);
     return eau ? `🚿 Eau ouverte, ${m.name} ! Chrono lancé à ${dchHeure(now)}.` : `🚿 C'est parti, ${m.name} ! Entrée à ${dchHeure(now)}. Rebadge en sortant.`;
   }
   if (eau){
+    if (eauP === "on" && a.waterStart) return `L'eau tourne déjà, ${m.name} 👍`;
+    if (eauP === "off" && !a.waterStart) return a.measured ? `L'eau est déjà coupée, ${m.name} 👍` : `L'eau n'était pas notée comme ouverte, ${m.name}.`;
     if (a.waterStart){
-      if (now - a.waterStart < 10000) return `Déjà noté, ${m.name} 👍`;
+      if (eauP !== "off" && now - a.waterStart < 10000) return `Déjà noté, ${m.name} 👍`;
       act[m.id] = Object.assign({}, a, { waterStart: null, waterMs: (a.waterMs || 0) + now - a.waterStart });
       await dchPut(env, "act", act);
-      return `💧 Eau coupée : ${Math.round(dchEau(act[m.id], cfg, now).l)} L pour l'instant. Badge la porte en sortant.`;
+      return `💧 Douche finie : ${Math.round((act[m.id].waterMs) / 60000)} min sous l'eau, environ ${Math.round(dchEau(act[m.id], cfg, now).l)} L. Badge la porte en sortant.`;
     }
     act[m.id] = Object.assign({}, a, { waterStart: now, measured: true, noShower: false });
     await dchPut(env, "act", act);
-    return `🚿 Eau ouverte, ${m.name} !`;
+    return `🚿 Bonne douche, ${m.name} ! Chrono de l'eau lancé.`;
   }
   if (now - a.start < 20000) return `Déjà noté, ${m.name} 👍 Rebadge en sortant.`;
   const w = dchEau(Object.assign({}, a, { end: now }), cfg, now);
@@ -549,7 +553,7 @@ async function dchBadge(env, qui, eau){
 async function douches(req, env, path){
   const url = new URL(req.url);
   try {
-    if (path === "/douches/badge") return dchTxt(await dchBadge(env, url.searchParams.get("qui"), url.searchParams.get("eau") === "1"));
+    if (path === "/douches/badge") return dchTxt(await dchBadge(env, url.searchParams.get("qui"), url.searchParams.get("eau") || ""));
     if (path !== "/douches") return json({ error: "route" }, 404);
     if (req.method === "GET") return json(await dchState(env));
     if (req.method === "POST"){

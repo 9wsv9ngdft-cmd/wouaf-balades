@@ -22,3 +22,17 @@ test("douches : badge entrée / sortie, état partagé, rien hors « dch: »", a
   const keys = (await env.WOUAF.list({ prefix: "" })).keys.map(k => k.name);
   assert.ok(keys.every(k => k.startsWith("dch:")), keys.join(","));
 });
+
+test("douches : Siri eau=on / eau=off entre deux badges de porte", async () => {
+  const w = await loadWorker(), env = makeEnv();
+  const b = async q => (await w.fetch(new Request("https://w.test/douches/badge?qui=Léa" + q), env, {})).text();
+  assert.match(await b("&eau=off"), /Rien à arrêter/);
+  assert.match(await b(""), /C'est parti/);
+  assert.match(await b("&eau=on"), /Bonne douche/);
+  assert.match(await b("&eau=on"), /tourne déjà/);
+  const st = await (await w.fetch(new Request("https://w.test/douches"), env, {})).json();
+  st.act.lea.waterStart -= 8 * 60000; st.act.lea.start -= 20 * 60000;
+  await w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op: { op: "setAct", mid: "lea", a: st.act.lea } }) }), env, {});
+  assert.match(await b("&eau=off"), /8 min sous l'eau, environ 80 L/);
+  assert.match(await b(""), /Fini, Léa ! 20 min .* 80 L/);
+});
