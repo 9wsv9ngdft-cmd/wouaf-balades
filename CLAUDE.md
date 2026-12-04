@@ -1048,5 +1048,5 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 
 ## 🚿 Suivi Douches hébergé dans le Worker (4/12, demandé par Éric : le Worker à part « suivi-douches » ne se redéployait pas)
 - Appli à part (dépôt `suivi-douches`, https://9wsv9ngdft-cmd.github.io/suivi-douches/) ; **rien de commun avec Wouaf** : routes `/douches` (GET état, POST `{ op }`)
-  et `/douches/badge?qui=Prénom` (carte NFC de la porte) et `&eau=on` / `&eau=off` (Siri : « je prends ma douche » / « j'ai fini ma douche »), répond une phrase, données KV sous `dch:` seulement (`dch:cfg`, `dch:act`, `dch:sess`).
+  et `/douches/badge?dev=<nom de l'iPhone>` (carte NFC de la porte ; même raccourci pour tous : « iPhone de Léa » → Léa, `dchDevName`, retenu dans `member.dev` ; `?qui=Prénom` marche aussi) et `&eau=on` / `&eau=off` (Siri : « je prends ma douche » / « j'ai fini ma douche »), répond une phrase, données KV sous `dch:` seulement (`dch:cfg`, `dch:act`, `dch:sess`).
   Bloc « SUIVI DOUCHES » juste avant `export default` dans `worker/wouaf-rappels.js`. Pas de clé : prénoms, heures, durées, litres, coût. Test : `tests/douches.test.mjs`.

@@ -450,7 +450,7 @@ async function honorsAll(env, now){
 // Gardé : prénoms, heures d'entrée / sortie, durées, litres, coût. Ni position ni e-mail.
 //   GET  /douches              → { cfg, act, sess }
 //   POST /douches  { op }      → applique l'opération, renvoie l'état
-//   GET  /douches/badge?qui=Prénom → porte (entrée / sortie) ; &eau=on / &eau=off (Siri : « je prends ma douche » / « j'ai fini ») ; &eau=1 = bascule
+//   GET  /douches/badge?dev=<nom de l'iPhone> (ou ?qui=Prénom) → porte (entrée / sortie) ; &eau=on / &eau=off (Siri : « je prends ma douche » / « j'ai fini ») ; &eau=1 = bascule
 // ======================================================================================
 const DCH_COLORS = ["#0a5f8a","#e8553a","#18a7b5","#8e5bd6","#e0a100","#2f9e5b","#d6457f","#556270"];
 const DCH_DEF = { flow: 10, deduct: 3, cost: 0.01, members: [] };
@@ -502,18 +502,30 @@ async function dchApply(env, o){
     return dchPut(env, "sess", sess.filter(s => !ids.has(s.id)));
   }
 }
-async function dchBadge(env, qui, eauP){
+// « iPhone de Léa » / « Léa's iPhone » → « Léa » (le raccourci envoie le nom de l'appareil : même raccourci pour toute la famille)
+function dchDevName(d){
+  const s = String(d || "").trim();
+  const t = s.replace(/^(l['’]\s*)?(iphone|ipad)\s+(de\s+|d['’]\s*)/i, "").replace(/['’]s\s+(iphone|ipad)\b.*$/i, "").trim();
+  return (t || s).slice(0, 30);
+}
+async function dchBadge(env, qui, eauP, dev){
   const eau = eauP === "1" || eauP === "on" || eauP === "off";
-  const now = Date.now(), nom = String(qui || "").trim().slice(0, 30);
-  if (!nom) return "Il manque le prénom dans le lien (…/douches/badge?qui=Prénom).";
+  const now = Date.now();
+  dev = String(dev || "").trim().slice(0, 60);
+  const nom = String(qui || "").trim().slice(0, 30) || (dev ? dchDevName(dev) : "");
+  if (!nom) return "Il manque le prénom ou le nom de l'iPhone dans le lien.";
   const cfg = Object.assign({}, DCH_DEF, (await dchGet(env, "cfg", null)) || {});
-  cfg.members = (cfg.members || []).slice();
-  let m = cfg.members.find(x => x.id === dchSlug(nom) || String(x.name).toLowerCase() === nom.toLowerCase());
+  cfg.members = (cfg.members || []).map(x => Object.assign({}, x));
+  let m = (dev && !qui && cfg.members.find(x => x.dev === dev))
+    || cfg.members.find(x => x.id === dchSlug(nom) || String(x.name).toLowerCase() === nom.toLowerCase());
+  let changed = false;
   if (!m){
     let id = dchSlug(nom), k = 2; while (cfg.members.some(x => x.id === id)) id = dchSlug(nom) + "-" + k++;
     m = { id, name: nom, color: DCH_COLORS[cfg.members.length % DCH_COLORS.length] };
-    cfg.members.push(m); await dchPut(env, "cfg", cfg);
+    cfg.members.push(m); changed = true;
   }
+  if (dev && !qui && m.dev !== dev){ m.dev = dev; changed = true; }
+  if (changed) await dchPut(env, "cfg", cfg);
   const act = await dchGet(env, "act", {}), a = act[m.id];
   if (!a){
     if (eauP === "off") return `Tu n'étais pas noté dans la salle de bain, ${m.name}. Rien à arrêter.`;
@@ -553,7 +565,7 @@ async function dchBadge(env, qui, eauP){
 async function douches(req, env, path){
   const url = new URL(req.url);
   try {
-    if (path === "/douches/badge") return dchTxt(await dchBadge(env, url.searchParams.get("qui"), url.searchParams.get("eau") || ""));
+    if (path === "/douches/badge") return dchTxt(await dchBadge(env, url.searchParams.get("qui"), url.searchParams.get("eau") || "", url.searchParams.get("dev")));
     if (path !== "/douches") return json({ error: "route" }, 404);
     if (req.method === "GET") return json(await dchState(env));
     if (req.method === "POST"){

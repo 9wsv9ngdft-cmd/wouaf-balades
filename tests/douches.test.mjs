@@ -36,3 +36,21 @@ test("douches : Siri eau=on / eau=off entre deux badges de porte", async () => {
   assert.match(await b("&eau=off"), /8 min sous l'eau, environ 80 L/);
   assert.match(await b(""), /Fini, Léa ! 20 min .* 80 L/);
 });
+
+test("douches : même raccourci pour tous, reconnu par le nom de l'iPhone", async () => {
+  const w = await loadWorker(), env = makeEnv();
+  const b = async d => (await w.fetch(new Request("https://w.test/douches/badge?dev=" + encodeURIComponent(d)), env, {})).text();
+  const st = async () => (await w.fetch(new Request("https://w.test/douches"), env, {})).json();
+  // Léa a déjà tapé son prénom dans l'appli
+  await w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op: { op: "setCfg", cfg: { flow: 10, deduct: 3, cost: 0.01, members: [{ id: "lea", name: "Léa", color: "#000" }] } } }) }), env, {});
+  assert.match(await b("iPhone de Léa"), /C'est parti, Léa/);
+  assert.match(await b("Tom's iPhone"), /C'est parti, Tom/);
+  assert.match(await b("iPhone 15 Pro"), /C'est parti, iPhone 15 Pro/);
+  let s = await st();
+  assert.equal(s.cfg.members.length, 3);
+  assert.equal(s.cfg.members[0].dev, "iPhone de Léa");
+  // renommé dans l'appli : le nom de l'iPhone le retrouve quand même
+  s.cfg.members[2].name = "Papa";
+  await w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op: { op: "setCfg", cfg: s.cfg } }) }), env, {});
+  assert.match(await b("iPhone 15 Pro"), /Déjà noté, Papa/);
+});
