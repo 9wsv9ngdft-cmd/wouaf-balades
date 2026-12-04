@@ -443,10 +443,131 @@ async function honorsAll(env, now){
   return out.sort((a, b) => a.mk < b.mk ? -1 : 1);
 }
 
+// ======================================================================================
+// 🚿 SUIVI DOUCHES (appli à part : https://9wsv9ngdft-cmd.github.io/suivi-douches/)
+// Hébergé ici pour profiter du déploiement automatique ; rien n'est partagé avec Wouaf.
+// Routes sous /douches seulement ; données KV sous le préfixe « dch: » seulement.
+// Gardé : prénoms, heures d'entrée / sortie, durées, litres, coût. Ni position ni e-mail.
+//   GET  /douches              → { cfg, act, sess }
+//   POST /douches  { op }      → applique l'opération, renvoie l'état
+//   GET  /douches/badge?qui=Prénom[&eau=1] → phrase pour la notification du raccourci NFC
+// ======================================================================================
+const DCH_COLORS = ["#0a5f8a","#e8553a","#18a7b5","#8e5bd6","#e0a100","#2f9e5b","#d6457f","#556270"];
+const DCH_DEF = { flow: 10, deduct: 3, cost: 0.01, members: [] };
+const DCH_MAX = 5000;
+const dchSlug = s => (s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "membre").slice(0, 24);
+const dchHeure = t => new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(t)).replace(":", " h ");
+const dchEuros = e => e.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+const dchTxt = (s, status) => new Response(s, { status: status || 200, headers: Object.assign({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
+async function dchGet(env, k, def){ const v = await env.WOUAF.get("dch:" + k, "json"); return v == null ? def : v; }
+const dchPut = (env, k, v) => env.WOUAF.put("dch:" + k, JSON.stringify(v));
+async function dchState(env){
+  const [cfg, act, sess] = await Promise.all([dchGet(env, "cfg", null), dchGet(env, "act", {}), dchGet(env, "sess", [])]);
+  return { cfg, act, sess };
+}
+function dchEau(a, c, now){
+  const end = a.end || now;
+  if (a.noShower) return { ms: 0, l: 0, mode: "aucune" };
+  let w = a.waterMs || 0; if (a.waterStart) w += end - a.waterStart;
+  if (w > 0 || a.measured) return { ms: w, l: w / 60000 * c.flow, mode: "mesurée" };
+  const ms = Math.max(0, (end - a.start) - c.deduct * 60000);
+  return { ms, l: ms / 60000 * c.flow, mode: "estimée" };
+}
+function dchClean(s){
+  if (!s || typeof s !== "object") return null;
+  const n = v => (typeof v === "number" && isFinite(v) ? v : 0);
+  const id = String(s.id || "").slice(0, 40);
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) return null;
+  return { id, who: String(s.who || "").slice(0, 40), name: String(s.name || "").slice(0, 40), start: n(s.start), end: n(s.end),
+    bathMs: n(s.bathMs), waterMs: n(s.waterMs), mode: String(s.mode || "").slice(0, 12), liters: n(s.liters), cost: n(s.cost), demo: !!s.demo };
+}
+async function dchApply(env, o){
+  if (!o || typeof o !== "object") return;
+  if (o.op === "setCfg" && o.cfg && typeof o.cfg === "object" && JSON.stringify(o.cfg).length < 20000) return dchPut(env, "cfg", o.cfg);
+  if (o.op === "setAct"){
+    const a = await dchGet(env, "act", {}), mid = String(o.mid || "").slice(0, 40); if (!mid) return;
+    if (o.a && typeof o.a === "object") a[mid] = o.a; else delete a[mid];
+    return dchPut(env, "act", a);
+  }
+  if (o.op === "add" || o.op === "addMany"){
+    const list = (Array.isArray(o.list) ? o.list : [o.s]).map(dchClean).filter(Boolean).slice(0, 500);
+    const sess = await dchGet(env, "sess", []), ids = new Set(sess.map(s => s.id));
+    for (const s of list) if (!ids.has(s.id)) sess.push(s);
+    sess.sort((a, b) => a.start - b.start);
+    return dchPut(env, "sess", sess.slice(-DCH_MAX));
+  }
+  if (o.op === "del" || o.op === "delMany"){
+    const ids = new Set((Array.isArray(o.ids) ? o.ids : [o.id]).map(String));
+    const sess = await dchGet(env, "sess", []);
+    return dchPut(env, "sess", sess.filter(s => !ids.has(s.id)));
+  }
+}
+async function dchBadge(env, qui, eau){
+  const now = Date.now(), nom = String(qui || "").trim().slice(0, 30);
+  if (!nom) return "Il manque le prénom dans le lien (…/douches/badge?qui=Prénom).";
+  const cfg = Object.assign({}, DCH_DEF, (await dchGet(env, "cfg", null)) || {});
+  cfg.members = (cfg.members || []).slice();
+  let m = cfg.members.find(x => x.id === dchSlug(nom) || String(x.name).toLowerCase() === nom.toLowerCase());
+  if (!m){
+    let id = dchSlug(nom), k = 2; while (cfg.members.some(x => x.id === id)) id = dchSlug(nom) + "-" + k++;
+    m = { id, name: nom, color: DCH_COLORS[cfg.members.length % DCH_COLORS.length] };
+    cfg.members.push(m); await dchPut(env, "cfg", cfg);
+  }
+  const act = await dchGet(env, "act", {}), a = act[m.id];
+  if (!a){
+    act[m.id] = { start: now, waterStart: eau ? now : null, waterMs: 0, measured: !!eau, noShower: false };
+    await dchPut(env, "act", act);
+    return eau ? `🚿 Eau ouverte, ${m.name} ! Chrono lancé à ${dchHeure(now)}.` : `🚿 C'est parti, ${m.name} ! Entrée à ${dchHeure(now)}. Rebadge en sortant.`;
+  }
+  if (eau){
+    if (a.waterStart){
+      if (now - a.waterStart < 10000) return `Déjà noté, ${m.name} 👍`;
+      act[m.id] = Object.assign({}, a, { waterStart: null, waterMs: (a.waterMs || 0) + now - a.waterStart });
+      await dchPut(env, "act", act);
+      return `💧 Eau coupée : ${Math.round(dchEau(act[m.id], cfg, now).l)} L pour l'instant. Badge la porte en sortant.`;
+    }
+    act[m.id] = Object.assign({}, a, { waterStart: now, measured: true, noShower: false });
+    await dchPut(env, "act", act);
+    return `🚿 Eau ouverte, ${m.name} !`;
+  }
+  if (now - a.start < 20000) return `Déjà noté, ${m.name} 👍 Rebadge en sortant.`;
+  const w = dchEau(Object.assign({}, a, { end: now }), cfg, now);
+  const l = Math.round(w.l * 10) / 10, cost = Math.round(w.l * cfg.cost * 100) / 100;
+  const s = { id: "s" + now.toString(36) + Math.random().toString(36).slice(2, 6), who: m.id, name: m.name, start: a.start, end: now,
+    bathMs: now - a.start, waterMs: Math.round(w.ms), mode: w.mode, liters: l, cost, demo: false };
+  const sess = await dchGet(env, "sess", []);
+  const avant = sess.filter(x => x.who === m.id && x.liters > 0 && !x.demo);
+  sess.push(s); await dchPut(env, "sess", sess.slice(-DCH_MAX));
+  delete act[m.id]; await dchPut(env, "act", act);
+  let msg = `✅ Fini, ${m.name} ! ${Math.round(s.bathMs / 60000)} min dans la salle de bain, environ ${Math.round(l)} L d'eau chaude (${dchEuros(cost)}).`;
+  if (avant.length >= 3 && l > 0){
+    const moy = avant.reduce((t, x) => t + x.liters, 0) / avant.length;
+    msg += l <= moy * 0.9 ? ` 🌱 Mieux que ta moyenne (${Math.round(moy)} L) !` : l >= moy * 1.1 ? ` Un peu plus que ta moyenne (${Math.round(moy)} L).` : ` Pile dans ta moyenne.`;
+  }
+  return msg;
+}
+async function douches(req, env, path){
+  const url = new URL(req.url);
+  try {
+    if (path === "/douches/badge") return dchTxt(await dchBadge(env, url.searchParams.get("qui"), url.searchParams.get("eau") === "1"));
+    if (path !== "/douches") return json({ error: "route" }, 404);
+    if (req.method === "GET") return json(await dchState(env));
+    if (req.method === "POST"){
+      const t = await req.text(); if (t.length > 400000) return json({ error: "trop_gros" }, 413);
+      const b = JSON.parse(t); await dchApply(env, b && b.op);
+      return json(await dchState(env));
+    }
+    return json({ error: "methode" }, 405);
+  } catch (e){
+    return path === "/douches/badge" ? dchTxt("Oups, le serveur n'a pas pu noter ta douche. Réessaie.", 500) : json({ error: "serveur" }, 500);
+  }
+}
+
 export default {
   async fetch(req, env, ctx){
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     const path = new URL(req.url).pathname;
+    if (path === "/douches" || path.startsWith("/douches/")) return douches(req, env, path);
     if (req.method === "GET" && path === "/key"){
       const v = await vapid(env, true);
       return json({ key: v.pub });

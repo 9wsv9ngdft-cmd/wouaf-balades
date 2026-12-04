@@ -1045,3 +1045,8 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - Tuto Moi › 📲 Carte NFC : secours = 2 actions, 2 boutons « Copier le 1er / 2e lien » (`#nfcCopyB`, `#nfcCopy`).
 - ⚠️ Éric doit ajouter l'action « Obtenir le contenu de l'URL » à son raccourci partagé : c'est fait, raccourci « Départ balade » (`SHORTCUT_URL` = https://www.icloud.com/shortcuts/f6a5120ccaa84ae097d8b53dbb921717, 4/12 14 h 50 ; tuto NFC renommé).
 - Tests : `tests/badge.test.mjs`, `tests/e2e_v79.py`.
+
+## 🚿 Suivi Douches hébergé dans le Worker (4/12, demandé par Éric : le Worker à part « suivi-douches » ne se redéployait pas)
+- Appli à part (dépôt `suivi-douches`, https://9wsv9ngdft-cmd.github.io/suivi-douches/) ; **rien de commun avec Wouaf** : routes `/douches` (GET état, POST `{ op }`)
+  et `/douches/badge?qui=Prénom[&eau=1]` (raccourci NFC, répond une phrase pour la notification), données KV sous `dch:` seulement (`dch:cfg`, `dch:act`, `dch:sess`).
+  Bloc « SUIVI DOUCHES » juste avant `export default` dans `worker/wouaf-rappels.js`. Pas de clé : prénoms, heures, durées, litres, coût. Test : `tests/douches.test.mjs`.
