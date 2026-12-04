@@ -45,7 +45,7 @@ test("douches : même raccourci pour tous, reconnu par le nom de l'iPhone", asyn
   await w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op: { op: "setCfg", cfg: { flow: 10, deduct: 3, cost: 0.01, members: [{ id: "lea", name: "Léa", color: "#000" }] } } }) }), env, {});
   assert.match(await b("iPhone de Léa"), /C'est parti, Léa/);
   assert.match(await b("Tom's iPhone"), /C'est parti, Tom/);
-  assert.match(await b("iPhone 15 Pro"), /C'est parti, iPhone 15 Pro/);
+  assert.match(await b("iPhone 15 Pro"), /Nouvel iPhone/);
   let s = await st();
   assert.equal(s.cfg.members.length, 3);
   assert.equal(s.cfg.members[0].dev, "iPhone de Léa");
@@ -75,7 +75,7 @@ test("douches : iPhone au nom inconnu, relié ensuite à son prénom", async () 
   const post = op => w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op }) }), env, {}).then(r => r.json());
   await post({ op: "setCfg", cfg: { flow: 10, deduct: 3, cost: 0.01, members: [{ id: "eric", name: "Éric", color: "#000" }] } });
   const b = async () => (await w.fetch(new Request("https://w.test/douches/badge?dev=" + encodeURIComponent("Le phone de Zoé")), env, {})).text();
-  assert.match(await b(), /C'est parti, Le phone de Zoé/);
+  assert.match(await b(), /Nouvel iPhone/);
   let s = await (await w.fetch(new Request("https://w.test/douches"), env, {})).json();
   const auto = s.cfg.members.find(m => m.auto);
   assert.ok(auto && auto.dev === "Le phone de Zoé");

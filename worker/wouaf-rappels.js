@@ -545,7 +545,7 @@ async function dchBadge(env, qui, eauP, dev){
   if (!m){
     let id = dchSlug(nom), k = 2; while (cfg.members.some(x => x.id === id)) id = dchSlug(nom) + "-" + k++;
     m = { id, name: nom, color: DCH_COLORS[cfg.members.length % DCH_COLORS.length] };
-    if (dev && !qui) m.auto = true;   // créé par un iPhone inconnu : l'appli demandera « c'est qui ? »
+    if (dev && !qui){ m.auto = true; m.at = now; }   // iPhone inconnu : l'appli ouverte juste après le relie à son prénom
     cfg.members.push(m); changed = true;
   }
   if (dev && !qui && m.dev !== dev){ m.dev = dev; changed = true; }
@@ -555,6 +555,7 @@ async function dchBadge(env, qui, eauP, dev){
     if (eauP === "off") return `Tu n'étais pas noté dans la salle de bain, ${m.name}. Rien à arrêter.`;
     act[m.id] = { start: now, waterStart: eau ? now : null, waterMs: 0, measured: !!eau, noShower: false };
     await dchPut(env, "act", act);
+    if (m.auto && now - (m.at || 0) < 60000) return `👋 Nouvel iPhone ! Ouvre l'appli Suivi Douches maintenant, une seule fois : elle saura que c'est toi. 🚿 Chrono lancé, rebadge en sortant.`;
     return eau ? `🚿 Bonne douche, ${m.name} ! ${dchPick(DCH_HI)}` : `🚿 C'est parti, ${m.name} ! ${dchPick(DCH_HI)} Rebadge en sortant.`;
   }
   if (eau){
