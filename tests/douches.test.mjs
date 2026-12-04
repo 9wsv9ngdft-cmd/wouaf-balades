@@ -69,3 +69,18 @@ test("douches : couper et remettre l'eau pendant la douche (Siri)", async () => 
   const fin = await b("");
   assert.match(fin, /environ 50 L/); assert.match(fin, /coupé l'eau une fois/);
 });
+
+test("douches : iPhone au nom inconnu, relié ensuite à son prénom", async () => {
+  const w = await loadWorker(), env = makeEnv();
+  const post = op => w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op }) }), env, {}).then(r => r.json());
+  await post({ op: "setCfg", cfg: { flow: 10, deduct: 3, cost: 0.01, members: [{ id: "eric", name: "Éric", color: "#000" }] } });
+  const b = async () => (await w.fetch(new Request("https://w.test/douches/badge?dev=" + encodeURIComponent("Le phone de Zoé")), env, {})).text();
+  assert.match(await b(), /C'est parti, Le phone de Zoé/);
+  let s = await (await w.fetch(new Request("https://w.test/douches"), env, {})).json();
+  const auto = s.cfg.members.find(m => m.auto);
+  assert.ok(auto && auto.dev === "Le phone de Zoé");
+  s = await post({ op: "merge", from: auto.id, to: "eric" });
+  assert.equal(s.cfg.members.length, 1); assert.equal(s.cfg.members[0].dev, "Le phone de Zoé");
+  assert.ok(s.act.eric);
+  assert.match(await b(), /Déjà noté, Éric/);
+});

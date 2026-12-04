@@ -496,6 +496,18 @@ async function dchApply(env, o){
     sess.sort((a, b) => a.start - b.start);
     return dchPut(env, "sess", sess.slice(-DCH_MAX));
   }
+  if (o.op === "merge"){   // l'iPhone « from » appartient à « to » : on relie et on regroupe
+    const cfg = await dchGet(env, "cfg", null); if (!cfg || !Array.isArray(cfg.members)) return;
+    const f = cfg.members.find(x => x.id === o.from), t = cfg.members.find(x => x.id === o.to);
+    if (!f || !t || f === t) return;
+    if (f.dev) t.dev = f.dev;
+    cfg.members = cfg.members.filter(x => x !== f);
+    const sess = await dchGet(env, "sess", []);
+    for (const s of sess) if (s.who === f.id){ s.who = t.id; s.name = t.name; }
+    const act = await dchGet(env, "act", {});
+    if (act[f.id]){ if (!act[t.id]) act[t.id] = act[f.id]; delete act[f.id]; }
+    await dchPut(env, "cfg", cfg); await dchPut(env, "sess", sess); return dchPut(env, "act", act);
+  }
   if (o.op === "del" || o.op === "delMany"){
     const ids = new Set((Array.isArray(o.ids) ? o.ids : [o.id]).map(String));
     const sess = await dchGet(env, "sess", []);
@@ -533,6 +545,7 @@ async function dchBadge(env, qui, eauP, dev){
   if (!m){
     let id = dchSlug(nom), k = 2; while (cfg.members.some(x => x.id === id)) id = dchSlug(nom) + "-" + k++;
     m = { id, name: nom, color: DCH_COLORS[cfg.members.length % DCH_COLORS.length] };
+    if (dev && !qui) m.auto = true;   // créé par un iPhone inconnu : l'appli demandera « c'est qui ? »
     cfg.members.push(m); changed = true;
   }
   if (dev && !qui && m.dev !== dev){ m.dev = dev; changed = true; }
