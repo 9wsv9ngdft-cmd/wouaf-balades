@@ -19,6 +19,7 @@ const b64u = buf => { let s = ""; for (const b of new Uint8Array(buf)) s += Stri
 const unb64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 const concat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a){ out.set(x, o); o += x.length; } return out; };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+const BADGE_MS = 25000;   // 📲 badge NFC valable 25 s (le temps que l'app s'ouvre)
 const json = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: Object.assign({ "Content-Type": "application/json" }, CORS) });
 
 // heure locale (Paris) d'un instant
@@ -451,6 +452,18 @@ export default {
       return json({ key: v.pub });
     }
     if (req.method === "GET" && path === "/") return json({ ok:true, app:"Wouaf Balades : rappels" });
+    // 📲 v4.9.23 : carte NFC. L'iPhone ouvre l'app par webapp:// mais jette le « #go » : le raccourci appelle d'abord /badge
+    // (« quelqu'un vient de badger » : ni prénom, ni position), puis ouvre l'app, qui prend le badge avec /badge-take (le premier qui le prend le garde).
+    if (path === "/badge"){
+      await env.WOUAF.put("badge", JSON.stringify({ t: Date.now(), taken: 0 }), { expirationTtl: 3600 });
+      return json({ ok:true });
+    }
+    if (path === "/badge-take"){
+      const o = await env.WOUAF.get("badge", "json"), now = Date.now();
+      if (!o || o.taken || now - o.t > BADGE_MS || now < o.t - 5000) return json({ ok:false });
+      await env.WOUAF.put("badge", JSON.stringify({ t: o.t, taken: now }), { expirationTtl: 3600 });
+      return json({ ok:true, t: o.t });
+    }
     // infos communes lues par l'app à l'ouverture : pauses, jours boostés, dernière balade de Roxy (tous promeneurs)
     // ✏️ corrections du superviseur à appliquer sur le téléphone d'un promeneur
     if (req.method === "GET" && path === "/adjust"){

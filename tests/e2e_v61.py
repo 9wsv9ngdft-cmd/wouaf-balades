@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     check("barre : Balades · Défier · Roxy · Album · Moi", [t.split("\n")[-1] for t in tabs] == ["Balades", "Défier", "Roxy", "Album", "Moi"], tabs)
     check("plus d'onglet Classement", P.locator("#tabbar [data-t=rank]").count() == 0)
     g = EV(P, "(() => { const f = document.querySelector('#homeFoot'), tb = document.querySelector('#tabbar'), bt = tb.querySelector('button').getBoundingClientRect(), fr = f.getBoundingClientRect(); return [f.parentNode === tb, Math.round(fr.top), Math.round(bt.bottom), Math.round(fr.bottom), innerHeight, f.textContent]; })()")
-    check("« v4.8 · CROQUETTE » sous les onglets, en bas de l'écran", g[0] and g[1] >= g[2] - 1 and g[3] <= g[4] and "v4.9.22" in g[5] and "CROQUETTE" in g[5], g)
+    check("« v4.8 · CROQUETTE » sous les onglets, en bas de l'écran", g[0] and g[1] >= g[2] - 1 and g[3] <= g[4] and "v4.9.23" in g[5] and "CROQUETTE" in g[5], g)
     rt = P.inner_text("[data-lot='rank']")
     check("tuile du podium : EN DIRECT", "EN DIRECT" in rt and "DÉFIER" not in rt, rt)
     P.click("[data-lot='rank']"); P.wait_for_timeout(500)

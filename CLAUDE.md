@@ -1035,3 +1035,13 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   lien de secours `#nfcCopy` ; la partie « icône sur l'écran d'accueil » reste en dessous.
 - Limite : l'iPhone ne lit la carte qu'écran allumé (pas de « mode Express » comme le passe Navigo) ; chaque promeneur fait l'automatisation sur son téléphone.
 - Tests : `tests/e2e_v78.py` ; `e2e_accueil`, `e2e_v49`, `e2e_v61` passés à 4.9.22.
+
+## Version 4.9.23 « Croquette » (APP_NUM 64, libellé 4.9.23 ; « Vas-y, carrément » d'Éric le 4/12 à 14 h 31 ; l'accord « Vas-y » d'Éric est demandé avant la mise en ligne)
+- 🐛 **L'iPhone jette le « #go »** du lien `webapp://…#go` (l'app s'ouvre sur l'accueil : départ et retour par la carte NFC ne marchaient pas, 4/12).
+- 📲 **Badge par le serveur** : le raccourci « Sortir Roxy » fait **deux actions** : « Obtenir le contenu de l'URL » `<Worker>/badge` (KV `badge` = `{ t, taken }` : ni prénom ni position),
+  puis « Ouvrir les URL » `webapp://…`. L'app, à l'ouverture (`badgeTake` après le démarrage, aussi après une reprise de balade) et au retour au premier plan
+  (`visibilitychange`, `pageshow`, `startupDone`), appelle `POST /badge-take` : badge de moins de 25 s (`BADGE_MS`) pas encore pris → le premier téléphone le prend →
+  `nfcAct()` (= l'ancien `goFromShortcut` sans le #go : part, ou termine avec la parade des 2 min et des 10 min). Sans réseau : l'app s'ouvre seulement. `#go` marche toujours.
+- Tuto Moi › 📲 Carte NFC : secours = 2 actions, 2 boutons « Copier le 1er / 2e lien » (`#nfcCopyB`, `#nfcCopy`).
+- ⚠️ Éric doit ajouter l'action « Obtenir le contenu de l'URL » à son raccourci partagé (lien iCloud `SHORTCUT_URL` à changer s'il change).
+- Tests : `tests/badge.test.mjs`, `tests/e2e_v79.py`.

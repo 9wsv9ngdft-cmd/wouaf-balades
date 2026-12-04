@@ -1339,7 +1339,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-04.134202";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-04.143645";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -4472,8 +4472,10 @@
       </ol>
       <p class="howto">✅ Pour essayer : approche ton iPhone de la carte, Wouaf s'ouvre et la balade démarre. Badgée moins de 2 min après le départ, la carte ne termine rien.</p>
       <details style="margin:4px 0 14px"><summary>Pas de raccourci « Sortir Roxy » dans la liste ?</summary>
-        <p class="howto">À l'étape 4, choisis plutôt <b>« Nouvelle automatisation vide »</b> › <b>Ajouter une action</b> › « <b>Ouvrir les URL</b> » › colle le lien copié ici :</p>
-        <p id="nfcMsg" role="status"></p><div class="btns"><button class="ghost" id="nfcCopy">📋 Copier le lien</button></div></details>
+        <p class="howto">À l'étape 4, choisis plutôt <b>« Nouvelle automatisation vide »</b>, puis ajoute <b>deux actions</b>, dans cet ordre :</p>
+        <ol class="nfcsteps"><li>« <b>Obtenir le contenu de l'URL</b> » › colle le 1er lien :<div class="btns"><button class="ghost" id="nfcCopyB">📋 Copier le 1er lien</button></div></li>
+          <li>« <b>Ouvrir les URL</b> » › colle le 2e lien :<div class="btns"><button class="ghost" id="nfcCopy">📋 Copier le 2e lien</button></div></li></ol>
+        <p id="nfcMsg" role="status"></p></details>
       <h3 class="flabel" style="font-size:16px;margin-top:6px">Ou : une icône « Sortir Roxy » sur l'écran d'accueil</h3>
       <p>Tu appuies sur l'icône, et la balade démarre tout de suite. <b>3 gestes :</b></p>
       <div class="flabel">1 · Le raccourci</div>
@@ -4491,7 +4493,9 @@
       <p class="howto">L'app Wouaf doit déjà être sur ton écran d'accueil.</p>
       <div class="btns"><button class="ghost" id="scClose">Fermer</button></div>`);
     $("#scClose").onclick = closeSheet;
-    $("#nfcCopy").onclick = async () => { try{ await navigator.clipboard.writeText(goUrl()); $("#nfcMsg").textContent = "✅ Lien copié"; }catch(e){ $("#nfcMsg").textContent = "Copie impossible ici. Le lien : " + goUrl(); } };
+    const nfcCp = (u, n) => async () => { try{ await navigator.clipboard.writeText(u); $("#nfcMsg").textContent = `✅ ${n} lien copié`; }catch(e){ $("#nfcMsg").textContent = "Copie impossible ici. Le lien : " + u; } };
+    $("#nfcCopy").onclick = nfcCp(goUrl(), "2e");
+    $("#nfcCopyB").onclick = nfcCp(PUSH_API + "/badge", "1er");
     $("#scCopy").onclick = async () => { try{ await navigator.clipboard.writeText(goUrl()); $("#scMsg").textContent = "✅ Lien copié"; }catch(e){ $("#scMsg").textContent = "Copie impossible ici. Le lien : " + goUrl(); } };
   }
 
@@ -10186,7 +10190,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.22";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.23";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -10479,19 +10483,42 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     if (cur && cur.p && Date.now() - (cur.saved || 0) < 4*3600000){
       const p = cur.p; p.line = p.line || []; p.via = p.via || [];
       startWalk(p, cur);
-      if (location.hash === "#go") setTimeout(goFromShortcut, 1200);   // 📲 badge du retour alors que l'app était fermée : la balade reprend, puis se termine
+      setTimeout(() => { if (location.hash === "#go") goFromShortcut(); else badgeTake(); }, 1200);   // 📲 badge du retour alors que l'app était fermée : la balade reprend, puis se termine
+      startupDone = true;
       return;
     }
     forgetWalk();
     renderHome();
-    if (location.hash === "#go") goFromShortcut();
+    if (location.hash === "#go") goFromShortcut(); else badgeTake();
+    startupDone = true;
   });
+  let startupDone = false;
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && startupDone) setTimeout(badgeTake, 300); });
+  window.addEventListener("pageshow", e => { if (e.persisted && startupDone) setTimeout(badgeTake, 300); });
   // 🐾 lien « départ direct » (#go) : ouvert par le raccourci « Sortir Roxy » → balade libre tout de suite (durée choisie en dernier)
   // 📲 v4.9.22 (Éric, 4/12) : UNE carte NFC pour partir ET rentrer. Pas de balade → elle démarre ; balade en cours → elle se termine
   // (pas dans les 2 premières minutes : double badge au départ). Balade finie il y a moins de 10 min → rien ne repart sans le demander.
   const NFC_GUARD = 10 * 60000;
   function goFromShortcut(){
     try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+    nfcAct();
+  }
+  // 📲 v4.9.23 : l'iPhone jette le « #go » du lien webapp:// (l'app s'ouvre sur l'accueil). Le raccourci appelle donc d'abord
+  // le serveur (/badge : « quelqu'un vient de badger », sans prénom ni position) ; l'app, à l'ouverture et au retour au premier plan,
+  // prend ce badge (/badge-take, valable 25 s, le premier téléphone qui le prend le garde) et part ou termine la balade.
+  let badgeBusy = false, badgeLast = 0;
+  async function badgeTake(){
+    if (!PUSH_API || badgeBusy || document.hidden) return false;
+    badgeBusy = true;
+    try{
+      const r = await fetch(PUSH_API + "/badge-take", { method:"POST", headers:{ "Content-Type":"application/json" }, body:"{}" });
+      const j = await r.json();
+      if (!j || !j.ok || j.t === badgeLast) return false;
+      badgeLast = j.t; nfcAct(); return true;
+    }catch(e){ return false; }
+    finally{ badgeBusy = false; }
+  }
+  function nfcAct(){
     if (state.walk){ nfcEnd(); return; }
     const go = () => { const p = FREE(); p.min = state.dur; startWalk(p); };
     if (!profile.walker){ askProfile(go); return; }
@@ -10521,7 +10548,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS;
     try{ if (planLoaded) planMapsAll(); }catch(e){} };   // 🗺️ v4.9.12 : option « même plan partout » allumée / éteinte
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { goFromShortcut, nfcEnd, homeTick, propPill, getHomeAt: () => homeAt, sheetShortcut, wmodes, wmodeSet, musStep, musReplay, musBox, walkModesInit, elastTick, elastFix, elastLine, crocCheck, crocHit, wmodesHTML, getMaxAway: () => maxAway, setMaxAway: v => { maxAway = v; }, setT0: v => { t0 = v; }, introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { goFromShortcut, nfcEnd, badgeTake, nfcAct, homeTick, propPill, getHomeAt: () => homeAt, sheetShortcut, wmodes, wmodeSet, musStep, musReplay, musBox, walkModesInit, elastTick, elastFix, elastLine, crocCheck, crocHit, wmodesHTML, getMaxAway: () => maxAway, setMaxAway: v => { maxAway = v; }, setT0: v => { t0 = v; }, introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>
