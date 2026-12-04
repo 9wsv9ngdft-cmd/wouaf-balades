@@ -1043,5 +1043,5 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   (`visibilitychange`, `pageshow`, `startupDone`), appelle `POST /badge-take` : badge de moins de 25 s (`BADGE_MS`) pas encore pris → le premier téléphone le prend →
   `nfcAct()` (= l'ancien `goFromShortcut` sans le #go : part, ou termine avec la parade des 2 min et des 10 min). Sans réseau : l'app s'ouvre seulement. `#go` marche toujours.
 - Tuto Moi › 📲 Carte NFC : secours = 2 actions, 2 boutons « Copier le 1er / 2e lien » (`#nfcCopyB`, `#nfcCopy`).
-- ⚠️ Éric doit ajouter l'action « Obtenir le contenu de l'URL » à son raccourci partagé (lien iCloud `SHORTCUT_URL` à changer s'il change).
+- ⚠️ Éric doit ajouter l'action « Obtenir le contenu de l'URL » à son raccourci partagé : c'est fait, raccourci « Départ balade » (`SHORTCUT_URL` = https://www.icloud.com/shortcuts/f6a5120ccaa84ae097d8b53dbb921717, 4/12 14 h 50 ; tuto NFC renommé).
 - Tests : `tests/badge.test.mjs`, `tests/e2e_v79.py`.

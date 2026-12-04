@@ -1339,7 +1339,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-04.143645";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-04.145032";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -4457,7 +4457,7 @@
     <div class="popdecb"><button id="popDecGo">Montre-moi</button><button class="ghost" id="popDecNo">Pas pour moi</button></div></div>`;
 
   // 📲 bouton « Sortir Roxy » sur l'écran d'accueil (app Raccourcis d'Apple : un vrai widget n'est pas possible pour une web app)
-  const SHORTCUT_URL = "https://www.icloud.com/shortcuts/752fa82ea18c43caa619a8998b7d29fb";   // lien iCloud du raccourci partagé par Éric (à remplir) → bouton « Télécharger le raccourci »
+  const SHORTCUT_URL = "https://www.icloud.com/shortcuts/f6a5120ccaa84ae097d8b53dbb921717";   // lien iCloud du raccourci partagé par Éric (à remplir) → bouton « Télécharger le raccourci »
   // « webapp:// » (iOS 26) ouvre l'app Wouaf de l'écran d'accueil au lieu de Safari (testé par Éric le 14/11 : cette forme-là, sans https)
   const goUrl = () => "webapp://" + location.host + location.pathname + "#go";
   function sheetShortcut(){
@@ -4465,13 +4465,13 @@
     openSheet(`<h2>📲 Badger pour partir et rentrer</h2>
       <p>Une carte NFC près de la laisse : <b>tu la badges en partant</b>, la balade démarre ; <b>tu la rebadges en rentrant</b>, elle se termine. Une fois sur ton téléphone, 2 minutes :</p>
       <ol class="nfcsteps">
-        <li>${btn("nfcDl", SHORTCUT_URL, "⬇️ Télécharger le raccourci « Sortir Roxy »", true)}<span class="howto">puis touche <b>« Ajouter le raccourci »</b>.</span></li>
+        <li>${btn("nfcDl", SHORTCUT_URL, "⬇️ Télécharger le raccourci « Départ balade »", true)}<span class="howto">puis touche <b>« Ajouter le raccourci »</b>.</span></li>
         <li>App <b>Raccourcis</b> › onglet <b>Automatisation</b> › <b>+</b></li>
         <li><b>NFC</b> › <b>Scanner</b> › approche le <b>haut de ton iPhone</b> de la carte. Nomme-la « Roxy ».</li>
-        <li><b>« Exécuter immédiatement »</b> › choisis le raccourci <b>« Sortir Roxy »</b> › <b>OK</b>.</li>
+        <li><b>« Exécuter immédiatement »</b> › choisis le raccourci <b>« Départ balade »</b> › <b>OK</b>.</li>
       </ol>
       <p class="howto">✅ Pour essayer : approche ton iPhone de la carte, Wouaf s'ouvre et la balade démarre. Badgée moins de 2 min après le départ, la carte ne termine rien.</p>
-      <details style="margin:4px 0 14px"><summary>Pas de raccourci « Sortir Roxy » dans la liste ?</summary>
+      <details style="margin:4px 0 14px"><summary>Pas de raccourci « Départ balade » dans la liste ?</summary>
         <p class="howto">À l'étape 4, choisis plutôt <b>« Nouvelle automatisation vide »</b>, puis ajoute <b>deux actions</b>, dans cet ordre :</p>
         <ol class="nfcsteps"><li>« <b>Obtenir le contenu de l'URL</b> » › colle le 1er lien :<div class="btns"><button class="ghost" id="nfcCopyB">📋 Copier le 1er lien</button></div></li>
           <li>« <b>Ouvrir les URL</b> » › colle le 2e lien :<div class="btns"><button class="ghost" id="nfcCopy">📋 Copier le 2e lien</button></div></li></ol>
@@ -4485,10 +4485,10 @@
       ${btn("", "sortir-roxy.png", "🖼️ L'icône de Roxy", false)}
       <p class="howto">Appui long sur l'image › <b>Ajouter à Photos</b>.</p>
       <div class="flabel">3 · Sur l'écran d'accueil</div>
-      <p class="howto">Dans l'app <b>Raccourcis</b> : appui long sur « Sortir Roxy » › <b>Partager</b> › <b>Sur l'écran d'accueil</b> › touche la petite icône › <b>Choisir une photo</b> › Roxy › <b>Ajouter</b>. C'est fini ! 🐾</p>
+      <p class="howto">Dans l'app <b>Raccourcis</b> : appui long sur « Départ balade » › <b>Partager</b> › <b>Sur l'écran d'accueil</b> › touche la petite icône › <b>Choisir une photo</b> › Roxy › <b>Ajouter</b>. C'est fini ! 🐾</p>
       <details style="margin-top:8px"><summary>Le téléchargement ne marche pas ?</summary>
         <ol style="line-height:1.7;padding-left:20px;margin:6px 0"><li>Touche « 📋 Copier le lien » ci-dessous.</li>
-        <li>App Raccourcis › <b>+</b> › <b>Ajouter une action</b> › « Ouvrir les URL » › colle le lien.</li><li>Nomme-le « Sortir Roxy », puis fais l'étape 3.</li></ol>
+        <li>App Raccourcis › <b>+</b> › <b>Ajouter une action</b> › « Ouvrir les URL » › colle le lien.</li><li>Nomme-le « Départ balade », puis fais l'étape 3.</li></ol>
         <p id="scMsg" role="status"></p><div class="btns"><button class="ghost" id="scCopy">📋 Copier le lien</button></div></details>
       <p class="howto">L'app Wouaf doit déjà être sur ton écran d'accueil.</p>
       <div class="btns"><button class="ghost" id="scClose">Fermer</button></div>`);
