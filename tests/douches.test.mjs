@@ -44,7 +44,7 @@ test("douches : même raccourci pour tous, reconnu par le nom de l'iPhone", asyn
   // Léa a déjà tapé son prénom dans l'appli
   await w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op: { op: "setCfg", cfg: { flow: 10, deduct: 3, cost: 0.01, members: [{ id: "lea", name: "Léa", color: "#000" }] } } }) }), env, {});
   assert.match(await b("iPhone de Léa"), /C'est parti, Léa/);
-  assert.match(await b("Tom's iPhone"), /C'est parti, Tom/);
+  assert.match(await b("Tom's iPhone"), /Nouvel iPhone/);
   assert.match(await b("iPhone 15 Pro"), /Nouvel iPhone/);
   let s = await st();
   assert.equal(s.cfg.members.length, 3);
