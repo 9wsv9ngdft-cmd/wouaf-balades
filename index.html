@@ -653,6 +653,7 @@
   .enqbook .stp{font-family:"American Typewriter","Courier New",monospace;font-size:11px;letter-spacing:1px;padding:2px 6px;border:2px solid;white-space:nowrap;transform:rotate(-6deg)}
   .enqbook .stp.red{color:#9e2a1e} .enqbook .stp.blue{color:#2d3e55;transform:rotate(4deg)} .enqbook .stp.grey{color:#6a5a48}
   #wChips,#wFlair,#wTreasure,#roxyMenu,#coach{display:none}
+  #wProp{display:none} body.walking #wProp:not([hidden]){display:block;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 66px);z-index:1001;border:1.5px solid rgba(240,200,90,.85);background:rgba(20,26,36,.88);color:#fff;font:800 14.5px/1 inherit;padding:11px 16px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.35);min-height:44px;white-space:nowrap}
   body.walking #wChips{display:flex;position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:1001;gap:6px}
   #wChips span{flex:1;background:rgba(23,28,24,.92);color:#eef1ec;border-radius:14px;padding:6px 4px;text-align:center;font-size:19px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.45);line-height:1.15}
   #wChips span small{display:block;font-size:13px;font-weight:700;opacity:.95} #wChips span.ok{background:rgba(36,64,44,.96);outline:2px solid #4c8a5a}
@@ -675,6 +676,7 @@
   #pocket .pflair:empty{display:none}
   #pocket .pkmus{font-size:20px;line-height:1.35;font-weight:800;color:#e9efe6;margin:14px 6px 8px}
   #pocket .pkmus[hidden]{display:none}
+  #sheet ol.nfcsteps{padding-left:22px;margin:6px 0 10px;line-height:1.5} #sheet ol.nfcsteps li{margin-bottom:9px} #sheet ol.nfcsteps .howto{display:block;margin-top:4px}
   #sheet .wmodes{display:grid;gap:8px;margin:2px 0 10px}
   #sheet label.wm{display:flex;flex-direction:row;align-items:center;gap:12px;border:1.5px solid rgba(127,127,127,.35);border-radius:12px;padding:9px 12px;margin:0;cursor:pointer}
   #sheet label.wm span{flex:1;min-width:0} #sheet label.wm b{display:block;font-size:15.5px} #sheet label.wm small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
@@ -1318,7 +1320,7 @@
 
 <button id="recenter" aria-label="Recentrer la carte sur moi" hidden>📍</button>
 <button id="fogBtn" type="button" aria-pressed="false">👁️ Brouillard</button>
-<div id="wChips" aria-live="polite"></div>
+<div id="wChips" aria-live="polite"></div><button id="wProp" class="wprop" hidden>🗺️ Propose-moi un parcours</button>
 <div id="wFlair" hidden></div>
 <button id="wTreasure" hidden aria-label="Direction du trésor"></button>
 <div id="roxyMenu" hidden><button id="rmP"><b>💧</b>Pipi</button><button id="rmC"><b>💩</b>Caca</button><button id="rmPh"><b>📷</b>Photo</button><button id="rmD"><b>🐕</b>Copain</button><button id="rmMore"><b>⋯</b>Plus</button></div>
@@ -1337,7 +1339,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-04.103639";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-04.134202";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2434,7 +2436,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true, myst:true, mystCs:10, planRoutes:true, carteLibre:true, decouvre:true, fxQuartier:true, fxMyst:true, fxCouronne:true, fxIntro:true, fxNuit:true, skyFx:true, musique:true, elast:true, elastCs:15, crochet:true, crochetCs:10 };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true, myst:true, mystCs:10, planRoutes:true, carteLibre:true, decouvre:true, fxQuartier:true, fxMyst:true, fxCouronne:true, fxIntro:true, fxNuit:true, skyFx:true, musique:true, elast:true, elastCs:15, crochet:true, crochetCs:10, homeAuto:false };
   const opt = k => { if (k === "carteLibre" && window.__NOCL) return false;   /* tests d'avant la 4.9.14 */ let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; let applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -4460,8 +4462,20 @@
   const goUrl = () => "webapp://" + location.host + location.pathname + "#go";
   function sheetShortcut(){
     const btn = (id, href, t, main) => `<a ${id ? `id="${id}"` : ""} href="${href}" target="_blank" style="display:block;text-align:center;padding:14px;border-radius:14px;text-decoration:none;font-weight:700;${main ? "background:var(--green,#2f5d3a);color:#fff" : "border:1px solid var(--line);color:var(--ink)"}">${t}</a>`;
-    openSheet(`<h2>📲 Bouton « Sortir Roxy »</h2>
-      <p>Une icône de Roxy sur ton écran d'accueil : tu appuies, et la balade démarre tout de suite. <b>3 gestes :</b></p>
+    openSheet(`<h2>📲 Badger pour partir et rentrer</h2>
+      <p>Une carte NFC près de la laisse : <b>tu la badges en partant</b>, la balade démarre ; <b>tu la rebadges en rentrant</b>, elle se termine. Une fois sur ton téléphone, 2 minutes :</p>
+      <ol class="nfcsteps">
+        <li>${btn("nfcDl", SHORTCUT_URL, "⬇️ Télécharger le raccourci « Sortir Roxy »", true)}<span class="howto">puis touche <b>« Ajouter le raccourci »</b>.</span></li>
+        <li>App <b>Raccourcis</b> › onglet <b>Automatisation</b> › <b>+</b></li>
+        <li><b>NFC</b> › <b>Scanner</b> › approche le <b>haut de ton iPhone</b> de la carte. Nomme-la « Roxy ».</li>
+        <li><b>« Exécuter immédiatement »</b> › choisis le raccourci <b>« Sortir Roxy »</b> › <b>OK</b>.</li>
+      </ol>
+      <p class="howto">✅ Pour essayer : approche ton iPhone de la carte, Wouaf s'ouvre et la balade démarre. Badgée moins de 2 min après le départ, la carte ne termine rien.</p>
+      <details style="margin:4px 0 14px"><summary>Pas de raccourci « Sortir Roxy » dans la liste ?</summary>
+        <p class="howto">À l'étape 4, choisis plutôt <b>« Nouvelle automatisation vide »</b> › <b>Ajouter une action</b> › « <b>Ouvrir les URL</b> » › colle le lien copié ici :</p>
+        <p id="nfcMsg" role="status"></p><div class="btns"><button class="ghost" id="nfcCopy">📋 Copier le lien</button></div></details>
+      <h3 class="flabel" style="font-size:16px;margin-top:6px">Ou : une icône « Sortir Roxy » sur l'écran d'accueil</h3>
+      <p>Tu appuies sur l'icône, et la balade démarre tout de suite. <b>3 gestes :</b></p>
       <div class="flabel">1 · Le raccourci</div>
       ${btn("scDl", SHORTCUT_URL, "⬇️ Télécharger le raccourci", true)}
       <p class="howto">Puis touche <b>« Ajouter le raccourci »</b>.</p>
@@ -4477,6 +4491,7 @@
       <p class="howto">L'app Wouaf doit déjà être sur ton écran d'accueil.</p>
       <div class="btns"><button class="ghost" id="scClose">Fermer</button></div>`);
     $("#scClose").onclick = closeSheet;
+    $("#nfcCopy").onclick = async () => { try{ await navigator.clipboard.writeText(goUrl()); $("#nfcMsg").textContent = "✅ Lien copié"; }catch(e){ $("#nfcMsg").textContent = "Copie impossible ici. Le lien : " + goUrl(); } };
     $("#scCopy").onclick = async () => { try{ await navigator.clipboard.writeText(goUrl()); $("#scMsg").textContent = "✅ Lien copié"; }catch(e){ $("#scMsg").textContent = "Copie impossible ici. Le lien : " + goUrl(); } };
   }
 
@@ -4519,6 +4534,7 @@
       <h3 class="optt">🚶 En balade</h3>
       ${sw("musique", "🎵 Boîte à musique", "chacun l'allume au départ : une note douce à chaque nouveau coin, la mélodie rejouée à la fin ; rappel écouteur et mode poche, sans pop-up")}
       ${sw("elast", "↩️ Mode Élastique", "chacun l'allume au départ : signal à mi-temps, puis retour sans reprendre les rues de l'aller")}${nb("elastCs", "Élastique réussi", "🪙", "retour d'au moins 300 m, 75 % par d'autres rues")}
+      ${sw("homeAuto", "Fin automatique devant la maison", "ancienne façon : à 40 m de la maison, compte à rebours de 30 s. Éteint : on badge la carte NFC ou on touche Fini ; rappel au bout de 5 min à la maison, arrêt à 10 min, coupé à l'arrivée")}
       ${sw("crochet", "🏠 Dernier crochet", "après 10 min, près de la maison : une rue jamais faite juste à côté est proposée ; facultatif (avec le vrai plan)")}${nb("crochetCs", "Dernier crochet fait", "🪙")}
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
@@ -4746,7 +4762,7 @@
       <div class="micons">
       ${PUSH_API && !isTester() ? ic("muRap", "🔔", rap.on ? "Rappels ✓" : "Rappels") : ""}
       ${ic("muSon", soundOn() ? "🔊" : "🔇", soundOn() ? "Sons" : "Sons coupés")}
-      ${ic("muShort", "📲", "Raccourci")}
+      ${ic("muShort", "📲", "Carte NFC")}
       ${ic("muWho", "👤", acc ? "Mon compte" : "Prénom")}
       ${PUSH_API && !isTester() ? ic("muPriv", "🔒", "Vie privée") : ""}
       </div>
@@ -6964,6 +6980,7 @@
 
   // Balade en cours gardée en mémoire : si l'iPhone ferme l'app, elle reprend à la réouverture
   const CUR_KEY = "wouaf-encours", END_KEY = "wouaf-fin";
+  let homeAt = null, homeAsked = false;   // 📲 v4.9.22 : arrivée à la maison (plus de fin automatique : on badge ou on touche Fini)
   let walkHome = null, maxAway = 0, lastPersist = 0, homeTimer = null, homeSnooze = false, bannerTimer = null;
   let stillTimer = null, stillSnooze = 0, longAsked = false;   // v46 anti-oubli
   function persist(force){
@@ -6973,7 +6990,7 @@
     store.set(CUR_KEY, {
       p: { type:p.type, line:p.line.map(q => ({ lat:+q.lat.toFixed(6), lon:+q.lon.toFixed(6) })), m:p.m, min:p.min, cat:p.cat, town:p.town, dir:p.dir,
            via:(p.via || []).map(v => ({ name:v.name, kind:v.kind })), _title: titleOf(p), _icon: iconOf(p) },
-      t0, track: track.map(q => ({ lat:q.lat, lon:q.lon, t:q.t })), pausedMs, walked, home: walkHome, maxAway, gw, saved: Date.now()
+      t0, track: track.map(q => ({ lat:q.lat, lon:q.lon, t:q.t })), pausedMs, walked, home: walkHome, maxAway, homeAt, gw, saved: Date.now()
     });
   }
   const forgetWalk = () => { try{ localStorage.removeItem(CUR_KEY); }catch(e){} };
@@ -6999,7 +7016,7 @@
     else locate();
   }
   function backToWalk(){
-    document.body.classList.remove("choosing"); document.body.classList.add("walking");
+    document.body.classList.remove("choosing"); document.body.classList.add("walking"); setTimeout(propPill, 0);
     setFollow(true); layers.routes.clearLayers();
     if (state.walk && !state.walk.line.length) layers.sel.clearLayers();
     if (trackLayer){ trackLayer.addTo(layers.sel); }
@@ -7047,10 +7064,10 @@
     cum = [0]; for (let k = 1; k < p.line.length; k++) cum.push(cum[k-1] + dist(p.line[k-1], p.line[k]));
     t0 = Date.now(); walked = 0; setFollow(true); firstFix = !p.line.length; lastFix = null; gpsWarned = false;
     if (free && youMarker && !resume) layers.me.clearLayers(), youMarker = null;   // pas d'ancienne position : on attend le GPS track = []; photos = []; hiddenAt = null; pausedMs = 0;
-    walkHome = null; maxAway = 0; homeSnooze = false; clearInterval(homeTimer); homeTimer = null; hideBanner();
+    walkHome = null; maxAway = 0; homeSnooze = false; homeAt = null; homeAsked = false; clearInterval(homeTimer); homeTimer = null; hideBanner();
     clearInterval(stillTimer); stillTimer = null; stillSnooze = 0; longAsked = false;
     if (resume){
-      t0 = resume.t0; track = resume.track || []; walked = resume.walked || 0; walkHome = resume.home || null; maxAway = resume.maxAway || 0;
+      t0 = resume.t0; track = resume.track || []; walked = resume.walked || 0; walkHome = resume.home || null; maxAway = resume.maxAway || 0; homeAt = resume.homeAt || null;
       // le temps où l'app était fermée compte comme une pause du suivi
       pausedMs = (resume.pausedMs || 0) + Math.max(0, Date.now() - (resume.saved || Date.now()));
     }
@@ -7068,7 +7085,7 @@
       bannerTimer = setTimeout(hideBanner, 8000);
     }
     persist(true);
-    walkUIStart(!!resume);
+    walkUIStart(!!resume); propPill();
     await keepAwake();
     updateWalk(null);
     tick = setInterval(() => { updateWalk(null); gpsCheck(); }, 15000);
@@ -7166,11 +7183,43 @@
     const p = state.walk; if (!p) return;
     const d = dist(walkHome, q);
     maxAway = Math.max(maxAway, d);
-    if (homeSnooze && d > 100) homeSnooze = false;
-    if (homeTimer){ if (d > 60) cancelHome(); return; }
     const elapsed = (Date.now() - t0) / 60000;
     const enough = !p.line.length || walked >= 0.6 * p.m;
+    if (!opt("homeAuto")){   // 📲 v4.9.22 (Éric, 4/12) : plus de fin automatique devant la porte ; on note l'heure d'arrivée (homeTick s'occupe du reste)
+      if (d > 90){ if (homeAt){ homeAt = null; homeAsked = false; if (!$("#walkBanner").hidden && $("#walkBanner").dataset.kind === "home") hideBanner(); } return; }
+      if (!homeAt && elapsed >= 5 && maxAway >= 200 && d < 50 && q.a <= 50 && enough) homeAt = q.t;
+      return;
+    }
+    if (homeSnooze && d > 100) homeSnooze = false;
+    if (homeTimer){ if (d > 60) cancelHome(); return; }
     if (!homeSnooze && elapsed >= 5 && maxAway >= 200 && d < 40 && q.a <= 35 && enough) startHome();
+  }
+  // 🗺️ v4.9.22 : on part en badgeant (balade libre tout de suite) ; pendant les 3 premières minutes, près de la maison, on peut encore
+  // demander un parcours : la balade continue (chrono et minutes gardés), le parcours la guide (chooseRoute → startWalk).
+  function propPill(){
+    const b = $("#wProp"), p = state.walk; if (!b) return;
+    b.hidden = !(p && !p.line.length && !p.express && !document.body.classList.contains("choosing") && (Date.now() - t0) / 60000 < 3 && (!walkHome || !lastFix || dist(walkHome, lastFix) < 300));
+  }
+  $("#wProp").addEventListener("click", () => { $("#wProp").hidden = true; hideBanner(); chooseRoute(); });
+  // 🏠 rentré sans badger : 5 min à la maison → « Tu es rentré ? » ; 10 min → arrêt automatique, coupé au moment de l'arrivée
+  const HOME_ASK = 5, HOME_STOP = 10;
+  function homeTick(){
+    if (!state.walk || !homeAt || opt("homeAuto")) return false;
+    const m = (Date.now() - homeAt) / 60000;
+    if (m >= HOME_STOP){
+      const at = homeAt; homeAt = null; homeAsked = false; hideBanner();
+      stopWalk(at);
+      setTimeout(() => toast(`🏠 Balade terminée à ton arrivée (${new Date(at + 60000).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" })}) : le temps passé à la maison ne compte pas.`, 7000), 700);
+      return true;
+    }
+    if (m >= HOME_ASK && !homeAsked){
+      homeAsked = true; haptic(2); try{ ding(); }catch(e){}
+      const txt = "🏠 Tu es rentré ? Badge la carte ou touche Fini.";
+      try{ if (!$("#pocket").hidden) $("#pocketFlair").textContent = txt; }catch(e){}
+      showBanner("home", txt, { label:"⏹ Terminer", fn: () => { const at = homeAt; homeAt = null; homeAsked = false; hideBanner(); stopWalk(at || undefined); } },
+        { label:"Je continue", fn: () => { homeAt = null; homeAsked = false; hideBanner(); } });
+    }
+    return false;
   }
   function startHome(){
     pocketOff(); haptic(2);
@@ -7399,6 +7448,7 @@
   }
   function walkUIEnd(){
     try{ enqEnd(); }catch(e){}
+    $("#wProp").hidden = true;
     clearInterval(flairIv); flairIv = null; clearTimeout(miniT); $("#walkbar").classList.remove("mini");
     if (pawLayer) pawLayer.clearLayers(); lastPaw = null; if (trailLayer) trailLayer.clearLayers();
     ["#wFlair", "#wTreasure", "#roxyMenu", "#coach"].forEach(k => { $(k).hidden = true; });
@@ -7410,6 +7460,8 @@
     try{ checkForgot(); }catch(e){}
     try{ enqTick(); }catch(e){}
     try{ elastTick(); }catch(e){}
+    try{ if (!q && homeTick()) return; }catch(e){}
+    try{ propPill(); }catch(e){}
     if (q){
       let best = 0, bd = Infinity;
       for (let k = 0; k < p.line.length; k++){
@@ -10134,7 +10186,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.21";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.22";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -10427,6 +10479,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     if (cur && cur.p && Date.now() - (cur.saved || 0) < 4*3600000){
       const p = cur.p; p.line = p.line || []; p.via = p.via || [];
       startWalk(p, cur);
+      if (location.hash === "#go") setTimeout(goFromShortcut, 1200);   // 📲 badge du retour alors que l'app était fermée : la balade reprend, puis se termine
       return;
     }
     forgetWalk();
@@ -10434,12 +10487,31 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     if (location.hash === "#go") goFromShortcut();
   });
   // 🐾 lien « départ direct » (#go) : ouvert par le raccourci « Sortir Roxy » → balade libre tout de suite (durée choisie en dernier)
+  // 📲 v4.9.22 (Éric, 4/12) : UNE carte NFC pour partir ET rentrer. Pas de balade → elle démarre ; balade en cours → elle se termine
+  // (pas dans les 2 premières minutes : double badge au départ). Balade finie il y a moins de 10 min → rien ne repart sans le demander.
+  const NFC_GUARD = 10 * 60000;
   function goFromShortcut(){
     try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
-    if (state.walk) return;
+    if (state.walk){ nfcEnd(); return; }
     const go = () => { const p = FREE(); p.min = state.dur; startWalk(p); };
     if (!profile.walker){ askProfile(go); return; }
+    const ago = Date.now() - (+store.get(END_KEY, 0) || 0);
+    if (ago >= 0 && ago < NFC_GUARD){
+      if ($("#modal").classList.contains("open")){ toast("✓ Ta balade est déjà terminée.", 3500); return; }
+      openSheet(`<h2>🏠 Ta balade est déjà terminée ✓</h2><p>Tu l'as finie il y a ${Math.max(1, Math.round(ago / 60000))} min. Tu repars ?</p>
+        <div class="btns"><button id="nfcAgain">▶️ Repartir quand même</button><button class="ghost" id="nfcOk">OK</button></div>`);
+      $("#nfcAgain").onclick = () => { closeSheet(); setTimeout(go, 150); };
+      $("#nfcOk").onclick = closeSheet;
+      return;
+    }
     go();
+  }
+  function nfcEnd(){
+    const el = (Date.now() - t0) / 60000;
+    if (el < 2){ toast("🐾 C'est parti ! Badge la carte en rentrant pour finir.", 3500); return; }
+    try{ pocketOff(); cancelHome(); }catch(e){}
+    if (homeAt && Date.now() - homeAt > 120000){ const at = homeAt; homeAt = null; homeAsked = false; stopWalk(at); return; }   // déjà rentré depuis un moment : coupé à l'arrivée
+    homeAt = null; homeAsked = false; finishWalk();
   }
   window.addEventListener("hashchange", () => { if (location.hash === "#go") goFromShortcut(); });
 
@@ -10449,7 +10521,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS;
     try{ if (planLoaded) planMapsAll(); }catch(e){} };   // 🗺️ v4.9.12 : option « même plan partout » allumée / éteinte
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { wmodes, wmodeSet, musStep, musReplay, musBox, walkModesInit, elastTick, elastFix, elastLine, crocCheck, crocHit, wmodesHTML, getMaxAway: () => maxAway, setMaxAway: v => { maxAway = v; }, setT0: v => { t0 = v; }, introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { goFromShortcut, nfcEnd, homeTick, propPill, getHomeAt: () => homeAt, sheetShortcut, wmodes, wmodeSet, musStep, musReplay, musBox, walkModesInit, elastTick, elastFix, elastLine, crocCheck, crocHit, wmodesHTML, getMaxAway: () => maxAway, setMaxAway: v => { maxAway = v; }, setT0: v => { t0 = v; }, introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>

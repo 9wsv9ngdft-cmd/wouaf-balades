@@ -1020,3 +1020,18 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   (`crocline`, pas doré). `crocHit` : 60 % des points à < 22 m → +10 hors plafond (`gx.cr`), récap « Dernier crochet réussi ». Rentrer sans le faire : rien.
 - Superviseur › Options › **🚶 En balade** : `musique`, `elast` + `elastCs`, `crochet` + `crochetCs`. Pas les « zones à éviter » (Éric, 4/12). Rien n'est envoyé.
 - Tests : `tests/e2e_v77.py` ; `e2e_accueil`, `e2e_v49`, `e2e_v61` passés à 4.9.21.
+
+## Version 4.9.22 « Croquette » (APP_NUM 64, libellé 4.9.22 ; « Vas-y, code tout » d'Éric le 4/12 à 13 h 33 ; l'accord « Vas-y » d'Éric est demandé avant la mise en ligne)
+- 📲 **Une carte NFC pour partir ET rentrer** (testé par Éric le 4/12 : automatisation Raccourcis › NFC › « Exécuter immédiatement » › raccourci « Sortir Roxy » = « Ouvrir les URL »
+  `webapp://…#go`) : `goFromShortcut` : pas de balade → elle démarre (balade libre) ; **balade en cours → `nfcEnd`** : moins de 2 min → toast (double badge au départ), sinon `finishWalk`
+  (comme « Fini »), ou `stopWalk(homeAt)` si on est rentré depuis plus de 2 min. **Parade** (`NFC_GUARD` = 10 min après `END_KEY`) : « 🏠 Ta balade est déjà terminée ✓ » + « Repartir quand même »
+  (simple bandeau si le récap est ouvert). App fermée pendant la balade : la reprise (`CUR_KEY`) se fait, puis `#go` est traité 1,2 s après (badge du retour).
+- 🏠 **Plus de fin automatique devant la maison** (option `homeAuto`, éteinte par défaut ; allumée = ancien compte à rebours `startHome`) : `checkHome` note l'arrivée `homeAt`
+  (< 50 m du 1er point, après 5 min et 200 m d'éloignement ; repartir à > 90 m l'efface ; gardé par `persist`) ; `homeTick` (dans `updateWalk`, chaque tic) : **5 min** → petit tic + bandeau
+  « 🏠 Tu es rentré ? Badge la carte ou touche Fini » (⏹ Terminer = coupé à l'arrivée / Je continue) ; **10 min** → `stopWalk(homeAt)`, coupé à l'arrivée (+1 min) + toast.
+- 🗺️ **Pastille « Propose-moi un parcours »** (`#wProp`, `propPill`) en haut de la balade libre, les 3 premières minutes et à moins de 300 m de la maison : `chooseRoute` (la balade continue,
+  chrono gardé ; « Continuer en libre » = `backToWalk`).
+- 📲 **Tuto** : ☰ Moi › 📲 **Carte NFC** (`sheetShortcut`, avant « Raccourci ») : « Badger pour partir et rentrer », 4 étapes (télécharger le raccourci, Automatisation › NFC, Exécuter immédiatement),
+  lien de secours `#nfcCopy` ; la partie « icône sur l'écran d'accueil » reste en dessous.
+- Limite : l'iPhone ne lit la carte qu'écran allumé (pas de « mode Express » comme le passe Navigo) ; chaque promeneur fait l'automatisation sur son téléphone.
+- Tests : `tests/e2e_v78.py` ; `e2e_accueil`, `e2e_v49`, `e2e_v61` passés à 4.9.22.
