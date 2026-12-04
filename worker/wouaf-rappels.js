@@ -508,6 +508,17 @@ function dchDevName(d){
   const t = s.replace(/^(l['’]\s*)?(iphone|ipad)\s+(de\s+|d['’]\s*)/i, "").replace(/['’]s\s+(iphone|ipad)\b.*$/i, "").trim();
   return (t || s).slice(0, 30);
 }
+// Petites phrases fun et écolo (le résumé de la notification)
+const DCH_HI = ["Chrono lancé, l'eau compte sur toi 💧", "Mode éco activé 🌱", "La planète te regarde… gentiment 🌍", "Prêt pour un record de rapidité ? ⏱️", "Chaque minute compte : 1 min = ~10 L 💧"];
+const DCH_TIPS = ["Couper l'eau pendant le savon = jusqu'à 20 L de gagnés.", "Une douche de 5 min, c'est environ 50 L.", "Un pommeau éco divise la conso par deux.", "Un bain, c'est 150 à 200 L : 3 douches courtes !", "Une chanson = une douche parfaite (3–4 min) 🎵", "Moins d'eau chaude, c'est aussi moins d'énergie pour la chauffer."];
+const dchPick = a => a[Math.floor(Math.random() * a.length)];
+function dchFun(l){
+  if (l <= 0) return "Pas d'eau, pas de souci 🌱";
+  if (l < 40) return "🌱 Champion éco ! La planète dit merci.";
+  if (l < 60) return "🌍 Bien joué, douche raisonnable.";
+  if (l < 80) return `🔶 Ça commence à faire : ${Math.round(l / 1.5)} bouteilles d'eau.`;
+  return `🔴 Grosse douche : ${(l / 150).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} baignoire. Demain, on vise 2 min de moins ?`;
+}
 async function dchBadge(env, qui, eauP, dev){
   const eau = eauP === "1" || eauP === "on" || eauP === "off";
   const now = Date.now();
@@ -531,7 +542,7 @@ async function dchBadge(env, qui, eauP, dev){
     if (eauP === "off") return `Tu n'étais pas noté dans la salle de bain, ${m.name}. Rien à arrêter.`;
     act[m.id] = { start: now, waterStart: eau ? now : null, waterMs: 0, measured: !!eau, noShower: false };
     await dchPut(env, "act", act);
-    return eau ? `🚿 Eau ouverte, ${m.name} ! Chrono lancé à ${dchHeure(now)}.` : `🚿 C'est parti, ${m.name} ! Entrée à ${dchHeure(now)}. Rebadge en sortant.`;
+    return eau ? `🚿 Bonne douche, ${m.name} ! ${dchPick(DCH_HI)}` : `🚿 C'est parti, ${m.name} ! ${dchPick(DCH_HI)} Rebadge en sortant.`;
   }
   if (eau){
     if (eauP === "on" && a.waterStart) return `L'eau tourne déjà, ${m.name} 👍`;
@@ -555,12 +566,12 @@ async function dchBadge(env, qui, eauP, dev){
   const avant = sess.filter(x => x.who === m.id && x.liters > 0 && !x.demo);
   sess.push(s); await dchPut(env, "sess", sess.slice(-DCH_MAX));
   delete act[m.id]; await dchPut(env, "act", act);
-  let msg = `✅ Fini, ${m.name} ! ${Math.round(s.bathMs / 60000)} min dans la salle de bain, environ ${Math.round(l)} L d'eau chaude (${dchEuros(cost)}).`;
+  let msg = `✅ Fini, ${m.name} ! ${Math.round(s.bathMs / 60000)} min dans la salle de bain, environ ${Math.round(l)} L d'eau chaude (${dchEuros(cost)}). ${dchFun(l)}`;
   if (avant.length >= 3 && l > 0){
     const moy = avant.reduce((t, x) => t + x.liters, 0) / avant.length;
-    msg += l <= moy * 0.9 ? ` 🌱 Mieux que ta moyenne (${Math.round(moy)} L) !` : l >= moy * 1.1 ? ` Un peu plus que ta moyenne (${Math.round(moy)} L).` : ` Pile dans ta moyenne.`;
+    msg += l <= moy * 0.9 ? ` 👏 ${Math.round(moy - l)} L économisés par rapport à ta moyenne !` : l >= moy * 1.1 ? ` Un peu plus que ta moyenne (${Math.round(moy)} L).` : ` Pile dans ta moyenne.`;
   }
-  return msg;
+  return msg + " 💡 " + dchPick(DCH_TIPS);
 }
 async function douches(req, env, path){
   const url = new URL(req.url);
