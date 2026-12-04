@@ -673,6 +673,18 @@
   #pocket .pkKnob.back{transition:transform .25s}
   #pocket .pflair{border:2px solid #ff7ad9;border-radius:18px;padding:12px 16px;color:#ffd0f0;font-weight:800;font-size:17px;box-shadow:0 0 30px rgba(255,122,217,.4);margin-top:6px}
   #pocket .pflair:empty{display:none}
+  #pocket .pkmus{font-size:20px;line-height:1.35;font-weight:800;color:#e9efe6;margin:14px 6px 8px}
+  #pocket .pkmus[hidden]{display:none}
+  #sheet .wmodes{display:grid;gap:8px;margin:2px 0 10px}
+  #sheet label.wm{display:flex;flex-direction:row;align-items:center;gap:12px;border:1.5px solid rgba(127,127,127,.35);border-radius:12px;padding:9px 12px;margin:0;cursor:pointer}
+  #sheet label.wm span{flex:1;min-width:0} #sheet label.wm b{display:block;font-size:15.5px} #sheet label.wm small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+  #sheet label.wm input{order:2;appearance:none;-webkit-appearance:none;width:52px;height:32px;flex:none;border-radius:16px;background:#a9b0a6;position:relative;margin:0;padding:0;border:0;transition:background .2s}
+  #sheet label.wm input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+  #sheet label.wm input:checked{background:#1f7a4a} #sheet label.wm input:checked::after{left:23px}
+  #sheet label.wm input:focus-visible{outline:3px solid #1f7fd1;outline-offset:2px}
+  #sheet .mustip{margin:-2px 0 10px;padding:9px 12px;border-radius:12px;background:rgba(31,127,209,.13);font-size:14px;line-height:1.35;font-weight:600}
+  #sheet .mustip[hidden]{display:none}
+  #sheet .melp{text-align:center;margin:6px 0 2px}
   body.walking #recenter{bottom:calc(var(--wbh,200px) + 12px)}
   body.walking .toast{top:calc(env(safe-area-inset-top) + 72px)}
 
@@ -1312,7 +1324,7 @@
 <div id="roxyMenu" hidden><button id="rmP"><b>💧</b>Pipi</button><button id="rmC"><b>💩</b>Caca</button><button id="rmPh"><b>📷</b>Photo</button><button id="rmD"><b>🐕</b>Copain</button><button id="rmMore"><b>⋯</b>Plus</button></div>
 <div id="coach" hidden></div>
 <div id="exploreBar" role="region" aria-label="Carte d'exploration"><div class="t" id="exploreTxt"></div><button id="exploreMe" aria-label="Recentrer sur moi">📍</button><button id="exploreClose">✕ Fermer</button></div>
-<div id="pocket" hidden><div class="pk"><div style="font-size:40px">🌙</div><b>Mode poche</b><div id="pocketStats"></div><div class="pflair" id="pocketFlair"></div><small>La balade continue, le GPS aussi.</small><div class="pkSlide" id="pkSlide"><i class="pkKnob" id="pkKnob">🐾</i><span>Glisse la patte pour revenir</span></div></div></div>
+<div id="pocket" hidden><div class="pk"><div style="font-size:40px">🌙</div><b>Mode poche</b><div id="pocketStats"></div><div class="pkmus" id="pocketMus" hidden>C'est bon, glisse-moi dans la poche.<br>Ne touche à rien, je m'occupe du reste. 🎵</div><div class="pflair" id="pocketFlair"></div><small>La balade continue, le GPS aussi.</small><div class="pkSlide" id="pkSlide"><i class="pkKnob" id="pkKnob">🐾</i><span>Glisse la patte pour revenir</span></div></div></div>
 <div id="surp" aria-live="polite"></div>
 <div id="propBar" role="region" aria-label="Parcours proposé"><button id="propX" class="propx" aria-label="Revenir à l'accueil">✕</button>
   <div class="pcard wait" id="propCard"><div class="ptop"><b id="propTitle"></b><span id="propIdx"></span></div><div class="psub" id="propSub" aria-live="polite"></div>
@@ -1325,7 +1337,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-03.165653";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-04.103639";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -2422,7 +2434,7 @@
   // Sortie obligatoire : 1 balade d'au moins 20 min par jour (MONEY_MIN). Elle ne rapporte rien pour la durée (seulement les bonus) :
   // la durée ne paie qu'au-delà de 20 min. Plafond doux : au-delà de 15 € dans le mois, gains ÷ 4 ; plafond final 20 € (secrets).
   // 🎛️ v4.7 Superviseur › Options : réglages de jeu communs à la famille (interrupteurs et montants), posés par Éric, lus via /pause, gardés sur le téléphone (`wouaf-opts`).
-  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true, myst:true, mystCs:10, planRoutes:true, carteLibre:true, decouvre:true, fxQuartier:true, fxMyst:true, fxCouronne:true, fxIntro:true, fxNuit:true, skyFx:true };
+  const OPT_DEF = { surp:false, sOpen:true, sBack:true, sRead:true, sJab:true, jabPen:false, jabAmt:1, fine:true, fineAmt:150, weekMin:210, plus:15, enq:true, enqLieux:true, enqRues:true, enqDur:20, enqCs:50, bubble:true, miniBW:true, enqPill:true, rangement:true, neon:true, hier:true, edgeIco:true, wxFx:true, tuiles:false, g1:true, huntCs:500, silverCs:250, chestCs:100, defiCs:10, recordCs:50, duoCs:15, perfectCs:30, fxRelief:true, fxFin:true, fxCoffre:true, fxAnnee:true, plan:true, planFx:true, planMaps:true, myst:true, mystCs:10, planRoutes:true, carteLibre:true, decouvre:true, fxQuartier:true, fxMyst:true, fxCouronne:true, fxIntro:true, fxNuit:true, skyFx:true, musique:true, elast:true, elastCs:15, crochet:true, crochetCs:10 };
   const opt = k => { if (k === "carteLibre" && window.__NOCL) return false;   /* tests d'avant la 4.9.14 */ let o = {}; try{ o = JSON.parse(localStorage.getItem("wouaf-opts") || "{}") || {}; }catch(e){} if (window.__OPT && k in window.__OPT) return window.__OPT[k]; return (k in o) ? o[k] : OPT_DEF[k]; };
   const MONEY_MIN = 20; let applyOpts = () => {};   // la balade minimum reste 20 min (la changer serait rétroactif : gains et amendes passées)
   const REF_MIN = 25, REF_EUR = 0.35, MONEY_SOFT = 15, MONEY_MAX = 20, MONEY_POW = 1.5;
@@ -2556,6 +2568,10 @@
     if (my && !isExpress()){ const ll = my.line.map(p => [p[0], p[1]]);
       L.polyline(ll, { color:"#ffe27a", weight:14, opacity:.35, className:"mystglow", interactive:false }).addTo(gameLayer);
       L.polyline(ll, { color:"#f0b400", weight:5, opacity:.95, dashArray:"2 9", className:"mystline", interactive:false }).addTo(gameLayer); }
+    const ck = gw.croc;   // 🏠 v4.9.21 : le dernier crochet proposé, en bleu (pas doré : le doré reste à la rue mystère)
+    if (ck && ck.lines && !ck.done && !ck.no) ck.lines.forEach(l => {
+      L.polyline(l, { color:"#8fd3ff", weight:14, opacity:.35, className:"crocglow", interactive:false }).addTo(gameLayer);
+      L.polyline(l, { color:"#1f7fd1", weight:5, opacity:.95, className:"crocline", interactive:false }).addTo(gameLayer); });
     for (const b of gw.bills || [])
       L.marker([b.lat, b.lon], { icon: L.divIcon({ className:"", html:`<div class="gitem">💶</div>`, iconSize:[24,24], iconAnchor:[12,12] }), interactive:false, keyboard:false }).addTo(gameLayer);
   }
@@ -2582,6 +2598,7 @@
     const c = cellOf(q), onNew = isNewCell(c);
     if (!gw.cells.includes(c)){
       gw.cells.push(c);
+      if (gw.cells.length > 1) musStep(onNew, q.t);   // 🎵 v4.9.21
       if (onNew && gw.cells.length > 1){
         if (gw.newCells < MAX_NEW_CELLS){ gw.newCells++; flyPlus("🗺️ +1"); renderChips(); }
         // 💰 coffre : seulement sur une rue jamais faite, au plus un toutes les ~2 semaines
@@ -2597,6 +2614,7 @@
     let hit = false;
     for (const it of gw.items) if (!it.got && dist(it, q) < 25){ it.got = true; collect(it.k, onNew); hit = true; }
     huntCheck(q); silverCheck(q); mystCheck(q);
+    crocCheck(q); crocHit(q); elastFix(q);   // 🏠 ↩️ v4.9.21
     radar(q);
     drawWalkFog(false);
     if (hit) drawItems();
@@ -2792,7 +2810,7 @@
     const res = { cl: gw.cells.slice(0, 400), items: gw.itemPts, cells: gw.newCells, got: gw.got, mult:1, home:0, streak:0, streakN:0, total:0, short:false, trophies:[] };
     for (const c of gw.cells) game.seen[c] = dayNum();
     if (home && !game.home) game.home = { lat: home.lat, lon: home.lon };
-    const chest = gw.chest, rain = gw.rain, needs = gw.needs, photoBonus = gw.photoBonus || 0, huntPts = gw.hunt || 0, silverPts = gw.silver || 0, mystPts = gw.myst || 0, mystLine = gw.mystLine || null, duoPts = gw.duo ? DUO_PTS : 0;
+    const chest = gw.chest, rain = gw.rain, needs = gw.needs, photoBonus = gw.photoBonus || 0, huntPts = gw.hunt || 0, silverPts = gw.silver || 0, mystPts = gw.myst || 0, mystLine = gw.mystLine || null, crocPts = gw.crocPts || 0, crocDone = !!(gw.croc && gw.croc.done), elast = gw.el || null, mel = gw.mus ? (gw.mel || []) : null, duoPts = gw.duo ? DUO_PTS : 0;
     res.needs = needs; res.rain = !!rain; res.bills = gw.billGot || 0; res.objPts = gw.objPts || 0;
     const test = isTester(), gx = res.gx = { c:0, h:0 };   // gx = ce que la balade a rapporté (pour pouvoir l'annuler plus tard)
     gw = null; gameLayer.clearLayers();
@@ -2816,6 +2834,13 @@
     if (mystPts){   // 🔮 rue mystère du jour : hors plafond, même sous 20 min
       res.myst = mystPts;
       if (!test){ const k = monthKey(Date.now()); game.bonus[k] = Math.round(((game.bonus[k] || 0) + mystPts / CS) * 100) / 100; game.total = (game.total || 0) + mystPts; gx.my = mystPts; }
+    }
+    const addBon = v => { const k = monthKey(Date.now()); game.bonus[k] = Math.round(((game.bonus[k] || 0) + v / CS) * 100) / 100; game.total = (game.total || 0) + v; };
+    if (mel && mel.length) res.mel = mel.slice(-48);   // 🎵 v4.9.21 : la mélodie de la balade, rejouée sur le récap
+    if (crocDone){ res.croc = crocPts; if (crocPts && !test){ addBon(crocPts); gx.cr = crocPts; } }   // 🏠 dernier crochet : hors plafond
+    if (elast && elast.turned){   // ↩️ élastique : hors plafond si réussi
+      const tot = elast.old + elast.fresh; res.elast = { pct: elastPct(elast), m: Math.round(tot) };
+      if (tot >= 300 && res.elast.pct >= 75){ const pts = test ? 0 : elastCs(); res.elast.ok = 1; res.elast.pts = pts; if (pts){ addBon(pts); gx.el = pts; } }
     }
     if (elapsedMin < MONEY_MIN){ res.short = true; res.trophies = checkTrophies(); saveGame(); return res; }
     // statistiques pour les trophées et l'album de saison
@@ -4491,6 +4516,10 @@
       <h3 class="optt">🎬 Animations</h3>
       ${sw("planFx", "Carte qui vit", "pointillés dorés qui avancent, étincelles, fenêtres la nuit, petits promeneurs (avec le vrai plan)")}${sw("fxRelief", "Relief de la carte à l'ouverture", "0,8 s, à la 1re ouverture du jour, sans rien télécharger")}${sw("fxFin", "Fin de balade en 3D", "le tracé se dessine, la caméra s'envole, puis le récap")}${sw("fxCoffre", "Coffre, trésor et cadeau argenté en 3D", "le coffre s'ouvre, les pièces volent jusqu'à la tirelire")}${sw("fxAnnee", "« Ton année avec " + esc(DOG) + " » le 31 décembre", "survol de toutes les balades de l'année, une fois")}${sw("fxQuartier", "Le quartier qui se lève", "aux paliers de 10, 25, 50, 75, 100 % des rues : les immeubles poussent, tes rues s'allument")}${sw("fxMyst", "La rue mystère qui s'embrase", "à la fin de la balade où elle a été trouvée, à la place du tracé du jour")}${sw("fxCouronne", "La couronne en 3D", "prise, volée, et le podium du lundi")}${sw("fxIntro", "🌆 Générique d'ouverture", "2,8 s à chaque ouverture : les rues se tracent depuis la maison, les immeubles montent, les lumières s'allument (avec le vrai plan ; un toucher le passe)")}${sw("fxNuit", "💡 Lumières à la vraie tombée de la nuit", "réverbères qui s'allument un par un à l'heure de la nuit, fenêtres, télés, réverbère fatigué (avec le vrai plan)")}${sw("skyFx", "✨ Surprises dans le ciel", "rares, le soir : traîneau en décembre, étoile filante, avion, fenêtre en fête, feux d'artifice le 31/12 et le 14/7, cloches à Pâques")}
       <p class="howto">La 3D se télécharge pendant la balade, jamais au lancement. Pas de réseau = l'écran d'avant. Superviseur › Voir les surprises pour les essayer.</p>
+      <h3 class="optt">🚶 En balade</h3>
+      ${sw("musique", "🎵 Boîte à musique", "chacun l'allume au départ : une note douce à chaque nouveau coin, la mélodie rejouée à la fin ; rappel écouteur et mode poche, sans pop-up")}
+      ${sw("elast", "↩️ Mode Élastique", "chacun l'allume au départ : signal à mi-temps, puis retour sans reprendre les rues de l'aller")}${nb("elastCs", "Élastique réussi", "🪙", "retour d'au moins 300 m, 75 % par d'autres rues")}
+      ${sw("crochet", "🏠 Dernier crochet", "après 10 min, près de la maison : une rue jamais faite juste à côté est proposée ; facultatif (avec le vrai plan)")}${nb("crochetCs", "Dernier crochet fait", "🪙")}
       <h3 class="optt">🎯 Objectifs</h3>
       ${nb("weekMin", "Objectif « Ta semaine »", "min", "3 h 30 = 210")}${nb("plus", "« Propose-moi » un peu plus long", "%")}
       <h3 class="optt">🕵️ Les Enquêtes de ${esc(DOG)}</h3>
@@ -4979,6 +5008,8 @@
     if (g.h){ less(game.bonus, mk, g.h / CS); lost += g.h; }
     if (g.sv){ less(game.bonus, mk, g.sv / CS); lost += g.sv; }
     if (g.my){ less(game.bonus, mk, g.my / CS); lost += g.my; }
+    if (g.cr){ less(game.bonus, mk, g.cr / CS); lost += g.cr; }
+    if (g.el){ less(game.bonus, mk, g.el / CS); lost += g.el; }
     game.total = Math.max(0, (game.total || 0) - (g.d || 0) - (g.t || 0)); game.pts = Math.max(0, (game.pts || 0) - (g.t || 0));
     if (g.df && game.defiDone === g.dd) game.defiDone = "";
     if (g.w){
@@ -6307,6 +6338,7 @@
       $("#pocketStats").innerHTML = `<span class="big">${Math.floor(el)} min</span>${p.min && el < p.min ? `🎯 encore ${Math.ceil(p.min - el)} min · ` : ""}📏 ${fmtKm(m)}<span class="cs">🪙 +${cs}</span>${el < MONEY_MIN ? `minimum dans ${Math.ceil(MONEY_MIN - el)} min` : `${tot.toLocaleString("fr-FR")} au total dans la tirelire`}`;
     };
     up(); clearInterval(pocketTick); pocketTick = setInterval(up, 10000);
+    { const mu = $("#pocketMus"); if (mu) mu.hidden = !(gw && gw.mus); }   // 🎵 v4.9.21 : rassurer, pile au bon moment
     keepAwake();
   }
   function pocketOff(){ $("#pocket").hidden = true; clearInterval(pocketTick); $("#pocketFlair").textContent = ""; }
@@ -7023,6 +7055,7 @@
       pausedMs = (resume.pausedMs || 0) + Math.max(0, Date.now() - (resume.saved || Date.now()));
     }
     gw = (resume && resume.gw) || newGameWalk(p);
+    if (!resume) walkModesInit(p);   // 🎵 ↩️ v4.9.21
     document.body.classList.toggle("express", !!p.express);
     weekHunt(); if (p.express) gw.items = []; drawItems(); needsUI(); setTimeout(() => drawWalkFog(true), 300); $("#duoBtn").classList.toggle("on", !!(gw.duoPressed || gw.duo));
     $("#photoBtn").textContent = "📷";
@@ -7269,6 +7302,7 @@
     const rd = ($("#radar").textContent || "").trim(), el2 = (Date.now() - t0) / 60000;
     let t = rd;
     if (!t && el2 < 2) t = "📱 Garde l'app ouverte · 🌙 Poche pour l'écran noir";
+    if (!t) t = elastLine();   // ↩️ v4.9.21
     if (!t){ try{ const ex = exploMe(); t = ex.mine ? (ex.mine.r === 1 ? "🧭 Tu es 1er explorateur ! 👑" : `🧭 Des rues neuves et tu passes devant ${ex.above || ""} !`) : (PUSH_API && !isTester() ? "🧭 Des rues neuves pour entrer au classement !" : ""); }catch(e){} }
     if (!t && el2 >= MONEY_MIN) t = "✅ Sortie validée · chaque minute rapporte";
     el.textContent = t;
@@ -7375,6 +7409,7 @@
     const elapsed = (Date.now() - t0) / 60000;
     try{ checkForgot(); }catch(e){}
     try{ enqTick(); }catch(e){}
+    try{ elastTick(); }catch(e){}
     if (q){
       let best = 0, bd = Infinity;
       for (let k = 0; k < p.line.length; k++){
@@ -7689,6 +7724,9 @@
     if (res.chest) l.push(`💰 <b>Coffre trouvé : +${fmtCs(res.chest)} en bonus !</b>${isTester() ? " (test)" : ""}`);
     if (res.hunt) l.push(`🏴‍☠️ <b>Trésor de la semaine trouvé : +${res.hunt} clebsous en bonus !</b> Tu es le seul à l'avoir eu.`);
     if (res.myst) l.push(`🔮 <b>Rue mystère du jour trouvée : +${res.myst} clebsous en bonus !</b>`);
+    if (res.croc != null) l.push(`🏠 <b>Dernier crochet réussi${res.croc ? ` : +${res.croc} clebsous en bonus` : ""} !</b>`);
+    if (res.elast && res.elast.ok) l.push(`↩️ <b>Élastique réussi : retour à ${res.elast.pct} % par d'autres rues${res.elast.pts ? `, +${res.elast.pts} clebsous en bonus` : ""} !</b>`);
+    else if (res.elast && res.elast.m >= 100) l.push(`↩️ Élastique : retour à ${res.elast.pct} % par d'autres rues (il en faut 75 %${res.elast.m < 300 ? " sur au moins 300 m" : ""}). La prochaine fois !`);
     if (res.silver) l.push(`🥈 <b>Cadeau argenté trouvé : +${res.silver} clebsous en bonus !</b> Tu es le seul à l'avoir eu.`);
     if (res.defi) l.push(`🎯 <b>Défi du jour réussi : ${esc(res.defi)}</b> (+${DEFI_PTS} clebsous)`);
     if (res.levelUp) l.push(`🎉 <b>Nouveau niveau : ${esc(res.levelUp)} !</b> 🎁 Récompense à choisir avec le superviseur.`);
@@ -7743,10 +7781,12 @@
       ${partyBox(r, res)}
       ${moneyBox(r, moneyMin)}
       ${(files || []).length > 1 ? `<div class="thumbs">${thumbs}</div>` : !(files || []).length ? `<p class="howto">Pas de photo cette fois. La prochaine fois, touche 📷 pendant la balade.</p>` : ""}
+      ${res && res.mel && res.mel.length >= 3 ? `<p class="melp"><button class="linkish" id="melAgain">🎵 Réécouter la mélodie de ta balade (${res.mel.length} notes)</button></p>` : ""}
       <div class="btns">${waHint()}<button id="sendRecap">📩 Envoyer au groupe « ${WA_GROUP} »</button><button class="ghost" id="closeRecap">Fermer</button></div>`);
     $("#sendRecap").onclick = async () => { await shareRecap(r, files); };
     document.querySelectorAll("#sheet .care button").forEach(b => b.onclick = () => { b.classList.add("ok"); b.disabled = true; b.querySelector("i").textContent = "✓"; });
     if (dur >= 2){ setTimeout(bark, 250); bindCopRecap(); }
+    if (res && res.mel && res.mel.length >= 3){ setTimeout(() => musReplay(res.mel), 1300); const mb = $("#melAgain"); if (mb) mb.onclick = () => musReplay(res.mel); }   // 🎵 v4.9.21
     if (res && (res.levelUp || res.album || res.chest || (res.trophies || []).length)) setTimeout(confetti, 300);
     $("#closeRecap").onclick = closeSheet;
   }
@@ -8328,6 +8368,154 @@
       drawItems();
     }
     saveGame();
+  }
+  // ---------- 🎵 ↩️ 🏠 v4.9.21 (Éric, 4/12 : « Tu codes ») : Boîte à musique, mode Élastique, Dernier crochet ----------
+  // Tout se calcule sur le téléphone, rien n'est envoyé. 🎵 et ↩️ : chacun les allume au départ (retenu sur le téléphone, `wouaf-wmodes`) ;
+  // le superviseur peut tout éteindre (Options › 🚶 En balade). Pas en balade express.
+  const wmodes = () => Object.assign({ mus:false, el:false }, store.get("wouaf-wmodes", {}) || {});
+  const wmodeSet = (k, v) => { const m = wmodes(); m[k] = !!v; store.set("wouaf-wmodes", m); };
+  const elastCs = () => Math.max(0, Math.round(+opt("elastCs") || 0));
+  const crocCs = () => Math.max(0, Math.round(+opt("crochetCs") || 0));
+  // 🎵 gamme pentatonique (sol la si ré mi) : toujours harmonieuse. Son de boîte à musique synthétisé (Web Audio), aucun fichier.
+  const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+  const pentaF = i => 392 * Math.pow(2, PENTA[Math.max(0, Math.min(PENTA.length - 1, i))] / 12);
+  function musBox(i, at, v){
+    if (!soundOn()) return;
+    try{ const f = pentaF(i), a = at || 0, vol = v || .1;
+      tone(f, f * 1.002, a, 1.6, "sine", vol); tone(f * 2, f * 2.004, a, .45, "sine", vol * .3); tone(f * 3, f * 3.01, a, .18, "triangle", vol * .12); }catch(e){}
+  }
+  // une note à chaque nouveau coin (~100 m) ; une rue neuve = deux notes plus hautes. Au plus une note toutes les 20 s (6 s pour une rue neuve) : zéro bavardage.
+  function musStep(bright, at){
+    if (!gw || !gw.mus) return;
+    const now = at || Date.now(); if (now - (gw.musT || 0) < (bright ? 6000 : 20000)) return;
+    gw.musT = now; gw.mel = gw.mel || [];
+    const top = PENTA.length - 1; let i = gw.mi == null ? 4 : gw.mi;
+    if (bright){ i = Math.min(top - 2, i + 2 + (Math.random() < .5 ? 1 : 0)); musBox(i, 0, .11); musBox(i + 2, .18, .085); gw.mel.push(i, i + 2); }
+    else { i += [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]; if (i < 1) i = 2; if (i > top - 1) i = top - 3; musBox(i, 0, .09); gw.mel.push(i); }
+    gw.mi = i; if (gw.mel.length > 80) gw.mel.splice(0, gw.mel.length - 80);
+  }
+  function musReplay(mel){   // la mélodie de la balade, rejouée à la fin
+    if (!mel || mel.length < 2 || !soundOn()) return 0;
+    const m = mel.slice(-48), dt = m.length > 24 ? .2 : .28;
+    m.forEach((i, k) => musBox(i, .1 + k * dt, .09));
+    musBox(m[m.length - 1], .25 + m.length * dt, .1); musBox(Math.max(0, m[m.length - 1] - 2), .25 + m.length * dt, .07);
+    return .5 + m.length * dt;
+  }
+  // 🎧 rappel sans pop-up : une ligne dans la fiche de départ (3 premières balades en musique, ou si l'écran s'est éteint la dernière fois)
+  const musTipOn = () => (store.get("wouaf-mus-n", 0) || 0) < 3 || !!store.get("wouaf-mus-lock", 0);
+  function wmodesHTML(){
+    const m = wmodes(), mu = opt("musique"), el = opt("elast"); if (!mu && !el) return "";
+    const lock = store.get("wouaf-mus-lock", 0);
+    return `<div class="wmodes">${mu ? `<label class="wm"><input type="checkbox" id="wmMus" role="switch" ${m.mus ? "checked" : ""}><span><b>🎵 Boîte à musique</b><small>une note douce à chaque nouveau coin, ta mélodie à la fin</small></span></label>` : ""}${el ? `<label class="wm"><input type="checkbox" id="wmEl" role="switch" ${m.el ? "checked" : ""}><span><b>↩️ Élastique</b><small>demi-tour à mi-temps, retour par d'autres rues${elastCs() ? ` : +${elastCs()} 🪙` : ""}</small></span></label>` : ""}</div>
+      ${mu ? `<p class="mustip" id="musTip"${m.mus && musTipOn() ? "" : " hidden"}>${lock ? "La dernière fois, l'écran s'est éteint et la musique s'est arrêtée. " : ""}🎧 Un écouteur · 🌙 Mode poche · n'appuie pas sur le bouton du côté</p>` : ""}`;
+  }
+  function wmodesBind(){
+    const a = $("#wmMus"); if (a) a.onchange = () => { wmodeSet("mus", a.checked); const t = $("#musTip"); if (t) t.hidden = !(a.checked && musTipOn()); if (a.checked){ try{ audio(); }catch(e){} musBox(4, 0, .08); musBox(6, .15, .07); } };
+    const b = $("#wmEl"); if (b) b.onchange = () => wmodeSet("el", b.checked);
+  }
+  function walkModesInit(p){   // au départ d'une nouvelle balade (pas à la reprise)
+    if (!gw || !p || p.express) return;
+    const m = wmodes();
+    if (opt("musique") && m.mus){
+      gw.mus = 1; gw.mel = []; gw.mi = 4;
+      store.set("wouaf-mus-n", (store.get("wouaf-mus-n", 0) || 0) + 1); store.set("wouaf-mus-lock", 0);
+      setTimeout(() => { if (gw && gw.mus){ musBox(4, 0, .09); musBox(6, .2, .08); musBox(8, .4, .08); } }, 600);
+    }
+    if (opt("elast") && m.el) gw.el = { half: Math.max(5, (p.min || state.dur || 30) / 2), turned: 0, out: [], old: 0, fresh: 0, last: null, run: 0, warn: 0 };
+  }
+  // 🎵 filet : l'écran s'est éteint (ou on a changé d'app) pendant une balade en musique → la musique s'est arrêtée ; on le dit au retour et au prochain départ
+  let musHidAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (!state.walk || !gw || !gw.mus) { musHidAt = 0; return; }
+    if (document.hidden){ musHidAt = Date.now(); return; }
+    if (musHidAt && Date.now() - musHidAt > 20000){ store.set("wouaf-mus-lock", 1); setTimeout(() => toast("🎵 La musique s'est arrêtée pendant que l'écran était éteint. Mode poche 🌙, sans verrouiller.", 6000), 800); }
+    musHidAt = 0;
+  });
+  // ↩️ Élastique : à mi-temps (moitié de la durée prévue), un signal doux ; puis le retour se mesure : la part faite AILLEURS que sur l'aller
+  // (aller = points gardés tous les ~12 m, « déjà pris » = à moins de 20 m ; les 120 derniers mètres devant la porte ne comptent pas).
+  // Réussi si le retour fait au moins 300 m et 75 % par d'autres rues : elastCs clebsous hors plafond (rien pour le testeur).
+  function elastTick(){
+    const e = gw && gw.el; if (!e || e.turned || !state.walk) return;
+    if ((Date.now() - t0) / 60000 < e.half) return;
+    e.turned = Date.now();
+    haptic(2); [[9, 0], [7, .22], [4, .44]].forEach(([i, a]) => musBox(i, a, .11));
+    const msg = "↩️ Mi-temps ! Demi-tour : rentre sans reprendre une rue de l'aller.";
+    toast(msg, 7000); try{ if (!$("#pocket").hidden) $("#pocketFlair").textContent = msg; }catch(err){}
+    persist(true);
+  }
+  function elastFix(q){
+    const e = gw && gw.el; if (!e) return;
+    if (e.last && dist(e.last, q) < 12) return;
+    const d = e.last ? dist(e.last, q) : 0; e.last = { lat: q.lat, lon: q.lon };
+    if (!e.turned){ if (e.out.length < 800) e.out.push([+q.lat.toFixed(5), +q.lon.toFixed(5)]); return; }
+    if (!d || d > 200 || !e.out.length) return;
+    if (dist(q, { lat: e.out[0][0], lon: e.out[0][1] }) < 120) return;   // devant la porte : on repasse forcément par là
+    let near = false; for (let k = 0; k < e.out.length && !near; k++) if (dist(q, { lat: e.out[k][0], lon: e.out[k][1] }) < 20) near = true;
+    if (near){ e.old += d; e.run += d;
+      if (e.run > 60 && Date.now() - e.warn > 120000){ e.warn = Date.now(); toast("↩️ Déjà pris à l'aller : essaie une autre rue !", 3500); haptic(1); } }
+    else { e.fresh += d; e.run = 0; }
+  }
+  const elastPct = e => { const t = e.old + e.fresh; return t > 0 ? Math.round(e.fresh / t * 100) : 100; };
+  function elastLine(){
+    const e = gw && gw.el; if (!e || !state.walk) return "";
+    if (!e.turned){ const l = Math.ceil(e.half - (Date.now() - t0) / 60000); return l > 0 ? `↩️ Élastique : demi-tour dans ${l} min` : ""; }
+    return `↩️ Retour : ${elastPct(e)} % par d'autres rues`;
+  }
+  // 🏠 Dernier crochet : après 10 min de marche, une fois revenu à moins de 200 m de la maison (après s'en être éloigné de 350 m),
+  // s'il reste une ou deux rues jamais faites (ni mes chemins gardés, ni la balade en cours) juste à côté (≤ 320 m de la maison, ≤ 250 m de moi) :
+  // signal doux + bandeau « petit détour ? ». Facultatif : rentrer ne coûte rien. La faire (60 % de ses points) = crochetCs clebsous hors plafond.
+  // Une seule proposition par balade. Avec le vrai plan seulement.
+  function crocCheck(q){
+    if (!gw || gw.croc || isExpress() || !opt("crochet")) return;
+    const h = (game && game.home) || walkHome; if (!h) return;
+    if ((Date.now() - t0) / 60000 < 10 || maxAway < 350 || dist(h, q) > 200) return;
+    gw.croc = { none: 1 };
+    try{ if (!planUse()) return; }catch(e){ return; }
+    const T = planTraceIdx(), c = PLAN.c, kx = 111320 * Math.cos(c.lat * Math.PI / 180);
+    const XY = p => [(p.lon - c.lon) * kx, (p.lat - c.lat) * 110540], hh = XY(h), qq = XY(q), tr = track.map(XY);
+    const onWalk = (x, y) => { for (let k = 0; k < tr.length; k++) if (Math.hypot(tr[k][0] - x, tr[k][1] - y) < 20) return true; return false; };
+    const cand = [];
+    for (const r of PLAN.roads){
+      if (!r[1] || r.length < 6) continue;
+      let len = 0; for (let k = 4; k < r.length; k += 2) len += Math.hypot(r[k] - r[k - 2], r[k + 1] - r[k - 1]);
+      if (len < 40 || len > 400) continue;
+      const s = [];
+      for (let k = 4; k < r.length; k += 2){ const ax = r[k - 2], ay = r[k - 1], bx = r[k], by = r[k + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 20));
+        for (let j = (k === 4 ? 0 : 1); j <= n; j++) s.push(ax + (bx - ax) * j / n, ay + (by - ay) * j / n); }
+      const mi = (s.length >> 2) << 1;
+      if (Math.hypot(s[mi] - hh[0], s[mi + 1] - hh[1]) > 320) continue;
+      let dq = Infinity; for (let k = 0; k < s.length; k += 2) dq = Math.min(dq, Math.hypot(s[k] - qq[0], s[k + 1] - qq[1]));
+      if (dq > 250) continue;
+      let hit = 0; for (let k = 0; k < s.length; k += 2) if (T.near(s[k], s[k + 1], 20) || onWalk(s[k], s[k + 1])) hit++;
+      if (hit > s.length / 2 * .25) continue;   // déjà faite (plus d'un quart)
+      cand.push({ r, s, dq });
+    }
+    if (!cand.length) return;
+    cand.sort((a, b) => a.dq - b.dq);
+    const pick = cand.slice(0, cand.length > 1 && cand[1].dq < 150 ? 2 : 1);
+    const LL = (x, y) => [Math.round((c.lat + y / 110540) * 1e6) / 1e6, Math.round((c.lon + x / kx) * 1e6) / 1e6];
+    const lines = pick.map(o => { const l = []; for (let k = 2; k < o.r.length; k += 2) l.push(LL(o.r[k], o.r[k + 1])); return l; });
+    const s = []; pick.forEach(o => { for (let k = 0; k < o.s.length; k += 2) s.push(LL(o.s[k], o.s[k + 1])); });
+    gw.croc = { lines, s, hit: [], done: 0, at: Date.now() };
+    musBox(5, 0, .1); musBox(7, .16, .1); haptic(2);
+    const pts = isTester() ? 0 : crocCs();
+    const txt = `🏠 Avant de rentrer : ${lines.length > 1 ? "deux rues jamais faites" : "une rue jamais faite"} juste à côté ! Un petit détour ?${pts ? ` +${pts} 🪙` : ""}`;
+    try{ if (!$("#pocket").hidden) $("#pocketFlair").textContent = txt; }catch(e){}
+    if ($("#walkBanner").hidden && !homeTimer){
+      showBanner("start", txt, { label:"👍 J'y vais", fn: hideBanner }, { label:"Non, je rentre", fn: () => { if (gw && gw.croc) gw.croc.no = 1; hideBanner(); drawItems(); } });
+      bannerTimer = setTimeout(hideBanner, 25000);
+    } else toast(txt, 6000);
+    drawItems(); persist(true);
+  }
+  function crocHit(q){
+    const k = gw && gw.croc; if (!k || !k.s || k.done || k.no) return;
+    let ch = false;
+    k.s.forEach((p, j) => { if (!k.hit.includes(j) && dist(q, { lat: p[0], lon: p[1] }) < 22){ k.hit.push(j); ch = true; } });
+    if (!ch || k.hit.length < Math.max(2, Math.ceil(k.s.length * .6))) return;
+    k.done = 1; const pts = isTester() ? 0 : crocCs(); gw.crocPts = pts;
+    flyPlus(`🏠 +${pts}`); ding(); haptic(2);
+    toast(`🏠 Dernier crochet réussi !${pts ? ` +${pts} 🪙` : isTester() ? " (test)" : ""}`, 4500);
+    drawItems(); persist(true);
   }
   async function planLoad(){
     if (planLoaded) return;
@@ -9832,6 +10020,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     const d = propDur(), up = gainEst(d);
     openSheet(`<h2 style="text-align:center">On y va ! 🐾</h2>
       ${enqSwHTML()}<div id="enqWrap"${enqCanWalk() && !enqMode() ? " hidden" : ""}>${enqCardHTML()}</div>
+      ${wmodesHTML()}
       <p class="startq">Tu gères ta balade, ou je te propose un parcours qui peut te faire gagner plus ?</p>
       <div class="btns startbtns">
         <button id="chFree" class="big"><b>🚶 Je gère</b><span>Tu vas où tu veux, ça démarre tout de suite.</span></button>
@@ -9844,6 +10033,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     { const sw = $("#enqSw"); if (sw) sw.onchange = () => { enq.mode = sw.checked; enqSave(); $("#enqWrap").hidden = !sw.checked;
       $("#enqSwTx").textContent = sw.checked ? "L'épisode part avec ta balade, dans les écouteurs." : "Pas d'enquête cette fois."; if (sw.checked) enqUnlock(); }; }
     $("#chExpress").onclick = () => { closeSheet(); startWalk(EXPRESS()); };
+    wmodesBind();   // 🎵 ↩️ v4.9.21
     { const b = $("#enqGo"); if (b) b.onclick = () => {   // 🕵️ v4.9 : balade libre + enquête (la voix démarre pendant ce toucher)
       closeSheet();
       if (b.dataset.a === "verdict"){ setTimeout(() => enqVerdict(enq.wait), 150); return; }
@@ -9944,7 +10134,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.20";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.21";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -10259,7 +10449,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS;
     try{ if (planLoaded) planMapsAll(); }catch(e){} };   // 🗺️ v4.9.12 : option « même plan partout » allumée / éteinte
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { wmodes, wmodeSet, musStep, musReplay, musBox, walkModesInit, elastTick, elastFix, elastLine, crocCheck, crocHit, wmodesHTML, getMaxAway: () => maxAway, setMaxAway: v => { maxAway = v; }, setT0: v => { t0 = v; }, introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
 })();
 </script>
 </body>

@@ -1002,3 +1002,21 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - Rien n'est envoyé, rien n'est téléchargé (pas de three.js). Les 6 petits promeneurs de la « carte qui vit » (4.9.11) ne changent pas.
 - Tests : `tests/e2e_v76.py` (générique au 2e lancement, pas au 1er, toucher = passer, option éteinte ; lumière la nuit / à la tombée / pas le jour ; coucher à Paris ; chaque surprise ; choix du hasard).
   `e2e_accueil`, `e2e_v49`, `e2e_v61` passés à 4.9.20.
+
+## Version 4.9.21 « Croquette » (APP_NUM 64, libellé 4.9.21 ; « Tu codes » d'Éric le 4/12 à 10 h 17, sans maquette ; idées tirées de son document « Wouaf Balades — Conception & Idées » ; l'accord « Vas-y » d'Éric est demandé avant la mise en ligne)
+- 🎵 **Boîte à musique** (option `musique`) : interrupteur `#wmMus` dans la fiche de départ (`wmodesHTML`, `wmodesBind`), retenu sur le téléphone (`wouaf-wmodes`), éteint par défaut.
+  En balade (`gw.mus`, pas en express) : une note (gamme pentatonique `PENTA`, son de boîte à musique `musBox`, Web Audio, aucun fichier) à chaque nouveau coin (`musStep` dans `gameFix`,
+  au plus une toutes les 20 s, heure du point GPS) ; rue neuve = deux notes plus hautes (6 s mini). `gw.mel` → `res.mel` : mélodie rejouée sur le récap (`musReplay`) + bouton
+  « 🎵 Réécouter la mélodie » (`#melAgain`). Respecte ☰ › Sons. **Rappel sans pop-up** : ligne `#musTip` « 🎧 Un écouteur · 🌙 Mode poche · n'appuie pas sur le bouton du côté » dans la fiche
+  de départ, les 3 premières balades en musique (`wouaf-mus-n`) ; le mode poche affiche « C'est bon, glisse-moi dans la poche… » (`#pocketMus`) ; filet : écran caché > 20 s pendant
+  une balade en musique → bandeau tout de suite + `wouaf-mus-lock` → « La dernière fois, l'écran s'est éteint… » au départ suivant.
+- ↩️ **Mode Élastique** (option `elast`, montant `elastCs` = 15) : interrupteur `#wmEl` au départ ; `gw.el = { half, turned, out, old, fresh }` (`walkModesInit`) ; demi-tour à la moitié
+  de la durée prévue (`elastTick` dans `updateWalk` : 3 notes descendantes, petit tic, bandeau, message en mode poche) ; avant : points de l'aller tous les ~12 m ; après : `elastFix`
+  compte le retour « déjà pris » (à < 20 m de l'aller, 120 m devant la porte ignorés) ou « autre rue » ; « Déjà pris à l'aller » au plus toutes les 2 min ; ligne de balade `elastLine`.
+  Réussi = retour ≥ 300 m et ≥ 75 % par d'autres rues → bonus hors plafond (`gx.el`, retiré par `applyVoid`), ligne du récap ; sinon « La prochaine fois ! ».
+- 🏠 **Dernier crochet** (option `crochet`, montant `crochetCs` = 10, avec le vrai plan) : `crocCheck` (dans `gameFix`) après 10 min, à < 200 m de la maison, après s'en être éloigné
+  de 350 m (`maxAway`) : 1 ou 2 rues du plan (40–400 m, milieu ≤ 320 m de la maison, ≤ 250 m de moi) jamais faites (ni `planTraceIdx`, ni la balade en cours) ; une seule fois par balade ;
+  2 notes + petit tic + bandeau « 🏠 Avant de rentrer… Un petit détour ? +10 » (« 👍 J'y vais » / « Non, je rentre ») ou bandeau court si un autre est affiché ; rues en bleu sur la carte
+  (`crocline`, pas doré). `crocHit` : 60 % des points à < 22 m → +10 hors plafond (`gx.cr`), récap « Dernier crochet réussi ». Rentrer sans le faire : rien.
+- Superviseur › Options › **🚶 En balade** : `musique`, `elast` + `elastCs`, `crochet` + `crochetCs`. Pas les « zones à éviter » (Éric, 4/12). Rien n'est envoyé.
+- Tests : `tests/e2e_v77.py` ; `e2e_accueil`, `e2e_v49`, `e2e_v61` passés à 4.9.21.
