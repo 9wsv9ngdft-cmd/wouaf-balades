@@ -479,7 +479,7 @@ function dchClean(s){
   const id = String(s.id || "").slice(0, 40);
   if (!/^[A-Za-z0-9_-]+$/.test(id)) return null;
   return { id, who: String(s.who || "").slice(0, 40), name: String(s.name || "").slice(0, 40), start: n(s.start), end: n(s.end),
-    bathMs: n(s.bathMs), waterMs: n(s.waterMs), mode: String(s.mode || "").slice(0, 12), liters: n(s.liters), cost: n(s.cost), demo: !!s.demo };
+    bathMs: n(s.bathMs), waterMs: n(s.waterMs), mode: String(s.mode || "").slice(0, 12), liters: n(s.liters), cost: n(s.cost), demo: !!s.demo, cuts: n(s.cuts) };
 }
 async function dchApply(env, o){
   if (!o || typeof o !== "object") return;
@@ -577,7 +577,7 @@ async function dchBadge(env, qui, eauP, dev){
   const l = Math.round(w.l * 10) / 10, cost = Math.round(w.l * cfg.cost * 100) / 100;
   const cuts = a.waterStart ? (a.cuts || 0) : Math.max(0, (a.cuts || 0) - 1);
   const s = { id: "s" + now.toString(36) + Math.random().toString(36).slice(2, 6), who: m.id, name: m.name, start: a.start, end: now,
-    bathMs: now - a.start, waterMs: Math.round(w.ms), mode: w.mode, liters: l, cost, demo: false };
+    bathMs: now - a.start, waterMs: Math.round(w.ms), mode: w.mode, liters: l, cost, demo: false, cuts };
   const sess = await dchGet(env, "sess", []);
   const avant = sess.filter(x => x.who === m.id && x.liters > 0 && !x.demo);
   sess.push(s); await dchPut(env, "sess", sess.slice(-DCH_MAX));
