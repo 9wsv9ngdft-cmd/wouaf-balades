@@ -84,3 +84,19 @@ test("douches : iPhone au nom inconnu, relié ensuite à son prénom", async () 
   assert.ok(s.act.eric);
   assert.match(await b(), /Déjà noté, Éric/);
 });
+
+test("douches : push ntfy au superviseur à la fin d'une douche", async () => {
+  const w = await loadWorker(), env = makeEnv(), sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { if (String(u).startsWith("https://ntfy.sh/")) { sent.push([String(u), o.body]); return new Response("ok"); } return realFetch(u, o); };
+  try {
+    await w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op: { op: "setCfg", cfg: { flow: 10, deduct: 3, cost: 0.01, red: 80, members: [], ntfy: { topic: "douches-eric-abc123", mode: "all" } } } }) }), env, {});
+    const b = () => w.fetch(new Request("https://w.test/douches/badge?qui=Zoé"), env, {}).then(r => r.text());
+    await b();
+    const s = await (await w.fetch(new Request("https://w.test/douches"), env, {})).json();
+    s.act.zoe.start -= 10 * 60000;
+    await w.fetch(new Request("https://w.test/douches", { method: "POST", body: JSON.stringify({ op: { op: "setAct", mid: "zoe", a: s.act.zoe } }) }), env, {});
+    await b();
+    assert.equal(sent.length, 1); assert.match(sent[0][0], /douches-eric-abc123/); assert.match(sent[0][1], /Zoé : 10 min, ~70 L/);
+  } finally { globalThis.fetch = realFetch; }
+});

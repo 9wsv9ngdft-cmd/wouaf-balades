@@ -524,12 +524,18 @@ function dchDevName(d){
 const DCH_HI = ["Chrono lancé, l'eau compte sur toi 💧", "Mode éco activé 🌱", "La planète te regarde… gentiment 🌍", "Prêt pour un record de rapidité ? ⏱️", "Chaque minute compte : 1 min = ~10 L 💧"];
 const DCH_TIPS = ["Couper l'eau pendant le savon = jusqu'à 20 L de gagnés.", "Une douche de 5 min, c'est environ 50 L.", "Un pommeau éco divise la conso par deux.", "Un bain, c'est 150 à 200 L : 3 douches courtes !", "Une chanson = une douche parfaite (3–4 min) 🎵", "Moins d'eau chaude, c'est aussi moins d'énergie pour la chauffer."];
 const dchPick = a => a[Math.floor(Math.random() * a.length)];
-function dchFun(l){
+function dchFun(l, cfg){
+  const o = (cfg && cfg.orange) || 50, r = (cfg && cfg.red) || 80;
   if (l <= 0) return "Pas d'eau, pas de souci 🌱";
-  if (l < 40) return "🌱 Champion éco ! La planète dit merci.";
-  if (l < 60) return "🌍 Bien joué, douche raisonnable.";
-  if (l < 80) return `🔶 Ça commence à faire : ${Math.round(l / 1.5)} bouteilles d'eau.`;
+  if (l < o * 0.8) return "🌱 Champion éco ! La planète dit merci.";
+  if (l < o) return "🌍 Bien joué, douche raisonnable.";
+  if (l < r) return `🔶 Ça commence à faire : ${Math.round(l / 1.5)} bouteilles d'eau.`;
   return `🔴 Grosse douche : ${(l / 150).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} baignoire. Demain, on vise 2 min de moins ?`;
+}
+// Push au superviseur via ntfy.sh (canal choisi dans l'appli : cfg.ntfy = { topic, mode: "off"|"all"|"over", start })
+async function dchPush(cfg, title, body, prio){
+  const n = cfg && cfg.ntfy; if (!n || !n.topic || n.mode === "off" || !/^[A-Za-z0-9_-]{6,64}$/.test(n.topic)) return;
+  try { await fetch("https://ntfy.sh/" + n.topic, { method: "POST", headers: { Title: title.replace(/[^\x20-\x7E]/g, ""), Priority: prio || "default", Tags: "shower" }, body }); } catch (e) {}
 }
 async function dchBadge(env, qui, eauP, dev){
   const eau = eauP === "1" || eauP === "on" || eauP === "off";
@@ -555,6 +561,7 @@ async function dchBadge(env, qui, eauP, dev){
     if (eauP === "off") return `Tu n'étais pas noté dans la salle de bain, ${m.name}. Rien à arrêter.`;
     act[m.id] = { start: now, waterStart: eau ? now : null, waterMs: 0, measured: !!eau, noShower: false };
     await dchPut(env, "act", act);
+    if (cfg.ntfy && cfg.ntfy.start) await dchPush(cfg, "Douche", `🚿 ${m.name} entre dans la salle de bain (${dchHeure(now)}).`, "low");
     if (m.auto && now - (m.at || 0) < 60000) return `👋 Nouvel iPhone ! Ouvre l'appli Suivi Douches maintenant, une seule fois : elle saura que c'est toi. 🚿 Chrono lancé, rebadge en sortant.`;
     return eau ? `🚿 Bonne douche, ${m.name} ! ${dchPick(DCH_HI)}` : `🚿 C'est parti, ${m.name} ! ${dchPick(DCH_HI)} Rebadge en sortant.`;
   }
@@ -582,11 +589,14 @@ async function dchBadge(env, qui, eauP, dev){
   const avant = sess.filter(x => x.who === m.id && x.liters > 0 && !x.demo);
   sess.push(s); await dchPut(env, "sess", sess.slice(-DCH_MAX));
   delete act[m.id]; await dchPut(env, "act", act);
-  let msg = `✅ Fini, ${m.name} ! ${Math.round(s.bathMs / 60000)} min dans la salle de bain, environ ${Math.round(l)} L d'eau chaude (${dchEuros(cost)}). ${dchFun(l)}`;
+  let msg = `✅ Fini, ${m.name} ! ${Math.round(s.bathMs / 60000)} min dans la salle de bain, environ ${Math.round(l)} L d'eau chaude (${dchEuros(cost)}). ${dchFun(l, cfg)}`;
   if (avant.length >= 3 && l > 0){
     const moy = avant.reduce((t, x) => t + x.liters, 0) / avant.length;
     msg += l <= moy * 0.9 ? ` 👏 ${Math.round(moy - l)} L économisés par rapport à ta moyenne !` : l >= moy * 1.1 ? ` Un peu plus que ta moyenne (${Math.round(moy)} L).` : ` Pile dans ta moyenne.`;
   }
+  const red = (cfg.red || 80), over = l >= red;
+  if (cfg.ntfy && (cfg.ntfy.mode === "all" || (cfg.ntfy.mode === "over" && over)))
+    await dchPush(cfg, over ? "Douche longue" : "Douche finie", `${over ? "🔴" : "✅"} ${m.name} : ${Math.round(s.bathMs / 60000)} min, ~${Math.round(l)} L (${dchEuros(cost)})${cuts ? `, eau coupée ${cuts}×` : ""}.`, over ? "high" : "default");
   if (cuts > 0) msg += ` 🌱 Tu as coupé l'eau ${cuts === 1 ? "une fois" : cuts + " fois"} pendant la douche : bravo !`;
   return msg + " 💡 " + dchPick(DCH_TIPS);
 }
