@@ -1057,6 +1057,10 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🐛 `renderWho()` du début du script plantait en silence (réglages pas encore lus : `PUSH_API`, `opt`, `gainEst`…) : appelé juste après la lecture du script (`queueMicrotask`).
 - 🧹 Ménage : deux `bearing` (le 2e gagnait partout : on garde celui-là), clés en double dans `window.__wouaf`, code mort retiré (`offerPayday`, `offerBilan`, `sendBilan`, `bilan`,
   `periodOf`, `showMalus`, `showNews`, `showNewsScreen`, `exploHTML`, `duelLine`, `sheetStreak`, `wxText`, `digestCards` ; ~9 Ko).
+- 🕵️ **Épisodes 9 et 10 corrigés** (« Vas-y, fais tout » d'Éric le 14/12) : ép. 9, la farine était sur M. Gravier (qui « n'est jamais venu répéter », ép. 10) et sur Mme Tricot
+  (qui « ne sort plus le soir », ép. 2) → « Lucie aussi, sur son bonnet vert. Et même la gardienne des Tilleuls, sur ses lunettes. » ; Gravier « habite à l'autre bout de la ville » (ép. 2) →
+  fin de l'ép. 9 : Roxy le **croise au coin de la rue**, l'étui sur le dos (plus de porte ni de paillasson) ; ép. 10, indice 3 : « Monsieur Gravier est passé {dir} il y a cinq minutes, l'étui sur le dos. »
+  Texte source `claude/enquetes-episodes-3-12.py` mis à jour avec.
 - 🌐 **Worker** : les trophées des mois finis (`honorsAll`) ne se figent plus qu'une fois par jour (cron de 4 h, heure de Paris) au lieu de toutes les 15 min : 2 listes de la KV par passage,
   soit ~190 des 1 000 listes par jour du plan gratuit de Cloudflare (au-delà, les listes échouent). `GET /honors` les fige toujours à la demande.
 - Tests : `tests/e2e_v80.py` ; `tests/explo.test.mjs` (« semaine dernière » = 7 jours, 8 tombait deux semaines avant le lundi) ; `e2e_accueil`, `e2e_v49`, `e2e_v61` passés à 4.9.24.
