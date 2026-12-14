@@ -1339,7 +1339,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-04.145032";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-14.121704";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -1356,6 +1356,16 @@
     get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
     set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
   };
+  // ⚡ v4.9.24 : les deux grosses listes du téléphone (carnet `wouaf-carnet` avec les trajets, chemins `wouaf-traces`, des centaines de Ko au bout de
+  // quelques mois) ne sont relues (JSON) que si elles ont changé. Avant, le carnet était relu des dizaines de fois au lancement (amendes jour par jour,
+  // Avent, régularité…), et les chemins 2 ou 3 fois à chaque dessin de la carte. On rend une copie de la liste : l'ajouter / la couper ne touche pas la mémoire.
+  const bigMem = {};
+  const bigGet = k => {
+    let raw = null; try{ raw = localStorage.getItem(k); }catch(e){}
+    const m = bigMem[k]; if (m && m.raw === raw) return m.v.slice();
+    let v = []; try{ v = raw ? JSON.parse(raw) : []; }catch(e){} if (!Array.isArray(v)) v = [];
+    bigMem[k] = { raw, v }; return v.slice();
+  };
 
   const state = { start:null, dur: store.get("wouaf-dur", 45), cat:"all", results:[], sel:null, walk:null, picking:false, tab:"walks", cands:null, round:0, exclude:new Set(), detour:null };
   if (![20, 30, 45, 60, 90].includes(state.dur)) state.dur = 45;
@@ -1366,11 +1376,6 @@
     const dLat=(b.lat-a.lat)*toR, dLon=(b.lon-a.lon)*toR;
     const x = Math.sin(dLat/2)**2 + Math.cos(a.lat*toR)*Math.cos(b.lat*toR)*Math.sin(dLon/2)**2;
     return 2*R*Math.asin(Math.sqrt(x));
-  }
-  function bearing(a, b){
-    const y = Math.sin((b.lon-a.lon)*toR)*Math.cos(b.lat*toR);
-    const x = Math.cos(a.lat*toR)*Math.sin(b.lat*toR) - Math.sin(a.lat*toR)*Math.cos(b.lat*toR)*Math.cos((b.lon-a.lon)*toR);
-    return (Math.atan2(y, x)/toR + 360) % 360;
   }
   function dest(a, brg, m){
     const d = m/R, t = brg*toR, la = a.lat*toR, lo = a.lon*toR;
@@ -2413,7 +2418,7 @@
   }
   $("#editWho").addEventListener("click", () => askProfile());
   $("#purse").addEventListener("click", () => sheetMoney());
-  renderWho();
+  queueMicrotask(() => { try{ renderWho(); }catch(e){} });   // 🐛 v4.9.24 : juste après la lecture de tout le script (avant, ici, il plantait en silence sur des réglages pas encore lus)
 
   // ---------- Jeu : Points Roxy ----------
   // Objets à ramasser, coins jamais visités (cases de ~100 m), bonus balades longues, boutique de vraies récompenses.
@@ -2665,7 +2670,7 @@
   }
   // 🗺️ Chemins des balades, gardés seulement sur ce téléphone (jamais envoyés) pour le brouillard « lampe »
   const TRACE_KEY = "wouaf-traces", TRACE_MAX = 600000;
-  const rawTraces = () => store.get(TRACE_KEY, []);
+  const rawTraces = () => bigGet(TRACE_KEY);
   const getTraces = () => { const r = rawTraces(); return demoOn() ? demoMerge(r) : r; };   // 🧪 v4.9.10 : + les fausses balades du superviseur
   function saveTrace(pts){
     const ok = pts.filter(q => !q.a || q.a <= 40);
@@ -2906,13 +2911,6 @@
   const moneyOf = k => Math.max(0, Math.round((Math.max(0, (game.money[k] || 0) - ((game.malusEur || {})[k] || 0)) + ((game.bonus || {})[k] || 0) + ((game.adj || {})[k] || 0)) * 100) / 100);
   const moneyThisMonth = () => moneyOf(monthKey(Date.now()));
   const DAYMS = 86400000;
-  // quinzaine : du 1er au 15, ou du 16 à la fin du mois
-  function periodOf(t){
-    const d = new Date(t), first = d.getDate() <= 15;
-    const start = new Date(d.getFullYear(), d.getMonth(), first ? 1 : 16);
-    const end = first ? new Date(d.getFullYear(), d.getMonth(), 16) : new Date(d.getFullYear(), d.getMonth() + 1, 1);
-    return { key: `${d.getFullYear()}-${d.getMonth()+1}-${first ? 1 : 2}`, start, end, first };
-  }
   const shortDate = d => d.toLocaleDateString("fr-FR", { day:"numeric", month:"short" });
   const walksBetween = (a, b) => getLog().filter(e => { if (e.void) return false; const t = new Date(e.date).getTime(); return t >= a && t < b; });
   function monthPace(){
@@ -2920,38 +2918,6 @@
     const days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     return Math.round(moneyThisMonth() / Math.max(1, d.getDate()) * days * 10) / 10;
   }
-  // bilan d'une quinzaine, à envoyer au superviseur
-  function bilan(per){
-    const ws = walksBetween(per.start.getTime(), per.end.getTime());
-    const ok = ws.filter(e => e.min >= MONEY_MIN);
-    const min = ws.reduce((n, e) => n + e.min, 0), m = ws.reduce((n, e) => n + e.m, 0);
-    const eur = ws.reduce((n, e) => n + ((e.recap && e.recap.eu) || 0), 0);
-    const last = new Date(Math.min(Date.now(), per.end.getTime() - 1));
-    const tot = moneyOf(monthKey(per.start.getTime()));
-    const ml = malusIn(per.start.getTime(), per.end.getTime());
-    const chests = (game.chests || []).filter(c => { const t = new Date(c).getTime(); return t >= per.start.getTime() && t < per.end.getTime(); }).length;
-    const text = `📊 ${myName() || "Promeneur"} · ${DOG} · du ${shortDate(per.start)} au ${shortDate(last)} : ${ws.length} balade${ws.length > 1 ? "s" : ""} (${ok.length} de 15 min ou plus) · ${fmtMin(min)} · ${fmtKm(m)} · 🪙 ${fmtCs(eur)}${chests ? ` · 💰 ${chests} coffre${chests > 1 ? "s" : ""} (+${fmtCs(chests * CHEST_EUR)})` : ""}` +
-      (ml.eur ? ` · ⚠️ malus −${fmtCs(ml.eur)} (${ml.text})` : "") +
-      (per.first ? "" : ` · tirelire de ${monthName(per.start)} : ${fmtCs(tot)}`);
-    return { n: ws.length, text };
-  }
-  async function sendBilan(per){
-    const b = bilan(per);
-    try{ if (navigator.share) await navigator.share({ text: b.text }); else location.href = "sms:&body=" + encodeURIComponent(b.text); }catch(e){}
-  }
-  // au 1er et au 16 : proposer le bilan de la quinzaine écoulée (une seule fois)
-  function offerBilan(){
-    const prev = periodOf(periodOf(Date.now()).start.getTime() - 1);
-    if (game.bilanSeen === prev.key || $("#modal").classList.contains("open") || document.body.classList.contains("recap")) return;
-    const b = bilan(prev);
-    if (!b.n){ game.bilanSeen = prev.key; saveGame(); return; }
-    openSheet(`<h2>📊 Bilan de la quinzaine</h2><p>${esc(b.text)}</p>
-      <div class="btns"><button id="bilOk">📩 Envoyer au superviseur</button><button class="ghost" id="bilNo">Plus tard</button></div>`);
-    const done = () => { game.bilanSeen = prev.key; saveGame(); closeSheet(); };
-    $("#bilOk").onclick = async () => { await sendBilan(prev); done(); };
-    $("#bilNo").onclick = done;
-  }
-
   function renderShop(){
     const eur = moneyThisMonth();
     const d = new Date(), m0 = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
@@ -3599,21 +3565,6 @@
         <div style="font-size:13px;color:var(--muted);margin-top:6px">🃏 Jokers ce mois-ci : ${Math.max(0, JOKERS - jok)} sur ${JOKERS}. Jour sans balade d'au moins 20 min avec l'app : −${fmtCs(dayFine())} · dès la 3e balade de moins de 20 min dans la semaine : −${fmtCs(MALUS_SHORT)} · semaine de moins de ${WEEK_DAYS} jours de balade : −${fmtCs(MALUS_WEEK)}. Une balade sans l'app ne compte pas.</div>
       </div>`;
   }
-  // à l'ouverture : annoncer les nouveaux malus (ou jokers utilisés)
-  function showMalus(list, then){
-    if ($("#modal").classList.contains("open") || document.body.classList.contains("recap")){
-      const eur = list.reduce((n, x) => n + x.eur, 0);
-      if (eur) toast(`⚠️ Malus : −${fmtCs(eur)} dans ta tirelire (onglet 🪙)`, 5000);
-      return false;
-    }
-    const eur = Math.round(list.reduce((n, x) => n + x.eur, 0) * 100) / 100;
-    openSheet(`<h2>${eur ? `⚠️ Malus : −${fmtCs(eur)}` : "🃏 Joker utilisé"}</h2>
-      <p style="line-height:1.7">${list.map(x => esc(malusLabel(x))).join("<br>")}</p>
-      <p>Tirelire de ${monthName(Date.now())} : <b>${fmtCs(moneyThisMonth())}</b>. Une balade aujourd'hui pour te rattraper ? 45 min = ${fmtCs(walkEuros(45))}, 1 h = ${fmtCs(walkEuros(60))} + les bonus 🐾</p>
-      <div class="btns"><button id="malOk">OK</button></div>`);
-    $("#malOk").onclick = () => { closeSheet(); if (then) setTimeout(then, 400); };
-    return true;
-  }
   // 🏖️ Pause décidée par le superviseur (code gardé dans le programme Cloudflare)
   async function openSuper(){
     if (!supToken() && isEricName(profile.walker)){ const st = await autoClaim(); if (st === "ok"){ openMenu(); return; } }
@@ -3893,16 +3844,6 @@
       return (ex.prev && ex.prev.rank || []).some(x => x.r === 1 && normName(x.w) === normName(me)); }catch(e){ return false; }
   }
   const MEDAL = r => ["🥇", "🥈", "🥉"][r - 1] || `${r}e`;
-  function exploHTML(){
-    if (!PUSH_API || !profile.walker) return "";
-    const { rank, mine, above } = exploMe(), top = rank.slice(0, 3), sun = new Date(Date.now() - 4 * 3600000).getDay() === 0;
-    const pod = top.length ? top.map(x => `<span class="${mine && x === mine ? "me" : ""}"><small>${MEDAL(x.r)}</small>${mine && x === mine ? "Toi" : escN(x.w)}</span>`).join("")
-      : `<span class="empty">Personne n'est encore classé cette semaine</span>`;
-    const tip = isTester() ? "Les ados se classent avec les rues nouvelles et les objets. Aucun chiffre affiché."
-      : mine ? (mine.r === 1 ? "👑 Tu es en tête ! Garde ta place jusqu'à dimanche." : `🔥 Encore quelques rues nouvelles et tu passes devant ${esc(above || "")} !`) + (mine.r > 3 ? ` (tu es ${mine.r}e)` : "")
-      : "🧭 Fais une balade avec des rues nouvelles pour entrer dans le classement !";
-    return `<button class="explo one" id="exploCard" aria-label="Classement des explorateurs, fin ${sun ? "ce soir" : "dimanche"}. ${esc(tip)}"><span class="lbl">🧭<small>${sun ? "ce soir" : "dim."}</small></span><span class="pod">${pod}</span><span class="lbl">👑</span></button>`;
-  }
   function sheetExplo(){
     const { ex, rank, mine } = exploMe(), wk = ex.wk ? new Date(ex.wk + "T12:00:00") : null;
     const end = wk ? new Date(wk.getTime() + 6 * DAYMS) : null, f = d => d.toLocaleDateString("fr-FR", { day:"numeric", month:"short" });
@@ -4150,13 +4091,6 @@
     if (today < du.start) return "commence demain";
     const n = Math.round((new Date(du.end + "T12:00:00") - new Date(today + "T12:00:00")) / 86400000) + 1;
     return n <= 1 ? "dernier jour !" : `encore ${n} jours`;
-  }
-  function duelLine(){
-    if (!duelOK()) return "";
-    const inv = myInvite(); if (inv) return `${inv.from} te lance un défi ! Touche pour répondre`;
-    const du = myDuel(); if (!du) return "";
-    const [a, b] = scoreOf(du);
-    return `Duel avec ${otherN(du)} : ${a} – ${b} · ${leftTxt(du)}`;
   }
   // 📄 la fiche qui dit tout, avant d'envoyer et avant d'accepter
   function ficheHTML(p, forTo){
@@ -4873,22 +4807,6 @@
     $("#smAll").onclick = () => { closeSheet(); switchTab("shop"); setTimeout(() => $("#views").scrollIntoView({ behavior:"smooth" }), 50); };
     $("#smClose").onclick = closeSheet;
   }
-  function sheetStreak(){
-    ensureGame();
-    const n = game.streak.n || 0, alive = n && (game.streak.day === dayKey(Date.now()) || streakAlive(game.streak.day));
-    const days = [];
-    for (let i = 13; i >= 0; i--){
-      const t = Date.now() - i * DAYMS, iso = dIso(t), dd = new Date(t - 4*3600000);
-      const ic = walkedOn(iso) ? "✅" : paused(iso) ? "🏖️" : i === 0 ? "⏳" : "⬜";
-      days.push(`<div>${ic}<small>${dd.toLocaleDateString("fr-FR", { weekday:"narrow" })} ${dd.getDate()}</small></div>`);
-    }
-    openSheet(`<h2>🔥 Ta série</h2>
-      <div class="rgrid"><div><b>${alive ? n : 0} jour${alive && n > 1 ? "s" : ""}</b><span>en cours</span></div><div><b>${game.stats.bestStreak || 0} jour${(game.stats.bestStreak || 0) > 1 ? "s" : ""}</b><span>ton record</span></div></div>
-      <div class="flabel">Les 14 derniers jours</div><div class="dots">${days.join("")}</div>
-      <p class="howto">✅ balade d'au moins 15 min · ⬜ pas de balade · 🏖️ pause · ⏳ aujourd'hui. À partir de 3 jours d'affilée, chaque balade rapporte un bonus 🔥, et 14 jours d'affilée débloquent un trophée.</p>
-      <div class="btns"><button id="ssClose">Fermer</button></div>`);
-    $("#ssClose").onclick = closeSheet;
-  }
   // 🐕 Fiche « Tamagotchi » de Roxy : son humeur, sa forme, son niveau, la cagnotte, en un coup d'œil
   function sheetRoxy(){
     ensureGame();
@@ -4941,7 +4859,6 @@
 
 
   // ---------- ✨ « Quoi de neuf » : nouveautés, malus, message du superviseur, paie, semaine… en une seule fenêtre ----------
-  const digestCards = [];
   function weekCardData(){
     if (isTester()) return null;
     const k = weekKey(Date.now());
@@ -5999,16 +5916,6 @@
       try{ roxySay("Touche-moi si tu as besoin d'infos, je suis là 🐾"); clearTimeout(showSay._t); showSay._t = setTimeout(hideSay, 3500); }catch(e){} }, 480);
   }
 
-  // ---------- ✨ Écran « Nouveau dans la version X » (une fois par téléphone et par version) ----------
-  function showNewsScreen(then){
-    const l = NEWS[APP_NUM] || [];
-    openSheet(`<div style="text-align:center;font-size:60px">✨</div><h2 style="text-align:center">Nouveau dans la version ${APP_LABEL}</h2>
-      <ul class="news">${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-      <div class="btns"><button id="nwOk">Super ! 🐾</button></div>`);
-    setTimeout(confetti, 200);
-    $("#nwOk").onclick = () => { store.set("wouaf-vu", APP_NUM); closeSheet(); if (then) then(); };
-  }
-
   // ---------- 👋 Tutoriel complet (premier lancement, et à revoir depuis le menu ☰ › 📖 Tuto) ----------
   function tutoPages(){
     const cs = v => Math.round(v * CS);
@@ -6074,25 +5981,6 @@
     if (k.length > 7){ const eur = (game.weeks || {})[k] || 0; return `💶 Paie de ${myName() || "Promeneur"} · ${weekLabel(k)} : ${Math.round(eur * CS).toLocaleString("fr-FR")} clebsous = ${fmtEur(eur)}`; }
     const eur = moneyOf(k), cb = (game.bonus || {})[k] || 0;
     return `💶 Paie de ${myName() || "Promeneur"} · ${monthLabel(k)} : ${Math.round(eur * CS).toLocaleString("fr-FR")} clebsous = ${fmtEur(eur)}${cb ? ` (dont ${fmtEur(cb)} de coffre${cb > CHEST_EUR ? "s" : ""})` : ""}`;
-  }
-  function offerPayday(then){
-    return false;   // v2.6 : paie à la semaine dans le « Quoi de neuf » (paydayCardData)
-    ensureGame();
-    const k = prevMonthKey();
-    if (game.payShown === k || $("#modal").classList.contains("open") || document.body.classList.contains("recap")) return false;
-    game.payShown = k; saveGame();
-    const eur = moneyOf(k);
-    if (!eur) return false;
-    openSheet(`<div style="text-align:center;font-size:70px">💶</div><h2 style="text-align:center">Jour de paie !</h2>
-      <p style="text-align:center">En ${monthLabel(k)}, tu as gagné</p>
-      <div style="text-align:center;font-size:44px;font-weight:800;color:var(--accent)">${Math.round(eur * CS).toLocaleString("fr-FR")} 🪙</div>
-      <p style="text-align:center;margin-top:12px">🤫 Le secret des clebsous : <b>100 clebsous = 1 €</b>.<br>Ça te fait donc <b style="font-size:22px">${fmtEur(eur)}</b> ! 🎉</p>
-      <div class="btns">${waHint()}<button id="payShare">📩 Envoyer au groupe « ${WA_GROUP} »</button><button class="ghost" id="payImg">📱 Mon mois avec ${DOG} en image</button><button class="ghost" id="payOk">Super !</button></div>`);
-    ding(); setTimeout(ding, 250); setTimeout(ding, 500);
-    $("#payShare").onclick = async () => { try{ if (navigator.share) await navigator.share({ text: payText(k) }); else location.href = "sms:&body=" + encodeURIComponent(payText(k)); }catch(e){} };
-    $("#payOk").onclick = () => { closeSheet(); if (then) setTimeout(then, 400); };
-    $("#payImg").onclick = () => monthCard(k);
-    return true;
   }
   // semaines précédentes dans la tirelire (v2.6), avec « payé ✓ » : marqué par le superviseur (ici ou dans le tableau de bord), gardé sur le serveur
   const paidW = wk => (game.paid || {})[wk] || ((store.get("wouaf-paid", {}) || {})[wk]);
@@ -7968,7 +7856,7 @@
   // ---------- Carnet (gardé sur le téléphone) ----------
   const LOG_KEY = "wouaf-carnet", KEEP_KEY = "wouaf-garder", SAVED_KEY = "wouaf-sauvegarde";
   const DAY = 86400000;
-  const getLog = () => store.get(LOG_KEY, []);
+  const getLog = () => bigGet(LOG_KEY);
   const keepDays = () => { const v = store.get(KEEP_KEY, 45); return [30, 45, 90, 0].includes(v) ? v : 45; };   // 0 = tout garder
   const lastSaved = () => store.get(SAVED_KEY, 0);
 
@@ -8250,7 +8138,8 @@
   }
   // ---------- 🏠 Le gros bouton (v2.4) : mini-carte, objectifs, « où j'en suis » ----------
   var ARROWS = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"];
-  function bearing(a, b){ const y = (b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), x = b.lat - a.lat; return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
+  function bearing(a, b){   // cap de a vers b (°) ; v4.9.24 : un seul (il y en avait deux, celui-ci gagnait déjà partout)
+    const y = (b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), x = b.lat - a.lat; return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
   var arrowTo = (a, b) => ARROWS[Math.round(bearing(a, b) / 45) % 8];
   function huntLive(){ try{ const hu = weekHunt(); return hu && !hu.found && !hu.gone ? hu : null; }catch(e){ return null; } }
   function renderGoCard(){
@@ -9711,12 +9600,6 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     const stop = rainNow ? hrs.find(h => h.t > now && h.p < 0.1) : null, later = !rainNow ? hrs.find(h => h.t > now && h.p >= 0.2) : null;
     return { rainNow, stop, later, t: wx.t, code: wx.code, day: wx.day };
   }
-  function wxText(){
-    const w = wxNow(); if (!w) return "";
-    if (w.rainNow) return `🌧️ ${w.t}° · pluie${w.stop ? ` jusqu'à ${new Date(w.stop.t).getHours()} h` : ""}`;
-    const [e, lab] = wxCode(w.code, w.day);
-    return `${e} ${w.t}° · ${w.later ? `pluie vers ${new Date(w.later.t).getHours()} h` : lab}`;
-  }
   async function loadWx(){
     const c = game && (game.home || state.start); if (!c) return;
     if (wx && Date.now() - wx.at < 30 * 60000) return;
@@ -10190,7 +10073,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.23";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.24";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -10451,13 +10334,6 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     ]
   };
   $("#appVer").textContent = `Wouaf Balades, version ${APP_LABEL}.`;
-  function showNews(){
-    if (store.get("wouaf-vu", 0) >= APP_NUM || document.body.classList.contains("recap") || $("#modal").classList.contains("open")) return;
-    const l = NEWS[APP_NUM] || [];
-    openSheet(`<h2>Nouveau dans la version ${APP_LABEL}</h2>${l.length ? `<ul class="news">${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>Petites corrections et améliorations.</p>"}
-      <div class="btns"><button id="newsOk">OK</button></div>`);
-    $("#newsOk").onclick = () => { store.set("wouaf-vu", APP_NUM); closeSheet(); };
-  }
   setTimeout(() => { if (document.body.classList.contains("recap")) return; accGate(() => { if (store.get(WELCOME2, 0)) showWelcome2(); else if (store.get("wouaf-tuto", 0)) startupDigest(); else showTuto(); }); }, 1500);
   setTimeout(() => { try{ useOpen(); useTrack("🏠 Accueil"); }catch(e){} }, 1200);
   setTimeout(async () => { try{ await autoClaim(); }catch(e){} try{ sendUsage(true); }catch(e){} try{ await loadPauses(); if (await applyReset()) return; }catch(e){} pushState(false); flushWalks(); backupNow(false); }, 5000);
@@ -10514,12 +10390,18 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
       const r = await fetch(PUSH_API + "/badge-take", { method:"POST", headers:{ "Content-Type":"application/json" }, body:"{}" });
       const j = await r.json();
       if (!j || !j.ok || j.t === badgeLast) return false;
-      badgeLast = j.t; nfcAct(); return true;
+      badgeLast = j.t; nfcAct(true); return true;
     }catch(e){ return false; }
     finally{ badgeBusy = false; }
   }
-  function nfcAct(){
-    if (state.walk){ nfcEnd(); return; }
+  function nfcAct(srv){
+    if (state.walk){
+      // 🐛 v4.9.24 : le badge passe par le serveur, commun à toute la famille : un badge à la maison (ou un appel de /badge par n'importe qui)
+      // pris par un téléphone qui revient au premier plan à ce moment-là terminait SA balade, même loin. Badge reçu loin de la maison = on ne coupe pas.
+      const far = q => q && lastFix && dist(q, lastFix) > 250;
+      if (srv && lastFix && Date.now() - lastFix.t < 5 * 60000 && far(walkHome) && far(game.home)){ toast("📲 Badge reçu, mais tu es loin de la maison : la balade continue. Pour finir, appui long sur Fini.", 5000); return; }
+      nfcEnd(); return;
+    }
     const go = () => { const p = FREE(); p.min = state.dur; startWalk(p); };
     if (!profile.walker){ askProfile(go); return; }
     const ago = Date.now() - (+store.get(END_KEY, 0) || 0);
@@ -10548,7 +10430,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS;
     try{ if (planLoaded) planMapsAll(); }catch(e){} };   // 🗺️ v4.9.12 : option « même plan partout » allumée / éteinte
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { goFromShortcut, nfcEnd, badgeTake, nfcAct, homeTick, propPill, getHomeAt: () => homeAt, sheetShortcut, wmodes, wmodeSet, musStep, musReplay, musBox, walkModesInit, elastTick, elastFix, elastLine, crocCheck, crocHit, wmodesHTML, getMaxAway: () => maxAway, setMaxAway: v => { maxAway = v; }, setT0: v => { t0 = v; }, introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, tabGo, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPop, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame,  gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, openDash, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, renderHome, showWelcome2, startupDigest, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers, openDash };
+  window.__wouaf = { goFromShortcut, nfcEnd, badgeTake, nfcAct, homeTick, propPill, getHomeAt: () => homeAt, sheetShortcut, wmodes, wmodeSet, musStep, musReplay, musBox, walkModesInit, elastTick, elastFix, elastLine, crocCheck, crocHit, wmodesHTML, getMaxAway: () => maxAway, setMaxAway: v => { maxAway = v; }, setT0: v => { t0 = v; }, introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame, gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, showWelcome2, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers };
 })();
 </script>
 </body>

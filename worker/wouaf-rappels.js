@@ -1181,6 +1181,10 @@ export default {
     return json({ error:"not found" }, 404);
   },
   async scheduled(event, env, ctx){
-    ctx.waitUntil(Promise.all([run(env, event.scheduledTime || Date.now()), getDuels(env, event.scheduledTime || Date.now()), flairs(env, event.scheduledTime || Date.now()), honorsAll(env, event.scheduledTime || Date.now())]));
+    const t = event.scheduledTime || Date.now(), lt = local(t);
+    // v4.9.24 : les trophées des mois finis ne se figent qu'une fois par jour (vers 4 h) : chaque passage les relisait (2 listes de la KV),
+    // soit ~190 des 1 000 listes par jour du plan gratuit de Cloudflare. GET /honors les fige aussi à la demande (carte du 1er du mois).
+    const daily = lt.h === 4 && lt.min < 15;
+    ctx.waitUntil(Promise.all([run(env, t), getDuels(env, t), flairs(env, t), daily ? honorsAll(env, t) : null]));
   }
 };

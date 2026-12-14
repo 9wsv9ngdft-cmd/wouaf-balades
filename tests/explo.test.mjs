@@ -14,7 +14,7 @@ test("🧭 classement des explorateurs : places seulement, ex aequo, ≥ 20 min,
   await api.post("/walk", { walker: "Max", walk: walk(now() - 1500, 9, 9, 15), sum: {} });   // < 20 min : ne compte pas
   await env.WOUAF.put("admin", JSON.stringify({ token: "x" }));
   await api.post("/walk", { walker: "Éric", walk: walk(now() - 1800, 10, 20), sum: {} });   // superviseur : exclu
-  await api.post("/walk", { walker: "Léa", walk: walk(now() - 8 * 86400, 2, 2), sum: {} });  // semaine dernière
+  await api.post("/walk", { walker: "Léa", walk: walk(now() - 7 * 86400, 2, 2), sum: {} });  // semaine dernière (7 jours pile : 8 tombait 2 semaines avant le lundi)
   const r = await api.get("/pause"), ex = r.j.explo; if (process.env.DBG) console.log(JSON.stringify(ex));
   assert.deepEqual(ex.rank, [{ w: "Tom", r: 1 }, { w: "Léa", r: 2 }, { w: "Zoé", r: 2 }]);
   assert.ok(!JSON.stringify(ex).match(/"(sc|pts|score)"/), "aucun point renvoyé");

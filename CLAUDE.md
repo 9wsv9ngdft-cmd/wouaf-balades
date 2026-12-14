@@ -1046,6 +1046,22 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - ⚠️ Éric doit ajouter l'action « Obtenir le contenu de l'URL » à son raccourci partagé : c'est fait, raccourci « Départ balade » (`SHORTCUT_URL` = https://www.icloud.com/shortcuts/f6a5120ccaa84ae097d8b53dbb921717, 4/12 14 h 50 ; tuto NFC renommé).
 - Tests : `tests/badge.test.mjs`, `tests/e2e_v79.py`.
 
+## Version 4.9.24 « Croquette » (APP_NUM 64, libellé 4.9.24 ; « Relis le code, trouve les erreurs et optimise » d'Éric le 14/12 ; rien de visible pour les promeneurs ; l'accord « Vas-y » d'Éric est demandé avant la mise en ligne)
+- ⚡ **Carnet et chemins relus seulement s'ils ont changé** (`bigGet` : `getLog` = `wouaf-carnet`, `rawTraces` = `wouaf-traces`) : mémoire comparée au texte de `localStorage`,
+  on rend une copie de la liste (les objets sont partagés : une entrée modifiée doit être enregistrée, comme aujourd'hui `applyVoid`). Avant, le carnet (trajets compris,
+  ~450 Ko pour 140 balades) était relu des dizaines de fois au lancement (amendes jour par jour, Avent, régularité…) : ~90 ms de script au lancement sur ordinateur, 0 maintenant ;
+  un dessin de la carte de l'accueil passe de ~4 ms à ~0,4 ms (les chemins étaient relus 2–3 fois par dessin, et à chaque image du relief).
+- 🐛 **Badge reçu loin de la maison** (`nfcAct(srv)`) : le badge passe par le serveur, commun à toute la famille ; un téléphone qui revenait au premier plan juste après le badge
+  d'un autre (ou après un appel de `/badge` par n'importe qui : le dépôt est public) terminait SA balade. Maintenant, badge pris par `badgeTake` pendant une balade, dernier point GPS
+  de moins de 5 min à plus de 250 m du départ ET de la maison → la balade continue (« Badge reçu, mais tu es loin de la maison »). Le lien `#go` (ce téléphone) termine comme avant.
+- 🐛 `renderWho()` du début du script plantait en silence (réglages pas encore lus : `PUSH_API`, `opt`, `gainEst`…) : appelé juste après la lecture du script (`queueMicrotask`).
+- 🧹 Ménage : deux `bearing` (le 2e gagnait partout : on garde celui-là), clés en double dans `window.__wouaf`, code mort retiré (`offerPayday`, `offerBilan`, `sendBilan`, `bilan`,
+  `periodOf`, `showMalus`, `showNews`, `showNewsScreen`, `exploHTML`, `duelLine`, `sheetStreak`, `wxText`, `digestCards` ; ~9 Ko).
+- 🌐 **Worker** : les trophées des mois finis (`honorsAll`) ne se figent plus qu'une fois par jour (cron de 4 h, heure de Paris) au lieu de toutes les 15 min : 2 listes de la KV par passage,
+  soit ~190 des 1 000 listes par jour du plan gratuit de Cloudflare (au-delà, les listes échouent). `GET /honors` les fige toujours à la demande.
+- Tests : `tests/e2e_v80.py` ; `tests/explo.test.mjs` (« semaine dernière » = 7 jours, 8 tombait deux semaines avant le lundi) ; `e2e_accueil`, `e2e_v49`, `e2e_v61` passés à 4.9.24.
+  Connu : `e2e_v76` (coucher du soleil) suppose un navigateur à l'heure de Paris ; `e2e_v61` (novembre) et `e2e_v50` (« 3.9 ») échouent à cause de la date / du numéro.
+
 ## 🚿 Suivi Douches hébergé dans le Worker (4/12, demandé par Éric : le Worker à part « suivi-douches » ne se redéployait pas)
 - Appli à part (dépôt `suivi-douches`, https://9wsv9ngdft-cmd.github.io/suivi-douches/) ; **rien de commun avec Wouaf** : routes `/douches` (GET état, POST `{ op }`)
   ; push ntfy au superviseur (`cfg.ntfy`, éteint par défaut, `dchPush`) ; seuils `cfg.orange` / `cfg.red` ; coupures d'eau `cuts` gardées par douche ;
