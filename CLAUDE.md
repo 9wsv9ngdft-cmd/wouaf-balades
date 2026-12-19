@@ -1071,3 +1071,9 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   ; push ntfy au superviseur (`cfg.ntfy`, éteint par défaut, `dchPush`) ; seuils `cfg.orange` / `cfg.red` ; coupures d'eau `cuts` gardées par douche ;
   et `/douches/badge?dev=<nom de l'iPhone>` (carte NFC de la porte ; même raccourci pour tous : « iPhone de Léa » → Léa, `dchDevName`, retenu dans `member.dev` ; `?qui=Prénom` marche aussi) et `&eau=on` / `&eau=off` (Siri : « je prends ma douche » / « j'ai fini ma douche »), répond une phrase, données KV sous `dch:` seulement (`dch:cfg`, `dch:act`, `dch:sess`).
   Bloc « SUIVI DOUCHES » juste avant `export default` dans `worker/wouaf-rappels.js`. Pas de clé : prénoms, heures, durées, litres, coût. Test : `tests/douches.test.mjs`.
+
+## 📟 Écran ESP32 (19/12, demandé par Éric : afficher les infos de l'app sur un OLED 128×64)
+- Worker `GET /ecran` (public, `ecranTxt`) : texte brut, ASCII sans accents, lignes ≤ 21 caractères ; « #Titre » = nouvel écran : **#Roxy** (dernière sortie : qui,
+  il y a combien, durée, humeur), **#Podium** (places des explorateurs de la semaine, jamais les points ; couronne = 1er de la semaine passée), **#Famille** (balades, km,
+  heures, trésor de la semaine). Classement et trésor (qui listent la KV) gardés 15 min dans KV `ecran` (`ECRAN_TTL`) : limite de 1 000 listes par jour. Ni position, ni argent.
+- Programme Arduino : `esp32/wouaf_ecran/wouaf_ecran.ino` (Wi-Fi à remplir, appel toutes les 5 min, 5 s par écran). Test : `tests/ecran.test.mjs`.
