@@ -8,7 +8,11 @@
 # rien à remplir, et on ne peut plus l'oublier en recollant ce fichier.
 # ==========================================
 substitutions:
-  meteo: "weather.forecast_home"   # l'entité météo de Home Assistant (celle par défaut)
+  meteo: "weather.forecast_home"   # l'entité météo de Home Assistant (celle par défaut) : le ciel
+  # capteurs 433 MHz du quartier (clé radio du Mac → MQTT → Home Assistant)
+  dehors: "sensor.temperature_dehors"                      # Rubicson n° 86
+  abri_temp: "sensor.thermometre_abrite_temperature"       # Prologue n° 90
+  abri_hum: "sensor.thermometre_abrite_humidite"
 # ==========================================
 
 esphome:
@@ -20,6 +24,7 @@ esphome:
     then:
       - script.execute: appliquer_tuiles
       - script.execute: maj_ecran
+      - script.execute: maj_meteo
 
 esp32:
   variant: esp32s3
@@ -135,6 +140,21 @@ sensor:
     id: meteo_temp
     entity_id: ${meteo}
     attribute: temperature
+    on_value:
+      - script.execute: maj_meteo
+  - platform: homeassistant
+    id: temp_dehors
+    entity_id: ${dehors}
+    on_value:
+      - script.execute: maj_meteo
+  - platform: homeassistant
+    id: temp_abri
+    entity_id: ${abri_temp}
+    on_value:
+      - script.execute: maj_meteo
+  - platform: homeassistant
+    id: hum_abri
+    entity_id: ${abri_hum}
     on_value:
       - script.execute: maj_meteo
 
@@ -315,12 +335,24 @@ script:
           else if (e == "windy" || e == "windy-variant") { ic = "\U000F059D"; nom = "Vent"; }
           else if (e == "lightning" || e == "lightning-rainy") { ic = "\U000F0593"; nom = "Orage"; }
           else if (e == "hail") { ic = "\U000F0592"; nom = "Grêle"; }
-          float tp = id(meteo_temp).state;
+          // température : capteur de dehors, sinon le thermomètre abrité, sinon les prévisions
+          float tp = id(temp_dehors).state;
+          if (std::isnan(tp)) tp = id(temp_abri).state;
+          bool capteur = !std::isnan(tp);
+          if (!capteur) tp = id(meteo_temp).state;
           std::string t = std::isnan(tp) ? std::string("--") : std::to_string((int) lroundf(tp)) + "°";
+          char big[16] = "--";
+          if (!std::isnan(tp)) {
+            if (capteur) { snprintf(big, sizeof big, "%.1f°", tp); for (char *c = big; *c; c++) if (*c == '.') *c = ','; }
+            else snprintf(big, sizeof big, "%d°", (int) lroundf(tp));
+          }
+          float hu = id(hum_abri).state;
+          std::string sub = e.empty() ? (capteur ? std::string("Dehors") : std::string("Home Assistant ?")) : std::string(nom);
+          if (!std::isnan(hu)) sub += " · " + std::to_string((int) lroundf(hu)) + " %";
           lv_label_set_text(id(meteo_icone), ic);
           lv_label_set_text(id(meteo_haut), t.c_str());
-          lv_label_set_text(id(met_big), t.c_str());
-          lv_label_set_text(id(met_sub), e.empty() ? "Home Assistant ?" : nom);
+          lv_label_set_text(id(met_big), big);
+          lv_label_set_text(id(met_sub), sub.c_str());
 
   - id: appliquer_tuiles
     then:
@@ -594,7 +626,7 @@ lvgl:
     - id: msg_met
       title: "Météo"
       body:
-        text: "La météo vient de Home Assistant.\nUne page avec les prévisions arrive bientôt."
+        text: "Température : capteur de dehors (Rubicson), sinon le thermomètre abrité.\nHumidité : thermomètre abrité. Ciel : prévisions de Home Assistant."
       close_button: true
     - id: msg_age
       title: "Agenda"
