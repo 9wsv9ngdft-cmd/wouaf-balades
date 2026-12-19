@@ -378,6 +378,32 @@ async function flairs(env, now){
   if (ch) await env.WOUAF.put("live", JSON.stringify(live));
 }
 // 🐾 compteur de la famille (v2.4) : km et rues neuves de toutes les balades depuis la remise à zéro (KV « fam », recalculé si absent)
+// 📟 /ecran : les parties qui « listent » la KV (classement, trésor) sont gardées 15 min (KV « ecran ») pour rester loin de la limite de 1 000 listes par jour.
+const ECRAN_TTL = 15 * 60000;
+const ascii = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "").trim();
+async function ecranTxt(env, now){
+  let c = await env.WOUAF.get("ecran", "json");
+  if (!c || now - c.at > ECRAN_TTL){
+    const ex = await explorers(env, now), tr = await treasures(env), wk = weekOfDay(isoDay(now)).split("-").map(Number).join("-");
+    const t = tr.find(x => String(x.wk).split("-").map(Number).join("-") === wk);
+    c = { at: now, rank: ex.rank.slice(0, 3), prev: ex.prev.rank.slice(0, 3), tr: t ? t.by : "" };
+    await env.WOUAF.put("ecran", JSON.stringify(c));
+  }
+  const names = await namesGet(env), nm = w => ascii((names[slug(w)] || {}).n || w).slice(0, 12) || "?";
+  const last = await env.WOUAF.get("last", "json"), f = await famGet(env), L = ["#Roxy"];
+  if (last && last.t){
+    const ago = Math.max(0, Math.round((now / 1000 - last.t) / 60)), h = Math.floor(ago / 60);
+    L.push("Sortie par " + nm(last.walker), ago < 60 ? "il y a " + ago + " min" : "il y a " + h + " h " + String(ago % 60).padStart(2, "0"),
+      "pendant " + (last.min || 0) + " min", h >= 24 ? "Tu lui manques !" : h >= 14 ? "Elle attend..." : "Contente :)");
+  } else L.push("Pas encore sortie", "aujourd'hui...");
+  L.push("#Podium");
+  if (c.rank.length) for (const x of c.rank) L.push(x.r + ". " + nm(x.w) + (x.r === 1 ? " *" : ""));
+  else L.push("Personne encore", "cette semaine");
+  if (c.prev.length) L.push("Couronne: " + nm(c.prev[0].w));
+  L.push("#Famille", (f.n || 0) + " balades", Math.round((f.m || 0) / 1000) + " km", Math.round((f.min || 0) / 60) + " h dehors",
+    c.tr ? "Tresor: " + nm(c.tr) : "Tresor: a trouver !");
+  return L.map(l => l.slice(0, 21)).join("\n") + "\n";
+}
 async function famGet(env){
   let f = await env.WOUAF.get("fam", "json");
   if (!f){
@@ -676,6 +702,8 @@ export default {
       if (f.min == null){ f.min = famMin; await env.WOUAF.put("fam", JSON.stringify(f)); }
       return json({ walkers: out, fam: { n: f.n, m: f.m, nc: f.nc, min: f.min } });
     }
+    // 📟 écran ESP32 (OLED 128×64) : texte déjà mis en page, 3 écrans (« #Titre » = nouvel écran). Chiffres seulement, ni trajet ni position ni argent.
+    if (req.method === "GET" && path === "/ecran") return new Response(await ecranTxt(env, Date.now()), { headers: Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, CORS) });
     if (req.method === "GET" && path === "/pause") return json({ pauses: (await env.WOUAF.get("pauses", "json")) || [], boosts: (await env.WOUAF.get("boosts", "json")) || [], last: await env.WOUAF.get("last", "json"), reset: (await env.WOUAF.get("reset", "json")) || 0, treasure: await treasures(env), record: await env.WOUAF.get("rec:" + isoDay(Date.now()).slice(0, 7), "json"), explo: await explorers(env, Date.now()), fam: await famGet(env), paid: await paidMap(env), hpos: await env.WOUAF.get("hpos", "json"), home: await env.WOUAF.get("home", "json"), opts: (await env.WOUAF.get("opts", "json")) || {}, silver: await silverView(env), names: await namesGet(env), signup: (await env.WOUAF.get("signup")) !== "closed" });
     if (req.method !== "POST") return json({ error:"not found" }, 404);
     let b; try{ b = JSON.parse(await req.text()); }catch(e){ return json({ error:"bad json" }, 400); }
