@@ -1082,6 +1082,12 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - Carte Waveshare ESP32-S3-Touch-LCD-7 (800 × 480) avec **ESPHome** dans Home Assistant : `esphome/ecran-maison.yaml` (Wi-Fi à remplir en haut ; nom d'appareil `ecran-roxy`).
   Accueil à tuiles (Roxy en grand : vraie photo `roxy.jpg`, anneau d'humeur, pattes qui avancent, podium ; Douches, Météo (température = seulement le Rubicson `sensor.temperature_dehors`, dernier relevé gardé ; plus de météo en haut à droite, Eric 19/12 ; humidité `sensor.thermometre_abrite_humidite` : capteurs 433 MHz par MQTT ; ciel `weather.forecast_home` ; il faut ajouter l’appareil dans HA › ESPHome), Trésor, Famille,
   Ondes = quoi écouter maintenant (page `page_ondes`, script `maj_ondes`, calcul de Kiwi écoute sur l'écran), Agenda / Musique = « bientôt » (fenêtre au toucher) ; pas de Kinect sur l’écran (choix d’Éric le 19/12, bit 4 de `cachees` laissé libre), Réglages : montrer / cacher les tuiles, flèches pour changer leur place (global `ordre`, script `deplacer_tuile`), éteindre l'écran), pages Balades et Douches ; retour à l'accueil après 1 min 30.
+- 🌡️ **Page Météo** (toucher la tuile Météo, `page_meteo`, scripts `charger_meteo` / `dessiner_meteo`, décidé par Éric le 19/12) : relevé du Rubicson, min / max du jour, humidité,
+  courbe Jour / Semaine / Mois / Année (3 lignes : moyenne, plus bas, plus haut), vent (vitesse, rafales, flèche), pluie des 6 prochaines heures, 3 jours.
+  L'écran garde un relevé toutes les 10 min (`met_buf`, 36 au plus) et les envoie par 6 : `POST /meteo` (KV `met` : points de 10 min sur 8 jours + jours sur 400 jours ;
+  au plus une écriture toutes les 15 min, sinon 429 et l'écran réessaie) → la courbe revient après une coupure. `GET /meteo.json?r=jour|semaine|mois|annee` : courbe + `ext` =
+  Open-Meteo (gratuit, sans compte) autour de la maison de la famille (KV `home`, arrondie), gardé 30 min par Cloudflare. Pas de pluviomètre ni d'anémomètre parmi les capteurs 433 MHz
+  (vérifié le 19/12). Test : `tests/meteo.test.mjs`.
 - Worker `GET /ecran.json` (public, `ecranJson`) : dernière sortie + humeur, places des explorateurs, couronne, trésor, semaine (`ecranWeek` : balades et km depuis lundi,
   minutes des 7 derniers jours, série de jours ≥ 20 min, toute la famille), compteur famille, douches (`dch:` : qui est dedans, dernière douche, nombre du jour).
   Ni position, ni trajet, ni argent. Partie lente gardée 15 min avec `/ecran` (`ecranCache`, KV `ecran`). Test : `tests/ecran.test.mjs`.

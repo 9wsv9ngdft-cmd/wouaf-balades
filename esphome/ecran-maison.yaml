@@ -146,6 +146,8 @@ sensor:
     id: temp_dehors
     entity_id: ${dehors}
     on_value:
+      - lambda: |-
+          if (!std::isnan(x)) { id(t_dehors) = x; id(t_dehors_ms) = millis(); }
       - script.execute: maj_meteo
   - platform: homeassistant
     id: temp_abri
@@ -193,8 +195,56 @@ globals:
     type: int
     restore_value: true
     initial_value: "0"
+  # 🌡️ météo : dernier relevé du Rubicson (et quand il est arrivé), relevés pas encore envoyés au serveur, courbe affichée
+  - id: t_dehors
+    type: float
+    restore_value: false
+    initial_value: "NAN"
+  - id: t_dehors_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+  - id: met_buf
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: met_n
+    type: int
+    restore_value: false
+    initial_value: "0"
+  - id: met_r
+    type: std::string
+    restore_value: false
+    initial_value: '"jour"'
+  - id: met_json
+    type: std::string
+    restore_value: false
+    initial_value: '""'
 
 interval:
+  # 🌡️ un relevé du Rubicson toutes les 10 min (s'il a parlé dans les 40 dernières minutes), envoyés au serveur par paquets de 6 (1 fois par heure)
+  - interval: 10min
+    startup_delay: 2min
+    then:
+      - lambda: |-
+          auto t = id(horloge).now();
+          if (!t.is_valid()) t = id(horloge_ha).now();
+          if (!t.is_valid() || std::isnan(id(t_dehors)) || millis() - id(t_dehors_ms) > 40UL * 60UL * 1000UL) return;
+          float h = id(hum_abri).state;
+          char q[48];
+          if (std::isnan(h)) snprintf(q, sizeof q, "[%lu,%.1f],", (unsigned long) t.timestamp, id(t_dehors));
+          else snprintf(q, sizeof q, "[%lu,%.1f,%d],", (unsigned long) t.timestamp, id(t_dehors), (int) lroundf(h));
+          id(met_buf) += q; id(met_n)++;
+          // 36 relevés au plus (6 h) : on oublie les plus vieux
+          while (id(met_n) > 36) { size_t k = id(met_buf).find("],"); id(met_buf).erase(0, k + 2); id(met_n)--; }
+      - if:
+          condition:
+            lambda: return id(met_n) >= 6;
+          then:
+            - if:
+                condition: wifi.connected
+                then:
+                  - script.execute: envoyer_meteo
   - interval: 3min
     startup_delay: 8s
     then:
@@ -246,6 +296,181 @@ script:
                         id(donnees) = body;
                         id(maj_ms) = millis();
                     - script.execute: maj_ecran
+
+  # 🌡️ envoie les relevés au serveur (gardés en ligne : la courbe revient même après une coupure de l'écran)
+  - id: envoyer_meteo
+    mode: single
+    then:
+      - http_request.post:
+          url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/meteo
+          request_headers:
+            Content-Type: application/json
+          body: !lambda |-
+            std::string b = id(met_buf);
+            if (!b.empty() && b.back() == ',') b.pop_back();
+            return "{\"pts\":[" + b + "]}";
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code == 200) { id(met_buf) = ""; id(met_n) = 0; }
+
+  # 🌡️ page Météo : télécharge la courbe (jour, semaine, mois, année), le vent et les prévisions
+  - id: charger_meteo
+    mode: restart
+    then:
+      - lambda: |-
+          lv_label_set_text(id(mp_etat), "Je demande la météo…");
+      - http_request.get:
+          url: !lambda return "https://wouaf-notifs.6fgbcr2vtp.workers.dev/meteo.json?r=" + id(met_r);
+          capture_response: true
+          max_response_buffer_size: 16384
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: return response->status_code == 200 && body.size() > 10 && body[0] == '{';
+                  then:
+                    - lambda: id(met_json) = body;
+                    - script.execute: dessiner_meteo
+                  else:
+                    - lambda: lv_label_set_text(id(mp_etat), "Le serveur ne répond pas. Réessaie dans un moment.");
+          on_error:
+            - lambda: lv_label_set_text(id(mp_etat), "Pas d'Internet pour l'instant.");
+
+  - id: dessiner_meteo
+    then:
+      - lambda: |-
+          // boutons Jour / Semaine / Mois / Année
+          lv_obj_t *B[4] = { id(mb_jour), id(mb_sem), id(mb_mois), id(mb_an) };
+          const char *R[4] = { "jour", "semaine", "mois", "annee" };
+          for (int i = 0; i < 4; i++) lv_obj_set_style_bg_color(B[i], lv_color_hex(id(met_r) == R[i] ? 0x2A5C8C : 0x10151D), 0);
+          // en haut à gauche : le relevé du Rubicson (même s'il n'y a pas d'Internet)
+          char tb[24] = "--";
+          if (!std::isnan(id(t_dehors))) { snprintf(tb, sizeof tb, "%.1f°", id(t_dehors)); for (char *c = tb; *c; c++) if (*c == '.') *c = ','; }
+          lv_label_set_text(id(mp_temp), tb);
+          float hu = id(hum_abri).state;
+          std::string hs = std::isnan(hu) ? std::string("Humidité : --") : "Humidité : " + std::to_string((int) lroundf(hu)) + " %";
+          lv_label_set_text(id(mp_hum), hs.c_str());
+          if (id(met_json).empty()) return;
+          auto dec = [](float v) { char b[16]; snprintf(b, sizeof b, "%.1f°", v); for (char *c = b; *c; c++) if (*c == '.') *c = ','; return std::string(b); };
+          json::parse_json(id(met_json), [&](JsonObject r) -> bool {
+            // min / max du jour
+            if (!r["jour"].isNull()) {
+              std::string m = "Aujourd'hui : " + dec(r["jour"]["mn"].as<float>()) + " → " + dec(r["jour"]["mx"].as<float>());
+              lv_label_set_text(id(mp_mm), m.c_str());
+            } else lv_label_set_text(id(mp_mm), "Aujourd'hui : pas encore de relevé");
+            // la courbe : 3 lignes (moyenne, plus bas, plus haut) dans un cadre de 470 × 180
+            JsonArray v = r["serie"]["v"], lo = r["serie"]["lo"], hi = r["serie"]["hi"];
+            int n = v.size();
+            float mn = 1e9, mx = -1e9;
+            for (int i = 0; i < n; i++) {
+              if (!lo[i].isNull()) mn = std::min(mn, lo[i].as<float>());
+              if (!hi[i].isNull()) mx = std::max(mx, hi[i].as<float>());
+            }
+            const int W = 470, H = 176;
+            static lv_point_precise_t P[3][370];
+            int k[3] = {0, 0, 0};
+            if (mn < 1e8) {
+              float a = floorf(mn - 0.5f), b = ceilf(mx + 0.5f);
+              if (b - a < 4) { float m = (a + b) / 2; a = floorf(m - 2); b = a + 4; }
+              JsonArray S[3] = { hi, lo, v };
+              for (int s = 0; s < 3; s++)
+                for (int i = 0; i < n && i < 370; i++) {
+                  if (S[s][i].isNull()) continue;
+                  P[s][k[s]].x = n > 1 ? i * (W - 1) / (n - 1) : 0;
+                  P[s][k[s]].y = (lv_value_precise_t) lroundf((b - S[s][i].as<float>()) / (b - a) * (H - 1));
+                  k[s]++;
+                }
+              char t1[16], t2[16];
+              snprintf(t1, sizeof t1, "%d°", (int) b); snprintf(t2, sizeof t2, "%d°", (int) a);
+              lv_label_set_text(id(mg_haut), t1); lv_label_set_text(id(mg_bas), t2);
+              lv_label_set_text(id(mg_vide), "");
+            } else {
+              lv_label_set_text(id(mg_haut), ""); lv_label_set_text(id(mg_bas), "");
+              lv_label_set_text(id(mg_vide), "Pas encore de relevés pour cette période.\nL'écran en envoie un toutes les 10 min.");
+            }
+            lv_obj_t *L[3] = { id(ml_hi)->obj, id(ml_lo)->obj, id(ml_v)->obj };
+            for (int s = 0; s < 3; s++) {
+              if (k[s] < 2) { P[s][0].x = 0; P[s][0].y = 0; P[s][1] = P[s][0]; k[s] = 2; lv_obj_add_flag(L[s], LV_OBJ_FLAG_HIDDEN); }
+              else lv_obj_clear_flag(L[s], LV_OBJ_FLAG_HIDDEN);
+              lv_line_set_points(L[s], P[s], k[s]);
+            }
+            // repères sous la courbe
+            lv_obj_t *X[8] = { id(mx0), id(mx1), id(mx2), id(mx3), id(mx4), id(mx5), id(mx6), id(mx7) };
+            JsonArray xs = r["serie"]["x"];
+            int nx = xs.size(), step = nx > 8 ? (nx + 7) / 8 : 1, j = 0;
+            for (int i = 0; i < nx && j < 8; i += step, j++) {
+              int ix = xs[i][0].as<int>();
+              lv_label_set_text(X[j], xs[i][1].as<const char *>());
+              lv_obj_set_x(X[j], (n > 1 ? ix * (W - 1) / (n - 1) : 0) - 20);
+              lv_obj_clear_flag(X[j], LV_OBJ_FLAG_HIDDEN);
+            }
+            for (; j < 8; j++) lv_obj_add_flag(X[j], LV_OBJ_FLAG_HIDDEN);
+            // Internet (Open-Meteo) : vent, pluie, 3 jours
+            static const char *DIRS[8] = { "du nord", "du nord-est", "de l'est", "du sud-est", "du sud", "du sud-ouest", "de l'ouest", "du nord-ouest" };
+            auto icone = [](int c) -> const char * {
+              if (c <= 1) return "\U000F0599";
+              if (c == 2) return "\U000F0595";
+              if (c == 45 || c == 48) return "\U000F0591";
+              if (c >= 95) return "\U000F0593";
+              if ((c >= 71 && c <= 77) || c == 85 || c == 86) return "\U000F0598";
+              if (c == 65 || c == 82 || c == 67) return "\U000F0596";
+              if (c >= 51) return "\U000F0597";
+              return "\U000F0590";
+            };
+            JsonObject e = r["ext"];
+            if (e.isNull()) {
+              lv_label_set_text(id(mp_vent), "Vent : pas d'Internet");
+              lv_label_set_text(id(mp_pluie), "");
+              lv_obj_add_flag(id(mp_fleche), LV_OBJ_FLAG_HIDDEN);
+            } else {
+              int dir = e["dir"].as<int>();
+              std::string vt = std::to_string(e["v"].as<int>()) + " km/h " + DIRS[((dir + 22) % 360) / 45] + "\nRafales " + std::to_string(e["raf"].as<int>()) + " km/h";
+              lv_label_set_text(id(mp_vent), vt.c_str());
+              // la flèche montre où va le vent (la direction donnée est celle d'où il vient)
+              lv_obj_set_style_transform_rotation(id(mp_fleche), ((dir + 180) % 360) * 10, 0);
+              lv_obj_clear_flag(id(mp_fleche), LV_OBJ_FLAG_HIDDEN);
+              JsonArray pl = e["pl"], pp = e["pp"];
+              int first = -1; float tot = 0;
+              for (int i = 0; i < (int) pl.size(); i++) { float x = pl[i].as<float>(); tot += x; if (first < 0 && (x >= 0.1f || pp[i].as<int>() >= 50)) first = i; }
+              std::string ps;
+              if (first < 0) ps = "Pas de pluie d'ici 6 h";
+              else {
+                auto t = id(horloge).now();
+                int hh = t.is_valid() ? (t.hour + first) % 24 : -1;
+                char b[64];
+                if (first == 0) snprintf(b, sizeof b, "Pluie en ce moment (%d %%)", pp[0].as<int>());
+                else if (hh >= 0) snprintf(b, sizeof b, "Pluie vers %d h (%d %%)", hh, pp[first].as<int>());
+                else snprintf(b, sizeof b, "Pluie dans %d h (%d %%)", first, pp[first].as<int>());
+                ps = b;
+                if (tot >= 0.1f) { char c[24]; snprintf(c, sizeof c, " · %.1f mm", tot); for (char *z = c; *z; z++) if (*z == '.') *z = ','; ps += c; }
+              }
+              lv_label_set_text(id(mp_pluie), ps.c_str());
+              lv_obj_t *JI[3] = { id(mj_i0), id(mj_i1), id(mj_i2) }, *JT[3] = { id(mj_t0), id(mj_t1), id(mj_t2) }, *JS[3] = { id(mj_s0), id(mj_s1), id(mj_s2) };
+              JsonArray jj = e["j"];
+              for (int i = 0; i < 3; i++) {
+                if (i >= (int) jj.size()) { lv_label_set_text(JT[i], ""); lv_label_set_text(JS[i], ""); lv_label_set_text(JI[i], ""); continue; }
+                JsonObject d = jj[i];
+                lv_label_set_text(JI[i], icone(d["c"].as<int>()));
+                std::string t = std::string(d["j"].as<const char *>()) + "  " + std::to_string(d["mn"].as<int>()) + "° / " + std::to_string(d["mx"].as<int>()) + "°";
+                lv_label_set_text(JT[i], t.c_str());
+                float pd = d["pl"].as<float>();
+                char b[40];
+                if (pd >= 0.1f) snprintf(b, sizeof b, "%.1f mm · %d km/h", pd, d["v"].as<int>()); else snprintf(b, sizeof b, "sec · %d km/h", d["v"].as<int>());
+                for (char *z = b; *z; z++) if (*z == '.') *z = ',';
+                lv_label_set_text(JS[i], b);
+              }
+            }
+            // heure du dernier relevé gardé en ligne
+            std::string et = "Courbe : relevés du Rubicson, gardés en ligne";
+            auto t = id(horloge).now();
+            if (!r["now"].isNull() && t.is_valid()) {
+              long ago = (long) t.timestamp - r["now"]["at"].as<long>();
+              if (ago >= 0) et += " · dernier envoi il y a " + (ago < 3600 ? std::to_string(ago / 60) + " min" : std::to_string(ago / 3600) + " h");
+            }
+            lv_label_set_text(id(mp_etat), et.c_str());
+            return true;
+          });
 
   - id: maj_heure
     then:
@@ -337,9 +562,7 @@ script:
           else if (e == "hail") { ic = "\U000F0592"; nom = "Grêle"; }
           // température : seulement le Rubicson de dehors (Eric, 19/12) ; on garde le dernier relevé
           // car il émet par moments et Home Assistant le dit « indisponible » entre deux
-          static float der = NAN;
-          float tp = id(temp_dehors).state;
-          if (!std::isnan(tp)) der = tp;
+          float der = id(t_dehors);
           char big[16] = "--";
           if (!std::isnan(der)) { snprintf(big, sizeof big, "%.1f°", der); for (char *c = big; *c; c++) if (*c == '.') *c = ','; }
           (void) ic;
@@ -525,7 +748,7 @@ font:
     id: f44
     size: 44
     bpp: 4
-    glyphs: " 0123456789:–-"
+    glyphs: " 0123456789:–-°,"
   - file: "gfonts://Nunito@900"
     id: f34
     size: 34
@@ -559,7 +782,8 @@ font:
     size: 26
     bpp: 4
     glyphs: ["\U000F03E9", "\U000F09A0", "\U000F0590", "\U000F0595", "\U000F0726", "\U000F0849", "\U000F07AE", "\U000F0E17",
-             "\U000F0439", "\U000F0493", "\U000F0141", "\U000F01A5", "\U000F0238", "\U000F058C", "\U000F0D90", "\U000F0450", "\U000F075A", "\U000F0143", "\U000F0140"]
+             "\U000F0439", "\U000F0493", "\U000F0141", "\U000F01A5", "\U000F0238", "\U000F058C", "\U000F0D90", "\U000F0450", "\U000F075A", "\U000F0143", "\U000F0140", "\U000F059D", "\U000F005D",
+             "\U000F0599", "\U000F0591", "\U000F0593", "\U000F0598", "\U000F0596", "\U000F0597"]
   - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
     id: icones_48
     size: 48
@@ -617,11 +841,6 @@ lvgl:
       title: "Musique"
       body:
         text: "Bientôt ici : lancer la musique sur le HomePod ou les enceintes, d'un toucher."
-      close_button: true
-    - id: msg_met
-      title: "Météo"
-      body:
-        text: "Température : capteur de dehors (Rubicson), dernier relevé.\nHumidité : thermomètre abrité. Ciel : prévisions de Home Assistant."
       close_button: true
     - id: msg_age
       title: "Agenda"
@@ -905,7 +1124,9 @@ lvgl:
             pressed:
               bg_color: 0x10151d
             on_click:
-              - lvgl.widget.show: msg_met
+              - lvgl.page.show: page_meteo
+              - script.execute: dessiner_meteo
+              - script.execute: charger_meteo
             widgets:
               - label:
                   align: TOP_LEFT
@@ -1776,6 +1997,209 @@ lvgl:
             text_font: f16
             text_color: 0x8A94A6
             text: "À écouter avec Kiwi écoute sur le téléphone · change toutes les 10 min"
+
+    # ================= MÉTÉO =================
+    - id: page_meteo
+      bg_color: 0x0F141C
+      scrollable: false
+      widgets:
+        - obj:
+            styles: bandeau
+            x: 0
+            y: 0
+            width: 800
+            height: 72
+            bg_color: 0x2A5C8C
+            scrollable: false
+            widgets:
+              - button:
+                  align: LEFT_MID
+                  x: 14
+                  width: 56
+                  height: 52
+                  radius: 16
+                  bg_color: 0x000000
+                  bg_opa: 20%
+                  on_click:
+                    - lvgl.page.show: accueil
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0141" }
+              - label:
+                  align: LEFT_MID
+                  x: 86
+                  text_font: f34
+                  text: "Météo"
+              - label:
+                  id: mp_etat
+                  align: RIGHT_MID
+                  x: -18
+                  width: 520
+                  long_mode: DOT
+                  text_align: RIGHT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: ""
+        # ----- à gauche : maintenant -----
+        - obj:
+            styles: carte
+            x: 16
+            y: 84
+            width: 262
+            height: 384
+            scrollable: false
+            widgets:
+              - label: { x: 18, y: 14, text_font: f20b, text_color: 0xB6BECB, text: "Dehors · Rubicson" }
+              - label: { id: mp_temp, x: 16, y: 42, text_font: f44, text: "--" }
+              - label: { id: mp_mm, x: 18, y: 104, width: 232, long_mode: WRAP, text_font: f16, text: "" }
+              - label: { id: mp_hum, x: 18, y: 132, text_font: f16, text_color: 0xDDE3EA, text: "" }
+              - label: { x: 16, y: 178, text_font: icones_24, text: "\U000F059D" }
+              - label: { id: mp_vent, x: 50, y: 176, width: 168, long_mode: WRAP, text_font: f16, text: "Vent : …" }
+              - label:
+                  id: mp_fleche
+                  x: 222
+                  y: 178
+                  width: 30
+                  height: 30
+                  text_align: CENTER
+                  text_font: icones_24
+                  text_color: 0x7CC4FF
+                  transform_pivot_x: 15
+                  transform_pivot_y: 15
+                  hidden: true
+                  text: "\U000F005D"
+              - label: { x: 16, y: 250, text_font: icones_24, text: "\U000F058C" }
+              - label: { id: mp_pluie, x: 50, y: 248, width: 200, long_mode: WRAP, text_font: f16, text: "" }
+              - label: { x: 18, y: 318, width: 232, long_mode: WRAP, text_font: f16, text_color: 0x8A94A6, text: "Vent et pluie : Open-Meteo, par Internet" }
+        # ----- à droite : la courbe -----
+        - obj:
+            styles: carte
+            x: 290
+            y: 84
+            width: 494
+            height: 296
+            scrollable: false
+            widgets:
+              - button:
+                  id: mb_jour
+                  x: 12
+                  y: 10
+                  width: 112
+                  height: 40
+                  radius: 12
+                  bg_color: 0x10151D
+                  on_click:
+                    - lambda: id(met_r) = "jour";
+                    - script.execute: dessiner_meteo
+                    - script.execute: charger_meteo
+                  widgets:
+                    - label: { align: CENTER, text_font: f20b, text: "Jour" }
+              - button:
+                  id: mb_sem
+                  x: 132
+                  y: 10
+                  width: 112
+                  height: 40
+                  radius: 12
+                  bg_color: 0x10151D
+                  on_click:
+                    - lambda: id(met_r) = "semaine";
+                    - script.execute: dessiner_meteo
+                    - script.execute: charger_meteo
+                  widgets:
+                    - label: { align: CENTER, text_font: f20b, text: "Semaine" }
+              - button:
+                  id: mb_mois
+                  x: 252
+                  y: 10
+                  width: 112
+                  height: 40
+                  radius: 12
+                  bg_color: 0x10151D
+                  on_click:
+                    - lambda: id(met_r) = "mois";
+                    - script.execute: dessiner_meteo
+                    - script.execute: charger_meteo
+                  widgets:
+                    - label: { align: CENTER, text_font: f20b, text: "Mois" }
+              - button:
+                  id: mb_an
+                  x: 372
+                  y: 10
+                  width: 112
+                  height: 40
+                  radius: 12
+                  bg_color: 0x10151D
+                  on_click:
+                    - lambda: id(met_r) = "annee";
+                    - script.execute: dessiner_meteo
+                    - script.execute: charger_meteo
+                  widgets:
+                    - label: { align: CENTER, text_font: f20b, text: "Année" }
+              - obj:
+                  x: 12
+                  y: 62
+                  width: 472
+                  height: 222
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - line:
+                        id: ml_hi
+                        x: 0
+                        y: 0
+                        points: [{x: 0, y: 0}, {x: 1, y: 0}]
+                        line_width: 2
+                        line_color: 0xE8A33D
+                        line_opa: 70%
+                        line_rounded: true
+                    - line:
+                        id: ml_lo
+                        x: 0
+                        y: 0
+                        points: [{x: 0, y: 0}, {x: 1, y: 0}]
+                        line_width: 2
+                        line_color: 0x5DA9E9
+                        line_opa: 70%
+                        line_rounded: true
+                    - line:
+                        id: ml_v
+                        x: 0
+                        y: 0
+                        points: [{x: 0, y: 0}, {x: 1, y: 0}]
+                        line_width: 3
+                        line_color: 0xF3EFE6
+                        line_rounded: true
+                    - label: { id: mg_haut, x: 0, y: -4, text_font: f16, text_color: 0xE8A33D, text: "" }
+                    - label: { id: mg_bas, x: 0, y: 156, text_font: f16, text_color: 0x5DA9E9, text: "" }
+                    - label: { id: mg_vide, align: CENTER, y: -20, text_align: CENTER, text_font: f16, text_color: 0xB6BECB, text: "" }
+                    - label: { id: mx0, x: 0, y: 182, width: 44, text_align: CENTER, text_font: f16, text_color: 0x8A94A6, text: "" }
+                    - label: { id: mx1, x: 0, y: 182, width: 44, text_align: CENTER, text_font: f16, text_color: 0x8A94A6, text: "" }
+                    - label: { id: mx2, x: 0, y: 182, width: 44, text_align: CENTER, text_font: f16, text_color: 0x8A94A6, text: "" }
+                    - label: { id: mx3, x: 0, y: 182, width: 44, text_align: CENTER, text_font: f16, text_color: 0x8A94A6, text: "" }
+                    - label: { id: mx4, x: 0, y: 182, width: 44, text_align: CENTER, text_font: f16, text_color: 0x8A94A6, text: "" }
+                    - label: { id: mx5, x: 0, y: 182, width: 44, text_align: CENTER, text_font: f16, text_color: 0x8A94A6, text: "" }
+                    - label: { id: mx6, x: 0, y: 182, width: 44, text_align: CENTER, text_font: f16, text_color: 0x8A94A6, text: "" }
+                    - label: { id: mx7, x: 0, y: 182, width: 44, text_align: CENTER, text_font: f16, text_color: 0x8A94A6, text: "" }
+        # ----- en bas à droite : les 3 prochains jours -----
+        - obj:
+            styles: carte
+            x: 290
+            y: 392
+            width: 494
+            height: 76
+            scrollable: false
+            widgets:
+              - label: { id: mj_i0, x: 8, y: 10, text_font: icones_24, text: "" }
+              - label: { id: mj_t0, x: 42, y: 8, width: 124, long_mode: DOT, text_font: f16, text: "" }
+              - label: { id: mj_s0, x: 42, y: 34, width: 124, long_mode: DOT, text_font: f16, text_color: 0xB6BECB, text: "" }
+              - label: { id: mj_i1, x: 170, y: 10, text_font: icones_24, text: "" }
+              - label: { id: mj_t1, x: 204, y: 8, width: 124, long_mode: DOT, text_font: f16, text: "" }
+              - label: { id: mj_s1, x: 204, y: 34, width: 124, long_mode: DOT, text_font: f16, text_color: 0xB6BECB, text: "" }
+              - label: { id: mj_i2, x: 332, y: 10, text_font: icones_24, text: "" }
+              - label: { id: mj_t2, x: 366, y: 8, width: 124, long_mode: DOT, text_font: f16, text: "" }
+              - label: { id: mj_s2, x: 366, y: 34, width: 124, long_mode: DOT, text_font: f16, text_color: 0xB6BECB, text: "" }
 
     # ================= RÉGLAGES =================
     - id: page_reglages
