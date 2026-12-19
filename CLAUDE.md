@@ -1086,4 +1086,5 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   minutes des 7 derniers jours, série de jours ≥ 20 min, toute la famille), compteur famille, douches (`dch:` : qui est dedans, dernière douche, nombre du jour).
   Ni position, ni trajet, ni argent. Partie lente gardée 15 min avec `/ecran` (`ecranCache`, KV `ecran`). Test : `tests/ecran.test.mjs`.
 - 1re installation par câble : port **USB** de la carte (le port UART ne répond pas), BOOT maintenu en branchant ; ensuite « Install › Wirelessly ».
+- `sdkconfig_options` indispensables : `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC` (https), `CONFIG_SPIRAM_XIP_FROM_PSRAM` + caches 64 Ko (image qui ne saute plus), `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` & co (sinon le Wi-Fi ne démarre pas : ESP_ERR_NO_MEM). Wi-Fi tiré des secrets ESPHome (`wifi_ssid`, `wifi_password`). Les ids `j0`, `j1`, `y0`, `y1` sont interdits (math.h).
   Il faut `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC` sinon le https échoue (manque de mémoire).
