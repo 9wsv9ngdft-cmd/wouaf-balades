@@ -1,0 +1,1723 @@
+# 🏠 Écran de la maison : Waveshare ESP32-S3-Touch-LCD-7 (800 × 480, tactile) avec ESPHome
+# Accueil à tuiles (Roxy en grand, Douches, Météo, Trésor, Famille, Kinect, Agenda, Ondes, Réglages),
+# page Balades, page Douches, page Réglages (montrer / cacher les tuiles, éteindre l'écran).
+# Données : https://wouaf-notifs.6fgbcr2vtp.workers.dev/ecran.json (chiffres seulement : ni position, ni argent),
+# météo et heure : Home Assistant / Internet. Partie matériel : github.com/inytar/waveshare-esp32-s3-touch-lcd-7-esphome
+
+# ======= À REMPLIR (une seule fois) =======
+substitutions:
+  wifi_nom: "NOM_DU_WIFI"
+  wifi_code: "MOT_DE_PASSE_WIFI"
+  meteo: "weather.forecast_home"   # l'entité météo de Home Assistant (celle par défaut)
+# ==========================================
+
+esphome:
+  name: ecran-roxy
+  friendly_name: Écran Roxy
+  min_version: "2025.11.0"
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: appliquer_tuiles
+      - script.execute: maj_ecran
+
+esp32:
+  variant: esp32s3
+  flash_size: 8MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    advanced:
+      enable_idf_experimental_features: true
+    sdkconfig_options:
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: y
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: ${wifi_nom}
+  password: ${wifi_code}
+  ap:
+    ssid: "Ecran Roxy secours"
+
+captive_portal:
+
+# ---------- Matériel de la carte ----------
+i2c:
+  sda: GPIO08
+  scl: GPIO09
+  id: bus_a
+
+ch422g:
+  - id: ch422g_hub
+
+output:
+  - platform: gpio
+    id: retroeclairage_sortie
+    pin:
+      ch422g: ch422g_hub
+      number: 2
+      mode:
+        output: true
+
+light:
+  - platform: binary
+    output: retroeclairage_sortie
+    id: retroeclairage
+    name: Rétroéclairage
+    restore_mode: ALWAYS_ON
+
+display:
+  - platform: mipi_rgb
+    model: ESP32-S3-TOUCH-LCD-7-800X480
+    id: ecran_7
+    update_interval: never
+    auto_clear_enabled: false
+    enable_pin:
+      ch422g: ch422g_hub
+      number: 6
+
+touchscreen:
+  platform: gt911
+  id: tactile
+  interrupt_pin: GPIO4
+  reset_pin:
+    ch422g: ch422g_hub
+    number: 1
+    mode: OUTPUT
+  on_touch:
+    - if:
+        condition:
+          light.is_off: retroeclairage
+        then:
+          - light.turn_on: retroeclairage
+          - lvgl.resume:
+
+# ---------- Heure et météo ----------
+time:
+  - platform: sntp
+    id: horloge
+    timezone: Europe/Paris
+    on_time_sync:
+      - script.execute: maj_heure
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: maj_heure
+
+sensor:
+  - platform: homeassistant
+    id: meteo_temp
+    entity_id: ${meteo}
+    attribute: temperature
+    on_value:
+      - script.execute: maj_meteo
+
+text_sensor:
+  - platform: homeassistant
+    id: meteo_etat
+    entity_id: ${meteo}
+    on_value:
+      - script.execute: maj_meteo
+
+# ---------- Les données de Wouaf Balades ----------
+http_request:
+  verify_ssl: false
+  timeout: 15s
+
+globals:
+  - id: donnees
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: maj_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+  - id: pas
+    type: int
+    restore_value: false
+    initial_value: "0"
+  # tuiles cachées depuis Réglages (gardées après un redémarrage) : 1 bit par tuile
+  - id: cachees
+    type: int
+    restore_value: true
+    initial_value: "0"
+
+interval:
+  - interval: 3min
+    startup_delay: 8s
+    then:
+      - if:
+          condition: wifi.connected
+          then:
+            - script.execute: telecharger
+  - interval: 30s
+    then:
+      - script.execute: maj_ecran
+  # petites animations : pattes qui avancent, anneau d'humeur qui respire, point « en direct », coffre qui sautille
+  - interval: 350ms
+    then:
+      - lambda: |-
+          if (id(retroeclairage).current_values.is_on() == false) return;
+          int s = ++id(pas);
+          lv_obj_t *p[6] = { id(patte0), id(patte1), id(patte2), id(patte3), id(patte4), id(patte5) };
+          for (int i = 0; i < 6; i++) {
+            int d = (s - i * 2) % 20;
+            if (d < 0) d += 20;
+            int o = d < 2 ? 220 : d < 6 ? 160 - (d - 2) * 35 : 0;
+            lv_obj_set_style_opa(p[i], o, 0);
+          }
+          int w = 6 + (s % 8 < 4 ? s % 8 : 8 - s % 8);
+          lv_obj_set_style_arc_width(id(anneau), w, LV_PART_INDICATOR);
+          lv_obj_set_style_opa(id(point_direct), (s / 2) % 2 ? 255 : 90, 0);
+          lv_obj_set_style_opa(id(point_direct2), (s / 2) % 2 ? 255 : 90, 0);
+          lv_obj_set_style_translate_y(id(coffre), (s % 6 < 3) ? -(s % 6) * 2 : -(6 - s % 6) * 2, 0);
+
+script:
+  - id: telecharger
+    mode: single
+    then:
+      - http_request.get:
+          url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/ecran.json
+          capture_response: true
+          max_response_buffer_size: 4096
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: return response->status_code == 200 && body.size() > 10 && body[0] == '{';
+                  then:
+                    - lambda: |-
+                        id(donnees) = body;
+                        id(maj_ms) = millis();
+                    - script.execute: maj_ecran
+
+  - id: maj_heure
+    then:
+      - lambda: |-
+          auto t = id(horloge).now();
+          if (!t.is_valid()) return;
+          static const char *J[] = {"dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"};
+          static const char *M[] = {"janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"};
+          char h[8]; snprintf(h, sizeof h, "%02d:%02d", t.hour, t.minute);
+          lv_label_set_text(id(heure), h);
+          std::string d = std::string(J[t.day_of_week - 1]) + " " + std::to_string(t.day_of_month) + (t.day_of_month == 1 ? "er " : " ") + M[t.month - 1];
+          lv_label_set_text(id(date_txt), d.c_str());
+
+  - id: maj_meteo
+    then:
+      - lambda: |-
+          std::string e = id(meteo_etat).state;
+          const char *ic = "\U000F0590"; const char *nom = "Nuageux";
+          if (e == "sunny") { ic = "\U000F0599"; nom = "Soleil"; }
+          else if (e == "clear-night") { ic = "\U000F0594"; nom = "Nuit claire"; }
+          else if (e == "partlycloudy") { ic = "\U000F0595"; nom = "Éclaircies"; }
+          else if (e == "rainy") { ic = "\U000F0597"; nom = "Pluie"; }
+          else if (e == "pouring") { ic = "\U000F0596"; nom = "Averses"; }
+          else if (e == "snowy") { ic = "\U000F0598"; nom = "Neige"; }
+          else if (e == "snowy-rainy") { ic = "\U000F067F"; nom = "Pluie et neige"; }
+          else if (e == "fog") { ic = "\U000F0591"; nom = "Brouillard"; }
+          else if (e == "windy" || e == "windy-variant") { ic = "\U000F059D"; nom = "Vent"; }
+          else if (e == "lightning" || e == "lightning-rainy") { ic = "\U000F0593"; nom = "Orage"; }
+          else if (e == "hail") { ic = "\U000F0592"; nom = "Grêle"; }
+          float tp = id(meteo_temp).state;
+          std::string t = std::isnan(tp) ? std::string("--") : std::to_string((int) lroundf(tp)) + "°";
+          lv_label_set_text(id(meteo_icone), ic);
+          lv_label_set_text(id(meteo_haut), t.c_str());
+          lv_label_set_text(id(met_big), t.c_str());
+          lv_label_set_text(id(met_sub), e.empty() ? "Home Assistant ?" : nom);
+
+  - id: appliquer_tuiles
+    then:
+      - lambda: |-
+          lv_obj_t *t[7] = { id(tuile_dou), id(tuile_met), id(tuile_tre), id(tuile_fam), id(tuile_kin), id(tuile_age), id(tuile_ond) };
+          lv_obj_t *s[7] = { id(sw_dou), id(sw_met), id(sw_tre), id(sw_fam), id(sw_kin), id(sw_age), id(sw_ond) };
+          for (int i = 0; i < 7; i++) {
+            bool cache = id(cachees) & (1 << i);
+            if (cache) lv_obj_add_flag(t[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(t[i], LV_OBJ_FLAG_HIDDEN);
+            if (cache) lv_obj_remove_state(s[i], LV_STATE_CHECKED); else lv_obj_add_state(s[i], LV_STATE_CHECKED);
+          }
+
+  - id: basculer_tuile
+    parameters:
+      n: int
+      montrer: bool
+    then:
+      - lambda: |-
+          if (montrer) id(cachees) &= ~(1 << n); else id(cachees) |= (1 << n);
+      - script.execute: appliquer_tuiles
+
+  - id: maj_ecran
+    then:
+      - lambda: |-
+          // texte « il y a … »
+          auto ago = [](int m) -> std::string {
+            if (m < 0) return "";
+            if (m < 1) return "à l'instant";
+            if (m < 60) return "il y a " + std::to_string(m) + " min";
+            if (m < 48 * 60) { char b[24]; snprintf(b, sizeof b, "il y a %d h %02d", m / 60, m % 60); return b; }
+            return "il y a " + std::to_string(m / 1440) + " jours";
+          };
+          auto set = [](lv_obj_t *o, const std::string &s) { lv_label_set_text(o, s.c_str()); };
+          if (id(maj_ms) > 0) {
+            int m = (millis() - id(maj_ms)) / 60000;
+            set(id(a_jour), m < 1 ? "à jour" : "à jour il y a " + std::to_string(m) + " min");
+          }
+          if (id(donnees).empty()) return;
+          // minutes écoulées depuis le téléchargement (pour que « il y a … » avance tout seul)
+          int plus = id(maj_ms) ? (millis() - id(maj_ms)) / 60000 : 0;
+          json::parse_json(id(donnees), [&](JsonObject r) -> bool {
+            // ----- Roxy -----
+            JsonObject x = r["roxy"];
+            std::string qui = x["who"] | "";
+            int ag = x["ago"] | -1; if (ag >= 0) ag += plus;
+            int mn = x["min"] | 0;
+            int mood = x["mood"] | 50;
+            if (ag >= 0 && ag >= 24 * 60) mood = 15; else if (ag >= 14 * 60) mood = std::min(mood, 40); else if (ag >= 8 * 60) mood = std::min(mood, 65);
+            const char *md = mood >= 80 ? "Contente" : mood >= 60 ? "Ça va" : mood >= 35 ? "Elle attend…" : "Tu lui manques !";
+            lv_arc_set_value(id(anneau), mood);
+            lv_arc_set_value(id(anneau2), mood);
+            set(id(humeur), std::string(md));
+            if (qui.empty()) { set(id(rx_l1), "Pas encore sortie"); set(id(rx_l2), "aujourd'hui…"); }
+            else { set(id(rx_l1), "Sortie par " + qui); set(id(rx_l2), ago(ag) + " · " + std::to_string(mn) + " min"); }
+            set(id(bl_qui), qui.empty() ? std::string("Pas encore sortie") : qui + " · " + std::string(x["at"] | ""));
+            set(id(bl_l2), qui.empty() ? std::string("") : std::to_string(mn) + " min · " + ago(ag));
+            set(id(bl_humeur), std::string(md));
+            // ----- podium -----
+            JsonArray rk = r["rank"];
+            lv_obj_t *pn[3] = { id(pod1_n), id(pod2_n), id(pod3_n) };
+            lv_obj_t *rn[3] = { id(rk1), id(rk2), id(rk3) };
+            std::string crown = r["crown"] | "";
+            for (int i = 0; i < 3; i++) {
+              std::string w = i < (int) rk.size() ? std::string(rk[i]["w"] | "") : std::string("");
+              int pl = i < (int) rk.size() ? (int) (rk[i]["r"] | (i + 1)) : i + 1;
+              set(pn[i], w.empty() ? std::string("–") : w);
+              set(rn[i], w.empty() ? std::string("–") : std::to_string(pl) + ".  " + w + (w == crown ? "  \U000F01A5" : ""));
+            }
+            set(id(couronne), crown.empty() ? std::string("Pas encore de couronne") : "\U000F01A5 Couronne : " + crown);
+            // ----- semaine -----
+            JsonObject wk = r["week"];
+            int n = wk["n"] | 0; float km = wk["km"] | 0.0f; int sr = wk["streak"] | 0;
+            char b[16]; snprintf(b, sizeof b, "%.1f", km); std::string kms = b; for (auto &c : kms) if (c == '.') c = ',';
+            set(id(st_n), std::to_string(n)); set(id(st_km), kms + " km"); set(id(st_sr), std::to_string(sr) + " j");
+            JsonArray ds = wk["days"], dw = wk["dow"];
+            static const char *JJ[] = {"dim","lun","mar","mer","jeu","ven","sam"};
+            lv_obj_t *bars[7] = { id(b0), id(b1), id(b2), id(b3), id(b4), id(b5), id(b6) };
+            lv_obj_t *bj[7] = { id(j0), id(j1), id(j2), id(j3), id(j4), id(j5), id(j6) };
+            int mx = 60; for (JsonVariant v : ds) mx = std::max(mx, (int) (v | 0));
+            for (int i = 0; i < 7 && i < (int) ds.size(); i++) {
+              int v = ds[i] | 0;
+              lv_bar_set_value(bars[i], v * 100 / mx, LV_ANIM_ON);
+              lv_obj_set_style_bg_color(bars[i], lv_color_hex(v >= 20 ? 0x2E9E6B : 0x6B7486), LV_PART_INDICATOR);
+              int d = dw[i] | 0; set(bj[i], std::string(JJ[d % 7]));
+            }
+            set(id(fam_big), std::to_string(n) + " balades");
+            set(id(fam_sub), kms + " km cette semaine");
+            // ----- trésor -----
+            std::string tr = r["tr"] | "";
+            set(id(tre_big), tr.empty() ? std::string("À trouver") : std::string("Trouvé !"));
+            set(id(tre_sub), tr.empty() ? std::string("500 clebsous") : "par " + tr);
+            set(id(bl_tresor), tr.empty() ? std::string("Trésor de la semaine : à trouver !") : "Trésor trouvé par " + tr);
+            // ----- famille -----
+            JsonObject f = r["fam"];
+            set(id(fm_n), std::to_string((int) (f["n"] | 0)));
+            set(id(fm_km), std::to_string((int) (f["km"] | 0)));
+            set(id(fm_h), std::to_string((int) (f["h"] | 0)) + " h");
+            // ----- douches -----
+            JsonObject dc = r["dch"];
+            if (dc.isNull()) { set(id(dou_big), "–"); set(id(dou_sub), ""); return true; }
+            JsonArray bz = dc["busy"];
+            int since = (dc["since"] | 0) + plus;
+            if (bz.size() > 0) {
+              std::string who = bz[0] | "";
+              set(id(dou_big), "Occupée");
+              set(id(dou_sub), who + " · " + std::to_string(since) + " min");
+              set(id(dc_etat), "Occupée");
+              set(id(dc_qui), who + " est dedans depuis " + std::to_string(since) + " min");
+              lv_obj_set_style_bg_color(id(tuile_dou), lv_color_hex(0xC2412D), 0);
+              lv_obj_set_style_bg_color(id(dc_carte), lv_color_hex(0xC2412D), 0);
+            } else {
+              set(id(dou_big), "Libre");
+              set(id(dc_etat), "Libre");
+              set(id(dc_qui), "Personne dans la salle de bain");
+              lv_obj_set_style_bg_color(id(tuile_dou), lv_color_hex(0x1F6F9E), 0);
+              lv_obj_set_style_bg_color(id(dc_carte), lv_color_hex(0x1F6F9E), 0);
+            }
+            JsonObject ls = dc["last"];
+            if (!ls.isNull()) {
+              std::string lw = ls["who"] | "";
+              int lm = ls["min"] | 0, ll = ls["l"] | 0, la = (ls["ago"] | 0) + plus;
+              if (bz.size() == 0) set(id(dou_sub), "dernière : " + lw + ", " + std::to_string(lm) + " min");
+              set(id(dc_der), lw + " · " + std::to_string(lm) + " min · " + std::to_string(ll) + " L");
+              set(id(dc_der2), ago(la));
+            }
+            set(id(dc_jour), std::to_string((int) (dc["today"] | 0)));
+            return true;
+          });
+
+# ---------- Polices et images ----------
+font:
+  - file: "gfonts://Nunito@900"
+    id: f44
+    size: 44
+    bpp: 4
+    glyphs: " 0123456789:–-"
+  - file: "gfonts://Nunito@900"
+    id: f34
+    size: 34
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Nunito@800"
+    id: f30
+    size: 30
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Nunito@800"
+    id: f20b
+    size: 21
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Nunito@600"
+    id: f20
+    size: 20
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+    extras:
+      - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+        glyphs: ["\U000F01A5"]
+  - file: "gfonts://Nunito@600"
+    id: f16
+    size: 17
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: icones_24
+    size: 26
+    bpp: 4
+    glyphs: ["\U000F03E9", "\U000F09A0", "\U000F0590", "\U000F0595", "\U000F0726", "\U000F0849", "\U000F07AE", "\U000F0E17",
+             "\U000F0439", "\U000F0493", "\U000F0141", "\U000F01A5", "\U000F0238", "\U000F058C", "\U000F0D90", "\U000F0450"]
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: icones_48
+    size: 48
+    bpp: 4
+    glyphs: ["\U000F0590", "\U000F0599", "\U000F0594", "\U000F0595", "\U000F0597", "\U000F0596", "\U000F0598", "\U000F067F",
+             "\U000F0591", "\U000F059D", "\U000F0593", "\U000F0592", "\U000F0726", "\U000F09A0"]
+
+image:
+  - file: https://raw.githubusercontent.com/9wsv9ngdft-cmd/wouaf-balades/main/roxy.jpg
+    id: roxy_photo
+    resize: 112x112
+    type: RGB565
+  - file: https://raw.githubusercontent.com/9wsv9ngdft-cmd/wouaf-balades/main/roxy.jpg
+    id: roxy_petite
+    resize: 72x72
+    type: RGB565
+
+# ---------- L'interface ----------
+lvgl:
+  displays:
+    - ecran_7
+  touchscreens:
+    - tactile
+  buffer_size: 25%
+  default_font: f20
+  theme:
+    label:
+      text_color: 0xF3EFE6
+    button:
+      shadow_width: 0
+  on_idle:
+    - timeout: 90s
+      then:
+        - lvgl.page.show: accueil
+  style_definitions:
+    - id: carte
+      bg_color: 0x1A2230
+      bg_opa: COVER
+      radius: 20
+      border_width: 0
+      pad_all: 0
+    - id: casette
+      bg_color: 0x0F141C
+      bg_opa: COVER
+      radius: 14
+      border_width: 0
+      pad_all: 0
+    - id: bandeau
+      radius: 0
+      border_width: 0
+      pad_all: 0
+  pages:
+    # ================= ACCUEIL =================
+    - id: accueil
+      bg_color: 0x0F141C
+      scrollable: false
+      widgets:
+        - label:
+            id: heure
+            x: 22
+            y: 6
+            text_font: f44
+            text: "--:--"
+        - label:
+            id: date_txt
+            x: 156
+            y: 25
+            text_font: f20
+            text_color: 0xB6BECB
+            text: ""
+        - label:
+            id: meteo_haut
+            align: TOP_RIGHT
+            x: -22
+            y: 14
+            text_font: f30
+            text: "--"
+        - label:
+            id: meteo_icone
+            align: TOP_RIGHT
+            x: -88
+            y: 6
+            text_font: icones_48
+            text: "\U000F0590"
+        # ----- grosse tuile Roxy -----
+        - button:
+            id: tuile_roxy
+            x: 16
+            y: 72
+            width: 378
+            height: 260
+            bg_color: 0xD9692A
+            bg_grad_color: 0xB4501A
+            bg_grad_dir: VER
+            radius: 22
+            pad_all: 0
+            pressed:
+              bg_color: 0x9A4314
+            on_click:
+              - lvgl.page.show: page_balades
+            widgets:
+              - arc:
+                  id: anneau
+                  x: 14
+                  y: 12
+                  width: 132
+                  height: 132
+                  min_value: 0
+                  max_value: 100
+                  value: 50
+                  rotation: 270
+                  start_angle: 0
+                  end_angle: 360
+                  adjustable: false
+                  clickable: false
+                  arc_width: 6
+                  arc_color: 0xFFFFFF
+                  arc_opa: 25%
+                  indicator:
+                    arc_color: 0xFFFFFF
+                    arc_width: 6
+                  knob:
+                    opa: 0%
+              - image:
+                  src: roxy_photo
+                  x: 24
+                  y: 22
+                  radius: 56
+                  clip_corner: true
+                  clickable: false
+              - label:
+                  x: 162
+                  y: 16
+                  text_font: f34
+                  text: "Roxy"
+              - label:
+                  id: rx_l1
+                  x: 162
+                  y: 60
+                  width: 205
+                  long_mode: DOT
+                  text_font: f20b
+                  text: "Je demande à Roxy…"
+              - label:
+                  id: rx_l2
+                  x: 162
+                  y: 86
+                  width: 205
+                  long_mode: DOT
+                  text_font: f16
+                  text: ""
+              - label:
+                  id: humeur
+                  x: 162
+                  y: 114
+                  bg_color: 0x000000
+                  bg_opa: 25%
+                  radius: 14
+                  pad_left: 12
+                  pad_right: 12
+                  pad_top: 3
+                  pad_bottom: 3
+                  text_font: f16
+                  text: "…"
+              - label:
+                  id: patte0
+                  x: 14
+                  y: 150
+                  text_font: icones_24
+                  text_color: 0xFFFFFF
+                  opa: 0%
+                  text: "\U000F03E9"
+              - label:
+                  id: patte1
+                  x: 70
+                  y: 160
+                  text_font: icones_24
+                  text_color: 0xFFFFFF
+                  opa: 0%
+                  text: "\U000F03E9"
+              - label:
+                  id: patte2
+                  x: 126
+                  y: 150
+                  text_font: icones_24
+                  text_color: 0xFFFFFF
+                  opa: 0%
+                  text: "\U000F03E9"
+              - label:
+                  id: patte3
+                  x: 182
+                  y: 160
+                  text_font: icones_24
+                  text_color: 0xFFFFFF
+                  opa: 0%
+                  text: "\U000F03E9"
+              - label:
+                  id: patte4
+                  x: 238
+                  y: 150
+                  text_font: icones_24
+                  text_color: 0xFFFFFF
+                  opa: 0%
+                  text: "\U000F03E9"
+              - label:
+                  id: patte5
+                  x: 294
+                  y: 160
+                  text_font: icones_24
+                  text_color: 0xFFFFFF
+                  opa: 0%
+                  text: "\U000F03E9"
+              - obj:
+                  id: point_direct
+                  x: 16
+                  y: 186
+                  width: 10
+                  height: 10
+                  radius: 5
+                  bg_color: 0x7CFF9B
+                  border_width: 0
+                  clickable: false
+              - label:
+                  x: 32
+                  y: 179
+                  text_font: f16
+                  text: "Podium de la semaine"
+              - obj:
+                  x: 14
+                  y: 210
+                  width: 110
+                  height: 38
+                  radius: 10
+                  bg_color: 0xFFFFFF
+                  bg_opa: 22%
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  widgets:
+                    - label:
+                        id: pod2_n
+                        align: CENTER
+                        width: 104
+                        long_mode: DOT
+                        text_align: CENTER
+                        text_font: f16
+                        text: "–"
+              - obj:
+                  x: 134
+                  y: 200
+                  width: 110
+                  height: 48
+                  radius: 10
+                  bg_color: 0xFFD34D
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  widgets:
+                    - label:
+                        id: pod1_n
+                        align: CENTER
+                        width: 104
+                        long_mode: DOT
+                        text_align: CENTER
+                        text_color: 0x5A3B00
+                        text_font: f20b
+                        text: "–"
+              - obj:
+                  x: 254
+                  y: 218
+                  width: 110
+                  height: 30
+                  radius: 10
+                  bg_color: 0xFFFFFF
+                  bg_opa: 22%
+                  border_width: 0
+                  pad_all: 0
+                  clickable: false
+                  widgets:
+                    - label:
+                        id: pod3_n
+                        align: CENTER
+                        width: 104
+                        long_mode: DOT
+                        text_align: CENTER
+                        text_font: f16
+                        text: "–"
+        # ----- petites tuiles -----
+        - button:
+            id: tuile_dou
+            x: 406
+            y: 72
+            width: 183
+            height: 124
+            bg_color: 0x1F6F9E
+            radius: 20
+            shadow_width: 0
+            pad_all: 14
+            pressed:
+              bg_color: 0x10151d
+            on_click:
+              - lvgl.page.show: page_douches
+            widgets:
+              - label:
+                  align: TOP_LEFT
+                  text_font: icones_24
+                  text: "\U000F09A0"
+              - label:
+                  align: TOP_LEFT
+                  x: 34
+                  y: 1
+                  text_font: f20b
+                  text: "Douches"
+              - label:
+                  id: dou_big
+                  align: BOTTOM_LEFT
+                  y: -24
+                  width: 155
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: dou_sub
+                  align: BOTTOM_LEFT
+                  width: 155
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: " "
+        - button:
+            id: tuile_met
+            x: 601
+            y: 72
+            width: 183
+            height: 124
+            bg_color: 0x2A5C8C
+            radius: 20
+            shadow_width: 0
+            pad_all: 14
+            pressed:
+              bg_color: 0x10151d
+            widgets:
+              - label:
+                  align: TOP_LEFT
+                  text_font: icones_24
+                  text: "\U000F0595"
+              - label:
+                  align: TOP_LEFT
+                  x: 34
+                  y: 1
+                  text_font: f20b
+                  text: "Météo"
+              - label:
+                  id: met_big
+                  align: BOTTOM_LEFT
+                  y: -24
+                  width: 155
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: met_sub
+                  align: BOTTOM_LEFT
+                  width: 155
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: " "
+        - button:
+            id: tuile_tre
+            x: 406
+            y: 208
+            width: 183
+            height: 124
+            bg_color: 0x8A6A12
+            radius: 20
+            shadow_width: 0
+            pad_all: 14
+            pressed:
+              bg_color: 0x10151d
+            on_click:
+              - lvgl.page.show: page_balades
+            widgets:
+              - label:
+                  align: TOP_LEFT
+                  text_font: icones_24
+                  text: "\U000F0726"
+              - label:
+                  align: TOP_LEFT
+                  x: 34
+                  y: 1
+                  text_font: f20b
+                  text: "Trésor"
+              - label:
+                  id: tre_big
+                  align: BOTTOM_LEFT
+                  y: -24
+                  width: 155
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: tre_sub
+                  align: BOTTOM_LEFT
+                  width: 155
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: " "
+        - button:
+            id: tuile_fam
+            x: 601
+            y: 208
+            width: 183
+            height: 124
+            bg_color: 0x2E9E6B
+            radius: 20
+            shadow_width: 0
+            pad_all: 14
+            pressed:
+              bg_color: 0x10151d
+            on_click:
+              - lvgl.page.show: page_balades
+            widgets:
+              - label:
+                  align: TOP_LEFT
+                  text_font: icones_24
+                  text: "\U000F0849"
+              - label:
+                  align: TOP_LEFT
+                  x: 34
+                  y: 1
+                  text_font: f20b
+                  text: "Famille"
+              - label:
+                  id: fam_big
+                  align: BOTTOM_LEFT
+                  y: -24
+                  width: 155
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: fam_sub
+                  align: BOTTOM_LEFT
+                  width: 155
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: " "
+        - button:
+            id: tuile_kin
+            x: 16
+            y: 344
+            width: 183
+            height: 124
+            bg_color: 0x4B3A8F
+            radius: 20
+            shadow_width: 0
+            pad_all: 14
+            pressed:
+              bg_color: 0x10151d
+            widgets:
+              - label:
+                  align: TOP_LEFT
+                  text_font: icones_24
+                  text: "\U000F07AE"
+              - label:
+                  align: TOP_LEFT
+                  x: 34
+                  y: 1
+                  text_font: f20b
+                  text: "Kinect"
+              - label:
+                  id: kin_big
+                  align: BOTTOM_LEFT
+                  y: -24
+                  width: 155
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: kin_sub
+                  align: BOTTOM_LEFT
+                  width: 155
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: " "
+        - button:
+            id: tuile_age
+            x: 211
+            y: 344
+            width: 183
+            height: 124
+            bg_color: 0x3B6E5A
+            radius: 20
+            shadow_width: 0
+            pad_all: 14
+            pressed:
+              bg_color: 0x10151d
+            widgets:
+              - label:
+                  align: TOP_LEFT
+                  text_font: icones_24
+                  text: "\U000F0E17"
+              - label:
+                  align: TOP_LEFT
+                  x: 34
+                  y: 1
+                  text_font: f20b
+                  text: "Agenda"
+              - label:
+                  id: age_big
+                  align: BOTTOM_LEFT
+                  y: -24
+                  width: 155
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: age_sub
+                  align: BOTTOM_LEFT
+                  width: 155
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: " "
+        - button:
+            id: tuile_ond
+            x: 406
+            y: 344
+            width: 183
+            height: 124
+            bg_color: 0x2A3242
+            radius: 20
+            shadow_width: 0
+            pad_all: 14
+            pressed:
+              bg_color: 0x10151d
+            widgets:
+              - label:
+                  align: TOP_LEFT
+                  text_font: icones_24
+                  text: "\U000F0439"
+              - label:
+                  align: TOP_LEFT
+                  x: 34
+                  y: 1
+                  text_font: f20b
+                  text: "Ondes"
+              - label:
+                  id: ond_big
+                  align: BOTTOM_LEFT
+                  y: -24
+                  width: 155
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: ond_sub
+                  align: BOTTOM_LEFT
+                  width: 155
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: " "
+        - button:
+            id: tuile_reg
+            x: 601
+            y: 344
+            width: 183
+            height: 124
+            bg_color: 0x3A4456
+            radius: 20
+            shadow_width: 0
+            pad_all: 14
+            pressed:
+              bg_color: 0x10151d
+            on_click:
+              - lvgl.page.show: page_reglages
+            widgets:
+              - label:
+                  align: TOP_LEFT
+                  text_font: icones_24
+                  text: "\U000F0493"
+              - label:
+                  align: TOP_LEFT
+                  x: 34
+                  y: 1
+                  text_font: f20b
+                  text: "Réglages"
+              - label:
+                  id: reg_big
+                  align: BOTTOM_LEFT
+                  y: -24
+                  width: 155
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: reg_sub
+                  align: BOTTOM_LEFT
+                  width: 155
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: " "
+
+    # ================= BALADES =================
+    - id: page_balades
+      bg_color: 0x0F141C
+      scrollable: false
+      widgets:
+        - obj:
+            styles: bandeau
+            x: 0
+            y: 0
+            width: 800
+            height: 72
+            bg_color: 0xD9692A
+            bg_grad_color: 0xB4501A
+            bg_grad_dir: HOR
+            scrollable: false
+            widgets:
+              - button:
+                  align: LEFT_MID
+                  x: 14
+                  width: 56
+                  height: 52
+                  radius: 16
+                  bg_color: 0x000000
+                  bg_opa: 20%
+                  on_click:
+                    - lvgl.page.show: accueil
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: icones_24
+                        text: "\U000F0141"
+              - label:
+                  align: LEFT_MID
+                  x: 86
+                  text_font: f34
+                  text: "Balades de Roxy"
+              - obj:
+                  id: point_direct2
+                  align: RIGHT_MID
+                  x: -150
+                  width: 10
+                  height: 10
+                  radius: 5
+                  bg_color: 0x7CFF9B
+                  border_width: 0
+              - label:
+                  id: a_jour
+                  align: RIGHT_MID
+                  x: -18
+                  width: 126
+                  text_font: f16
+                  text: "…"
+        # carte de gauche
+        - obj:
+            styles: carte
+            x: 16
+            y: 84
+            width: 410
+            height: 384
+            scrollable: false
+            widgets:
+              - label:
+                  x: 16
+                  y: 12
+                  text_font: f20b
+                  text_color: 0xF0A463
+                  text: "Dernière sortie"
+              - arc:
+                  id: anneau2
+                  x: 12
+                  y: 42
+                  width: 88
+                  height: 88
+                  min_value: 0
+                  max_value: 100
+                  value: 50
+                  rotation: 270
+                  start_angle: 0
+                  end_angle: 360
+                  adjustable: false
+                  clickable: false
+                  arc_width: 5
+                  arc_color: 0xFFFFFF
+                  arc_opa: 20%
+                  indicator:
+                    arc_color: 0xF0A463
+                    arc_width: 5
+                  knob:
+                    opa: 0%
+              - image:
+                  src: roxy_petite
+                  x: 20
+                  y: 50
+                  radius: 36
+                  clip_corner: true
+              - label:
+                  id: bl_qui
+                  x: 116
+                  y: 50
+                  width: 280
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: bl_l2
+                  x: 116
+                  y: 88
+                  width: 280
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xB6BECB
+                  text: ""
+              - label:
+                  id: bl_humeur
+                  x: 116
+                  y: 110
+                  text_font: f16
+                  text_color: 0xF0A463
+                  text: ""
+              # 3 cases de la semaine
+              - obj:
+                  styles: casette
+                  x: 12
+                  y: 142
+                  width: 122
+                  height: 72
+                  widgets:
+                    - label: { id: st_n, align: TOP_MID, y: 4, text_font: f30, text: "–" }
+                    - label: { align: BOTTOM_MID, y: -6, text_font: f16, text_color: 0xB6BECB, text: "balades / sem." }
+              - obj:
+                  styles: casette
+                  x: 144
+                  y: 142
+                  width: 122
+                  height: 72
+                  widgets:
+                    - label: { id: st_km, align: TOP_MID, y: 4, text_font: f30, text: "–" }
+                    - label: { align: BOTTOM_MID, y: -6, text_font: f16, text_color: 0xB6BECB, text: "cette semaine" }
+              - obj:
+                  styles: casette
+                  x: 276
+                  y: 142
+                  width: 122
+                  height: 72
+                  widgets:
+                    - label: { id: st_sr, align: TOP_MID, y: 4, text_font: f30, text: "–" }
+                    - label: { align: BOTTOM_MID, y: -6, text_font: f16, text_color: 0xB6BECB, text: "d'affilée" }
+              - label:
+                  x: 16
+                  y: 226
+                  text_font: f20b
+                  text_color: 0xF0A463
+                  text: "Minutes dehors, 7 derniers jours"
+              - bar:
+                  id: b0
+                  x: 22
+                  y: 262
+                  width: 36
+                  height: 76
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  radius: 6
+                  bg_color: 0x2A3242
+                  indicator:
+                    bg_color: 0x2E9E6B
+                    radius: 6
+              - label:
+                  id: j0
+                  x: 22
+                  y: 344
+                  width: 36
+                  text_align: CENTER
+                  text_font: f16
+                  text_color: 0xB6BECB
+                  text: " "
+              - bar:
+                  id: b1
+                  x: 76
+                  y: 262
+                  width: 36
+                  height: 76
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  radius: 6
+                  bg_color: 0x2A3242
+                  indicator:
+                    bg_color: 0x2E9E6B
+                    radius: 6
+              - label:
+                  id: j1
+                  x: 76
+                  y: 344
+                  width: 36
+                  text_align: CENTER
+                  text_font: f16
+                  text_color: 0xB6BECB
+                  text: " "
+              - bar:
+                  id: b2
+                  x: 130
+                  y: 262
+                  width: 36
+                  height: 76
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  radius: 6
+                  bg_color: 0x2A3242
+                  indicator:
+                    bg_color: 0x2E9E6B
+                    radius: 6
+              - label:
+                  id: j2
+                  x: 130
+                  y: 344
+                  width: 36
+                  text_align: CENTER
+                  text_font: f16
+                  text_color: 0xB6BECB
+                  text: " "
+              - bar:
+                  id: b3
+                  x: 184
+                  y: 262
+                  width: 36
+                  height: 76
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  radius: 6
+                  bg_color: 0x2A3242
+                  indicator:
+                    bg_color: 0x2E9E6B
+                    radius: 6
+              - label:
+                  id: j3
+                  x: 184
+                  y: 344
+                  width: 36
+                  text_align: CENTER
+                  text_font: f16
+                  text_color: 0xB6BECB
+                  text: " "
+              - bar:
+                  id: b4
+                  x: 238
+                  y: 262
+                  width: 36
+                  height: 76
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  radius: 6
+                  bg_color: 0x2A3242
+                  indicator:
+                    bg_color: 0x2E9E6B
+                    radius: 6
+              - label:
+                  id: j4
+                  x: 238
+                  y: 344
+                  width: 36
+                  text_align: CENTER
+                  text_font: f16
+                  text_color: 0xB6BECB
+                  text: " "
+              - bar:
+                  id: b5
+                  x: 292
+                  y: 262
+                  width: 36
+                  height: 76
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  radius: 6
+                  bg_color: 0x2A3242
+                  indicator:
+                    bg_color: 0x2E9E6B
+                    radius: 6
+              - label:
+                  id: j5
+                  x: 292
+                  y: 344
+                  width: 36
+                  text_align: CENTER
+                  text_font: f16
+                  text_color: 0xB6BECB
+                  text: " "
+              - bar:
+                  id: b6
+                  x: 346
+                  y: 262
+                  width: 36
+                  height: 76
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  radius: 6
+                  bg_color: 0x2A3242
+                  indicator:
+                    bg_color: 0x2E9E6B
+                    radius: 6
+              - label:
+                  id: j6
+                  x: 346
+                  y: 344
+                  width: 36
+                  text_align: CENTER
+                  text_font: f16
+                  text_color: 0xB6BECB
+                  text: " "
+        # carte de droite
+        - obj:
+            styles: carte
+            x: 438
+            y: 84
+            width: 346
+            height: 384
+            scrollable: false
+            widgets:
+              - label:
+                  x: 16
+                  y: 12
+                  text_font: f20b
+                  text_color: 0xF0A463
+                  text: "Explorateurs de la semaine"
+              - obj:
+                  styles: casette
+                  x: 12
+                  y: 46
+                  width: 322
+                  height: 38
+                  widgets:
+                    - label:
+                        id: rk1
+                        align: LEFT_MID
+                        x: 14
+                        width: 300
+                        long_mode: DOT
+                        text_font: f20b
+                        text: "–"
+              - obj:
+                  styles: casette
+                  x: 12
+                  y: 90
+                  width: 322
+                  height: 38
+                  widgets:
+                    - label:
+                        id: rk2
+                        align: LEFT_MID
+                        x: 14
+                        width: 300
+                        long_mode: DOT
+                        text_font: f20b
+                        text: "–"
+              - obj:
+                  styles: casette
+                  x: 12
+                  y: 134
+                  width: 322
+                  height: 38
+                  widgets:
+                    - label:
+                        id: rk3
+                        align: LEFT_MID
+                        x: 14
+                        width: 300
+                        long_mode: DOT
+                        text_font: f20b
+                        text: "–"
+              - label:
+                  id: couronne
+                  x: 16
+                  y: 182
+                  width: 320
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xFFD34D
+                  text: ""
+              - obj:
+                  x: 12
+                  y: 210
+                  width: 322
+                  height: 50
+                  radius: 14
+                  bg_color: 0x4A3A10
+                  bg_grad_color: 0x1A2230
+                  bg_grad_dir: HOR
+                  border_width: 0
+                  pad_all: 0
+                  widgets:
+                    - label:
+                        id: coffre
+                        align: LEFT_MID
+                        x: 10
+                        text_font: icones_24
+                        text_color: 0xFFD34D
+                        text: "\U000F0726"
+                    - label:
+                        id: bl_tresor
+                        align: LEFT_MID
+                        x: 46
+                        width: 266
+                        long_mode: DOT
+                        text_font: f16
+                        text: "…"
+              - label:
+                  x: 16
+                  y: 272
+                  text_font: f20b
+                  text_color: 0xF0A463
+                  text: "Depuis le début, en famille"
+              - obj:
+                  styles: casette
+                  x: 12
+                  y: 304
+                  width: 100
+                  height: 68
+                  widgets:
+                    - label: { id: fm_n, align: TOP_MID, y: 4, text_font: f30, text: "–" }
+                    - label: { align: BOTTOM_MID, y: -6, text_font: f16, text_color: 0xB6BECB, text: "balades" }
+              - obj:
+                  styles: casette
+                  x: 123
+                  y: 304
+                  width: 100
+                  height: 68
+                  widgets:
+                    - label: { id: fm_km, align: TOP_MID, y: 4, text_font: f30, text: "–" }
+                    - label: { align: BOTTOM_MID, y: -6, text_font: f16, text_color: 0xB6BECB, text: "km" }
+              - obj:
+                  styles: casette
+                  x: 234
+                  y: 304
+                  width: 100
+                  height: 68
+                  widgets:
+                    - label: { id: fm_h, align: TOP_MID, y: 4, text_font: f30, text: "–" }
+                    - label: { align: BOTTOM_MID, y: -6, text_font: f16, text_color: 0xB6BECB, text: "dehors" }
+
+    # ================= DOUCHES =================
+    - id: page_douches
+      bg_color: 0x0F141C
+      scrollable: false
+      widgets:
+        - obj:
+            styles: bandeau
+            x: 0
+            y: 0
+            width: 800
+            height: 72
+            bg_color: 0x1F6F9E
+            scrollable: false
+            widgets:
+              - button:
+                  align: LEFT_MID
+                  x: 14
+                  width: 56
+                  height: 52
+                  radius: 16
+                  bg_color: 0x000000
+                  bg_opa: 20%
+                  on_click:
+                    - lvgl.page.show: accueil
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0141" }
+              - label:
+                  align: LEFT_MID
+                  x: 86
+                  text_font: f34
+                  text: "Douches"
+        - obj:
+            id: dc_carte
+            styles: carte
+            x: 16
+            y: 88
+            width: 768
+            height: 200
+            bg_color: 0x1F6F9E
+            scrollable: false
+            widgets:
+              - label: { x: 28, y: 22, text_font: icones_48, text: "\U000F09A0" }
+              - label: { id: dc_etat, x: 96, y: 18, text_font: f44, text: "…" }
+              - label: { id: dc_qui, x: 28, y: 100, width: 720, long_mode: DOT, text_font: f30, text: "" }
+        - obj:
+            styles: carte
+            x: 16
+            y: 300
+            width: 500
+            height: 168
+            scrollable: false
+            widgets:
+              - label: { x: 18, y: 14, text_font: f20b, text_color: 0x7FC4EA, text: "Dernière douche" }
+              - label: { id: dc_der, x: 18, y: 54, width: 470, long_mode: DOT, text_font: f30, text: "–" }
+              - label: { id: dc_der2, x: 18, y: 100, text_font: f20, text_color: 0xB6BECB, text: "" }
+        - obj:
+            styles: carte
+            x: 528
+            y: 300
+            width: 256
+            height: 168
+            scrollable: false
+            widgets:
+              - label: { x: 18, y: 14, text_font: f20b, text_color: 0x7FC4EA, text: "Aujourd'hui" }
+              - label: { id: dc_jour, align: CENTER, y: 10, text_font: f44, text: "–" }
+              - label: { align: BOTTOM_MID, y: -14, text_font: f16, text_color: 0xB6BECB, text: "douches" }
+
+    # ================= RÉGLAGES =================
+    - id: page_reglages
+      bg_color: 0x0F141C
+      scrollable: false
+      widgets:
+        - obj:
+            styles: bandeau
+            x: 0
+            y: 0
+            width: 800
+            height: 72
+            bg_color: 0x3A4456
+            scrollable: false
+            widgets:
+              - button:
+                  align: LEFT_MID
+                  x: 14
+                  width: 56
+                  height: 52
+                  radius: 16
+                  bg_color: 0x000000
+                  bg_opa: 20%
+                  on_click:
+                    - lvgl.page.show: accueil
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0141" }
+              - label:
+                  align: LEFT_MID
+                  x: 86
+                  text_font: f34
+                  text: "Réglages"
+        - obj:
+            styles: carte
+            x: 16
+            y: 84
+            width: 470
+            height: 384
+            scrollable: false
+            widgets:
+              - label: { x: 18, y: 12, text_font: f20b, text_color: 0xB6BECB, text: "Tuiles de l'accueil" }
+              - label: { x: 18, y: 52, text_font: f20, text: "Douches" }
+              - switch:
+                  id: sw_dou
+                  x: 370
+                  y: 48
+                  width: 72
+                  height: 36
+                  state:
+                    checked: true
+                  indicator:
+                    checked:
+                      bg_color: 0x2E9E6B
+                  on_change:
+                    - script.execute:
+                        id: basculer_tuile
+                        n: 0
+                        montrer: !lambda return x;
+              - label: { x: 18, y: 98, text_font: f20, text: "Météo" }
+              - switch:
+                  id: sw_met
+                  x: 370
+                  y: 94
+                  width: 72
+                  height: 36
+                  state:
+                    checked: true
+                  indicator:
+                    checked:
+                      bg_color: 0x2E9E6B
+                  on_change:
+                    - script.execute:
+                        id: basculer_tuile
+                        n: 1
+                        montrer: !lambda return x;
+              - label: { x: 18, y: 144, text_font: f20, text: "Trésor" }
+              - switch:
+                  id: sw_tre
+                  x: 370
+                  y: 140
+                  width: 72
+                  height: 36
+                  state:
+                    checked: true
+                  indicator:
+                    checked:
+                      bg_color: 0x2E9E6B
+                  on_change:
+                    - script.execute:
+                        id: basculer_tuile
+                        n: 2
+                        montrer: !lambda return x;
+              - label: { x: 18, y: 190, text_font: f20, text: "Famille" }
+              - switch:
+                  id: sw_fam
+                  x: 370
+                  y: 186
+                  width: 72
+                  height: 36
+                  state:
+                    checked: true
+                  indicator:
+                    checked:
+                      bg_color: 0x2E9E6B
+                  on_change:
+                    - script.execute:
+                        id: basculer_tuile
+                        n: 3
+                        montrer: !lambda return x;
+              - label: { x: 18, y: 236, text_font: f20, text: "Kinect" }
+              - switch:
+                  id: sw_kin
+                  x: 370
+                  y: 232
+                  width: 72
+                  height: 36
+                  state:
+                    checked: true
+                  indicator:
+                    checked:
+                      bg_color: 0x2E9E6B
+                  on_change:
+                    - script.execute:
+                        id: basculer_tuile
+                        n: 4
+                        montrer: !lambda return x;
+              - label: { x: 18, y: 282, text_font: f20, text: "Agenda" }
+              - switch:
+                  id: sw_age
+                  x: 370
+                  y: 278
+                  width: 72
+                  height: 36
+                  state:
+                    checked: true
+                  indicator:
+                    checked:
+                      bg_color: 0x2E9E6B
+                  on_change:
+                    - script.execute:
+                        id: basculer_tuile
+                        n: 5
+                        montrer: !lambda return x;
+              - label: { x: 18, y: 328, text_font: f20, text: "Ondes" }
+              - switch:
+                  id: sw_ond
+                  x: 370
+                  y: 324
+                  width: 72
+                  height: 36
+                  state:
+                    checked: true
+                  indicator:
+                    checked:
+                      bg_color: 0x2E9E6B
+                  on_change:
+                    - script.execute:
+                        id: basculer_tuile
+                        n: 6
+                        montrer: !lambda return x;
+        - button:
+            x: 500
+            y: 84
+            width: 284
+            height: 110
+            radius: 20
+            bg_color: 0x3A4456
+            on_click:
+              - lvgl.pause:
+              - light.turn_off: retroeclairage
+            widgets:
+              - label: { x: 0, y: 0, text_font: icones_24, text: "\U000F0D90" }
+              - label: { x: 36, y: 0, text_font: f20b, text: "Éteindre l'écran" }
+              - label: { align: BOTTOM_LEFT, width: 250, long_mode: WRAP, text_font: f16, text_color: 0xDDE3EA, text: "Touche-le pour le rallumer" }
+        - button:
+            x: 500
+            y: 206
+            width: 284
+            height: 110
+            radius: 20
+            bg_color: 0x3A4456
+            on_click:
+              - script.execute: telecharger
+              - lvgl.page.show: page_balades
+            widgets:
+              - label: { x: 0, y: 0, text_font: icones_24, text: "\U000F0450" }
+              - label: { x: 36, y: 0, text_font: f20b, text: "Mettre à jour" }
+              - label: { align: BOTTOM_LEFT, width: 250, long_mode: WRAP, text_font: f16, text_color: 0xDDE3EA, text: "Redemande les infos à Roxy" }
+        - label:
+            x: 504
+            y: 334
+            width: 276
+            long_mode: WRAP
+            text_font: f16
+            text_color: 0x8A94A6
+            text: "Kinect, Agenda et Ondes arrivent bientôt. L'écran revient à l'accueil tout seul après 1 min 30."

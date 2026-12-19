@@ -381,14 +381,33 @@ async function flairs(env, now){
 // 📟 /ecran : les parties qui « listent » la KV (classement, trésor) sont gardées 15 min (KV « ecran ») pour rester loin de la limite de 1 000 listes par jour.
 const ECRAN_TTL = 15 * 60000;
 const ascii = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "").trim();
-async function ecranTxt(env, now){
+// partie « lente » des écrans (listes de la KV), gardée 15 min : classement, couronne, trésor, chiffres de la semaine (famille entière)
+async function ecranCache(env, now){
   let c = await env.WOUAF.get("ecran", "json");
-  if (!c || now - c.at > ECRAN_TTL){
+  if (!c || now - c.at > ECRAN_TTL || !c.week){
     const ex = await explorers(env, now), tr = await treasures(env), wk = weekOfDay(isoDay(now)).split("-").map(Number).join("-");
     const t = tr.find(x => String(x.wk).split("-").map(Number).join("-") === wk);
-    c = { at: now, rank: ex.rank.slice(0, 3), prev: ex.prev.rank.slice(0, 3), tr: t ? t.by : "" };
+    c = { at: now, rank: ex.rank.slice(0, 3), prev: ex.prev.rank.slice(0, 3), tr: t ? t.by : "", week: await ecranWeek(env, now) };
     await env.WOUAF.put("ecran", JSON.stringify(c));
   }
+  return c;
+}
+// 📟 chiffres de la semaine pour le grand écran : balades et km depuis lundi, minutes des 7 derniers jours, série de jours ≥ 20 min (toute la famille)
+async function ecranWeek(env, now){
+  const today = isoDay(now), wk = weekOfDay(today), days = [], mins = {}, good = new Set();
+  for (let i = 6; i >= 0; i--) days.push(isoDay(now - i * 86400000));
+  let n = 0, m = 0; const keys = []; let cur;
+  do { const l = await env.WOUAF.list({ prefix:"d:", cursor: cur }); keys.push(...l.keys); cur = l.list_complete ? null : l.cursor; } while (cur);
+  for (const k of keys){ const d = await env.WOUAF.get(k.name, "json"); for (const w of (d && d.walks) || []){
+    if (w.v || (w.min || 0) < 2) continue; const day = isoDay((w.e || 0) * 1000);
+    if (weekOfDay(day) === wk){ n++; m += w.m || 0; }
+    mins[day] = (mins[day] || 0) + (w.min || 0); if ((w.min || 0) >= 20) good.add(day); } }
+  let streak = 0, t = good.has(today) ? now : now - 86400000;
+  while (good.has(isoDay(t)) && streak < 400){ streak++; t -= 86400000; }
+  return { n, km: Math.round(m / 100) / 10, streak, days: days.map(d => Math.round(mins[d] || 0)), dow: days.map(d => new Date(d + "T12:00:00Z").getUTCDay()) };
+}
+async function ecranTxt(env, now){
+  const c = await ecranCache(env, now);
   const names = await namesGet(env), nm = w => ascii((names[slug(w)] || {}).n || w).slice(0, 12) || "?";
   const last = await env.WOUAF.get("last", "json"), f = await famGet(env), L = ["#Roxy"];
   if (last && last.t){
@@ -403,6 +422,30 @@ async function ecranTxt(env, now){
   L.push("#Famille", (f.n || 0) + " balades", Math.round((f.m || 0) / 1000) + " km", Math.round((f.min || 0) / 60) + " h dehors",
     c.tr ? "Tresor: " + nm(c.tr) : "Tresor: a trouver !");
   return L.map(l => l.slice(0, 21)).join("\n") + "\n";
+}
+// 📟 /ecran.json : le grand écran tactile (ESP32-S3 7 pouces). Chiffres seulement : ni position, ni trajet, ni argent.
+async function ecranJson(env, now){
+  const c = await ecranCache(env, now), names = await namesGet(env), nm = w => String((names[slug(w)] || {}).n || w || "").slice(0, 16);
+  const last = await env.WOUAF.get("last", "json"), f = await famGet(env), out = { v: 1 };
+  if (last && last.t){ const ago = Math.max(0, Math.round((now / 1000 - last.t) / 60));
+    out.roxy = { who: nm(last.walker), ago, min: last.min || 0, at: String(local(last.t * 1000).h).padStart(2, "0") + " h " + String(local(last.t * 1000).min).padStart(2, "0"),
+      mood: ago >= 24 * 60 ? 15 : ago >= 14 * 60 ? 40 : ago >= 8 * 60 ? 65 : 90 };
+  } else out.roxy = { who: "", ago: -1, min: 0, at: "", mood: 30 };
+  out.rank = c.rank.map(x => ({ w: nm(x.w), r: x.r }));
+  out.crown = c.prev.length ? nm(c.prev[0].w) : "";
+  out.tr = c.tr ? nm(c.tr) : "";
+  out.week = c.week;
+  out.fam = { n: f.n || 0, km: Math.round((f.m || 0) / 1000), h: Math.round((f.min || 0) / 60), nc: f.nc || 0 };
+  // 🚿 douches (même Worker, données à part « dch: ») : qui est dans la salle de bain, dernière douche
+  try {
+    const { cfg, act, sess } = await dchState(env), mem = (cfg && cfg.members) || [], nmD = id => ((mem.find(x => x.id === id) || {}).name || id || "").slice(0, 16);
+    const busy = Object.keys(act || {}).filter(k => act[k] && act[k].start && now - act[k].start < 3 * 3600000);
+    const ls = (sess || []).filter(s => !s.demo).slice(-1)[0], td = isoDay(now);
+    out.dch = { busy: busy.map(nmD), since: busy.length ? Math.round((now - act[busy[0]].start) / 60000) : 0,
+      last: ls ? { who: ls.name || nmD(ls.who), min: Math.round((ls.bathMs || (ls.end - ls.start) || 0) / 60000), l: Math.round(ls.liters || 0), ago: Math.round((now - (ls.end || ls.start)) / 60000) } : null,
+      today: (sess || []).filter(s => !s.demo && isoDay(s.start) === td).length };
+  } catch (e) { out.dch = null; }
+  return out;
 }
 async function famGet(env){
   let f = await env.WOUAF.get("fam", "json");
@@ -703,6 +746,7 @@ export default {
       return json({ walkers: out, fam: { n: f.n, m: f.m, nc: f.nc, min: f.min } });
     }
     // 📟 écran ESP32 (OLED 128×64) : texte déjà mis en page, 3 écrans (« #Titre » = nouvel écran). Chiffres seulement, ni trajet ni position ni argent.
+    if (req.method === "GET" && path === "/ecran.json") return new Response(JSON.stringify(await ecranJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
     if (req.method === "GET" && path === "/ecran") return new Response(await ecranTxt(env, Date.now()), { headers: Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, CORS) });
     if (req.method === "GET" && path === "/pause") return json({ pauses: (await env.WOUAF.get("pauses", "json")) || [], boosts: (await env.WOUAF.get("boosts", "json")) || [], last: await env.WOUAF.get("last", "json"), reset: (await env.WOUAF.get("reset", "json")) || 0, treasure: await treasures(env), record: await env.WOUAF.get("rec:" + isoDay(Date.now()).slice(0, 7), "json"), explo: await explorers(env, Date.now()), fam: await famGet(env), paid: await paidMap(env), hpos: await env.WOUAF.get("hpos", "json"), home: await env.WOUAF.get("home", "json"), opts: (await env.WOUAF.get("opts", "json")) || {}, silver: await silverView(env), names: await namesGet(env), signup: (await env.WOUAF.get("signup")) !== "closed" });
     if (req.method !== "POST") return json({ error:"not found" }, 404);
