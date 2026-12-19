@@ -31,6 +31,12 @@ esp32:
       enable_idf_experimental_features: true
     sdkconfig_options:
       CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: y
+      # contre les lignes et l'image qui saute : le programme tourne depuis la PSRAM
+      # (la flash ne coupe plus l'accès à la mémoire de l'image) et cache plus grand
+      CONFIG_SPIRAM_XIP_FROM_PSRAM: y
+      CONFIG_ESP32S3_DATA_CACHE_64KB: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB: y
 
 psram:
   mode: octal
@@ -164,24 +170,27 @@ interval:
   - interval: 30s
     then:
       - script.execute: maj_ecran
-  # petites animations : pattes qui avancent, anneau d'humeur qui respire, point « en direct », coffre qui sautille
-  - interval: 350ms
+  # petites animations douces (calculées sur l'horloge, 12 images/s) : pattes qui avancent,
+  # anneau d'humeur qui respire, point « en direct », coffre qui flotte
+  - interval: 80ms
     then:
       - lambda: |-
           if (id(retroeclairage).current_values.is_on() == false) return;
-          int s = ++id(pas);
+          if (lv_scr_act() != id(accueil) && lv_scr_act() != id(page_balades)) return;
+          const float t = millis() / 1000.0f;
           lv_obj_t *p[6] = { id(patte0), id(patte1), id(patte2), id(patte3), id(patte4), id(patte5) };
           for (int i = 0; i < 6; i++) {
-            int d = (s - i * 2) % 20;
-            if (d < 0) d += 20;
-            int o = d < 2 ? 220 : d < 6 ? 160 - (d - 2) * 35 : 0;
-            lv_obj_set_style_opa(p[i], o, 0);
+            // une vague qui passe sur les 6 pattes en 3 s, chacune s'allume puis s'efface doucement
+            float d = fmodf(t / 3.0f - i / 6.0f + 10.0f, 1.0f);
+            float k = d < 0.12f ? d / 0.12f : d < 0.45f ? 1.0f - (d - 0.12f) / 0.33f : 0.0f;
+            lv_obj_set_style_opa(p[i], (lv_opa_t) (k * 200), 0);
           }
-          int w = 6 + (s % 8 < 4 ? s % 8 : 8 - s % 8);
-          lv_obj_set_style_arc_width(id(anneau), w, LV_PART_INDICATOR);
-          lv_obj_set_style_opa(id(point_direct), (s / 2) % 2 ? 255 : 90, 0);
-          lv_obj_set_style_opa(id(point_direct2), (s / 2) % 2 ? 255 : 90, 0);
-          lv_obj_set_style_translate_y(id(coffre), (s % 6 < 3) ? -(s % 6) * 2 : -(6 - s % 6) * 2, 0);
+          float br = 0.5f + 0.5f * sinf(t * 2.0f);          // respiration, ~3 s
+          lv_obj_set_style_arc_opa(id(anneau), (lv_opa_t) (170 + br * 85), LV_PART_INDICATOR);
+          lv_opa_t pt = (lv_opa_t) (110 + 145 * (0.5f + 0.5f * sinf(t * 4.0f)));
+          lv_obj_set_style_opa(id(point_direct), pt, 0);
+          lv_obj_set_style_opa(id(point_direct2), pt, 0);
+          lv_obj_set_style_translate_y(id(coffre), (int) lroundf(-3.0f - 3.0f * sinf(t * 3.5f)), 0);
 
 script:
   - id: telecharger
