@@ -483,7 +483,7 @@ lvgl:
     - id: msg_kin
       title: "Kinect"
       body:
-        text: "Bientôt ici : la Kinect de la maison.\nDis à Claude ce que tu veux y voir."
+        text: "Bientôt ici : ce que la Kinect voit de Roxy.\nDis à Claude ce que tu veux y voir."
       close_button: true
     - id: msg_age
       title: "Agenda"
@@ -493,7 +493,7 @@ lvgl:
     - id: msg_ond
       title: "Ondes"
       body:
-        text: "Bientôt ici : les ondes.\nDis à Claude ce que tu veux y voir."
+        text: "Bientôt ici : quoi écouter maintenant sur les ondes courtes.\nDis à Claude ce que tu veux y voir."
       close_button: true
   pages:
     # ================= ACCUEIL =================
