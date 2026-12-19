@@ -234,6 +234,65 @@ script:
           lv_label_set_text(id(heure), h);
           std::string d = std::string(J[t.day_of_week - 1]) + " " + std::to_string(t.day_of_month) + (t.day_of_month == 1 ? "er " : " ") + M[t.month - 1];
           lv_label_set_text(id(date_txt), d.c_str());
+      - script.execute: maj_ondes
+
+  # Ondes : quoi écouter maintenant en ondes courtes (repris de Kiwi écoute, calculé sur l'écran, sans Internet)
+  - id: maj_ondes
+    then:
+      - lambda: |-
+          struct It { int w; const char *f, *u, *t, *d; };
+          static const It L[] = {
+            {0, "6070", "AM", "Channel 292", "Petite station allemande : musique et émissions variées, très souvent là."},
+            {0, "6085", "AM", "Radio Mi Amigo", "Pop et souvenirs des radios pirates, surtout l'après-midi et le soir."},
+            {2, "6050", "AM", "Bande des 49 m", "La bande reine du soir : Europe, Afrique, Asie. Balaye de 5900 à 6200."},
+            {2, "7400", "AM", "Bande des 41 m", "Très active le soir et la nuit, avec des programmes en français."},
+            {0, "9650", "AM", "Bande des 31 m", "Radios internationales de partout, le soir comme le jour."},
+            {2, "9955", "AM", "WRMI (Floride)", "Une radio américaine qui traverse l'Atlantique la nuit."},
+            {1, "11850", "AM", "Bande des 25 m", "En journée : Asie, Moyen-Orient, Afrique. Balaye de 11600 à 12100."},
+            {3, "15400", "AM", "Bande des 19 m", "Vers midi : émissions vers l'Afrique, souvent en français."},
+            {2, "10000", "AM", "WWV, horloge des USA", "Une voix donne l'heure : si tu l'entends, l'Atlantique passe."},
+            {0, "8957", "USB", "Shannon Volmet", "Une voix lit la météo des grands aéroports d'Europe, en boucle."},
+            {2, "5505", "USB", "Shannon Volmet", "La même boucle, mieux reçue la nuit."},
+            {1, "13264", "USB", "Shannon Volmet", "La même boucle, la fréquence de jour."},
+            {2, "3700", "LSB", "Radioamateurs 80 m", "Les radioamateurs français et européens, le soir et la nuit."},
+            {0, "7130", "LSB", "Radioamateurs 40 m", "La bande la plus animée d'Europe, beaucoup de Français."},
+            {1, "14200", "USB", "Radioamateurs 20 m", "Contacts lointains en journée. Fermée le soir en hiver."},
+            {3, "28500", "USB", "Radioamateurs 10 m", "Ouverte surtout vers midi quand le soleil est actif."}
+          };
+          const int N = sizeof(L) / sizeof(L[0]);
+          auto t = id(horloge).utcnow();
+          if (!t.is_valid()) t = id(horloge_ha).utcnow();
+          if (!t.is_valid()) return;
+          // soleil en France (latitude 46,6°), comme Kiwi écoute
+          float n = t.day_of_year;
+          float dec = 23.44f * sinf(2 * M_PI * (284 + n) / 365) * M_PI / 180, lat = 46.6f * M_PI / 180;
+          float x = std::max(-1.0f, std::min(1.0f, -tanf(lat) * tanf(dec)));
+          float half = acosf(x) * 180 / M_PI / 15, noon = 12 - 2.4f / 15;
+          float h = t.hour + t.minute / 60.0f;
+          bool day = h >= noon - half + 0.5f && h < noon + half + 1;
+          bool midi = fabsf(h - noon) <= 2.5f;
+          auto fits = [&](int w) { return w == 0 || (w == 1 && day) || (w == 2 && !day) || (w == 3 && midi); };
+          int sp[N], ns = 0, al[N], na = 0;
+          for (int i = 0; i < N; i++) if (fits(L[i].w)) { if (L[i].w) sp[ns++] = i; else al[na++] = i; }
+          int pick[3], np = 0, rot = (t.hour * 60 + t.minute) / 10;
+          for (int k = 0; k < ns && np < 3; k++) pick[np++] = sp[(rot + k) % ns];
+          for (int k = 0; k < na && np < 3; k++) pick[np++] = al[(rot + k) % na];
+          if (np == 0) return;
+          lv_label_set_text(id(ond_big), L[pick[0]].f);
+          lv_label_set_text(id(ond_sub), L[pick[0]].t);
+          lv_label_set_text(id(on_etat), day ? (midi ? "Jour, autour de midi : les bandes hautes s'ouvrent" : "C'est le jour pour les ondes : bandes hautes")
+                                              : "C'est la nuit pour les ondes : bandes basses, ça porte loin");
+          lv_obj_t *F[3] = { id(on_f0), id(on_f1), id(on_f2) }, *U[3] = { id(on_u0), id(on_u1), id(on_u2) };
+          lv_obj_t *T[3] = { id(on_t0), id(on_t1), id(on_t2) }, *D[3] = { id(on_d0), id(on_d1), id(on_d2) }, *C[3] = { id(on_c0), id(on_c1), id(on_c2) };
+          for (int i = 0; i < 3; i++) {
+            if (i >= np) { lv_obj_add_flag(C[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            lv_obj_remove_flag(C[i], LV_OBJ_FLAG_HIDDEN);
+            const It &it = L[pick[i]];
+            lv_label_set_text(F[i], it.f);
+            lv_label_set_text(U[i], (std::string("kHz · ") + it.u).c_str());
+            lv_label_set_text(T[i], it.t);
+            lv_label_set_text(D[i], it.d);
+          }
 
   - id: maj_meteo
     then:
@@ -261,9 +320,9 @@ script:
   - id: appliquer_tuiles
     then:
       - lambda: |-
-          lv_obj_t *t[7] = { id(tuile_dou), id(tuile_met), id(tuile_tre), id(tuile_fam), id(tuile_kin), id(tuile_age), id(tuile_ond) };
-          lv_obj_t *s[7] = { id(sw_dou), id(sw_met), id(sw_tre), id(sw_fam), id(sw_kin), id(sw_age), id(sw_ond) };
-          for (int i = 0; i < 7; i++) {
+          lv_obj_t *t[8] = { id(tuile_dou), id(tuile_met), id(tuile_tre), id(tuile_fam), id(tuile_kin), id(tuile_age), id(tuile_ond), id(tuile_mus) };
+          lv_obj_t *s[8] = { id(sw_dou), id(sw_met), id(sw_tre), id(sw_fam), id(sw_kin), id(sw_age), id(sw_ond), id(sw_mus) };
+          for (int i = 0; i < 8; i++) {
             bool cache = id(cachees) & (1 << i);
             if (cache) lv_obj_add_flag(t[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(t[i], LV_OBJ_FLAG_HIDDEN);
             if (cache) lv_obj_remove_state(s[i], LV_STATE_CHECKED); else lv_obj_add_state(s[i], LV_STATE_CHECKED);
@@ -426,7 +485,7 @@ font:
     size: 26
     bpp: 4
     glyphs: ["\U000F03E9", "\U000F09A0", "\U000F0590", "\U000F0595", "\U000F0726", "\U000F0849", "\U000F07AE", "\U000F0E17",
-             "\U000F0439", "\U000F0493", "\U000F0141", "\U000F01A5", "\U000F0238", "\U000F058C", "\U000F0D90", "\U000F0450"]
+             "\U000F0439", "\U000F0493", "\U000F0141", "\U000F01A5", "\U000F0238", "\U000F058C", "\U000F0D90", "\U000F0450", "\U000F075A"]
   - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
     id: icones_48
     size: 48
@@ -480,6 +539,11 @@ lvgl:
       pad_all: 0
   # petites fenêtres des tuiles sans page (✕ pour fermer)
   msgboxes:
+    - id: msg_mus
+      title: "Musique"
+      body:
+        text: "Bientôt ici : lancer la musique sur le HomePod ou les enceintes, d'un toucher."
+      close_button: true
     - id: msg_met
       title: "Météo"
       body:
@@ -493,12 +557,7 @@ lvgl:
     - id: msg_age
       title: "Agenda"
       body:
-        text: "Bientôt ici : l'agenda de la famille.\nDis à Claude ce que tu veux y voir."
-      close_button: true
-    - id: msg_ond
-      title: "Ondes"
-      body:
-        text: "Bientôt ici : quoi écouter maintenant sur les ondes courtes.\nDis à Claude ce que tu veux y voir."
+        text: "Family Hub n'a encore que des données d'essai, gardées sur la tablette.\nDès qu'elles seront partagées, l'agenda s'affichera ici."
       close_button: true
   pages:
     # ================= ACCUEIL =================
@@ -905,7 +964,7 @@ lvgl:
             id: tuile_kin
             x: 16
             y: 344
-            width: 183
+            width: 144
             height: 124
             bg_color: 0x4B3A8F
             radius: 20
@@ -930,23 +989,23 @@ lvgl:
                   id: kin_big
                   align: BOTTOM_LEFT
                   y: -24
-                  width: 155
+                  width: 116
                   long_mode: DOT
                   text_font: f30
                   text: "…"
               - label:
                   id: kin_sub
                   align: BOTTOM_LEFT
-                  width: 155
+                  width: 116
                   long_mode: DOT
                   text_font: f16
                   text_color: 0xDDE3EA
                   text: " "
         - button:
             id: tuile_age
-            x: 211
+            x: 172
             y: 344
-            width: 183
+            width: 144
             height: 124
             bg_color: 0x3B6E5A
             radius: 20
@@ -971,23 +1030,23 @@ lvgl:
                   id: age_big
                   align: BOTTOM_LEFT
                   y: -24
-                  width: 155
+                  width: 116
                   long_mode: DOT
                   text_font: f30
                   text: "…"
               - label:
                   id: age_sub
                   align: BOTTOM_LEFT
-                  width: 155
+                  width: 116
                   long_mode: DOT
                   text_font: f16
                   text_color: 0xDDE3EA
                   text: " "
         - button:
             id: tuile_ond
-            x: 406
+            x: 328
             y: 344
-            width: 183
+            width: 144
             height: 124
             bg_color: 0x2A3242
             radius: 20
@@ -996,7 +1055,7 @@ lvgl:
             pressed:
               bg_color: 0x10151d
             on_click:
-              - lvgl.widget.show: msg_ond
+              - lvgl.page.show: page_ondes
             widgets:
               - label:
                   align: TOP_LEFT
@@ -1012,23 +1071,64 @@ lvgl:
                   id: ond_big
                   align: BOTTOM_LEFT
                   y: -24
-                  width: 155
+                  width: 116
                   long_mode: DOT
                   text_font: f30
                   text: "…"
               - label:
                   id: ond_sub
                   align: BOTTOM_LEFT
-                  width: 155
+                  width: 116
                   long_mode: DOT
                   text_font: f16
                   text_color: 0xDDE3EA
                   text: " "
         - button:
-            id: tuile_reg
-            x: 601
+            id: tuile_mus
+            x: 484
             y: 344
-            width: 183
+            width: 144
+            height: 124
+            bg_color: 0x7A3E8F
+            radius: 20
+            shadow_width: 0
+            pad_all: 14
+            pressed:
+              bg_color: 0x10151d
+            on_click:
+              - lvgl.widget.show: msg_mus
+            widgets:
+              - label:
+                  align: TOP_LEFT
+                  text_font: icones_24
+                  text: "\U000F075A"
+              - label:
+                  align: TOP_LEFT
+                  x: 34
+                  y: 1
+                  text_font: f20b
+                  text: "Musique"
+              - label:
+                  id: mus_big
+                  align: BOTTOM_LEFT
+                  y: -24
+                  width: 116
+                  long_mode: DOT
+                  text_font: f30
+                  text: "…"
+              - label:
+                  id: mus_sub
+                  align: BOTTOM_LEFT
+                  width: 116
+                  long_mode: DOT
+                  text_font: f16
+                  text_color: 0xDDE3EA
+                  text: "bientôt"
+        - button:
+            id: tuile_reg
+            x: 640
+            y: 344
+            width: 144
             height: 124
             bg_color: 0x3A4456
             radius: 20
@@ -1053,14 +1153,14 @@ lvgl:
                   id: reg_big
                   align: BOTTOM_LEFT
                   y: -24
-                  width: 155
+                  width: 116
                   long_mode: DOT
                   text_font: f30
                   text: "…"
               - label:
                   id: reg_sub
                   align: BOTTOM_LEFT
-                  width: 155
+                  width: 116
                   long_mode: DOT
                   text_font: f16
                   text_color: 0xDDE3EA
@@ -1577,6 +1677,92 @@ lvgl:
               - label: { id: dc_jour, align: CENTER, y: 10, text_font: f44, text: "–" }
               - label: { align: BOTTOM_MID, y: -14, text_font: f16, text_color: 0xB6BECB, text: "douches" }
 
+    # ================= ONDES =================
+    - id: page_ondes
+      bg_color: 0x0F141C
+      scrollable: false
+      widgets:
+        - obj:
+            styles: bandeau
+            x: 0
+            y: 0
+            width: 800
+            height: 72
+            bg_color: 0x3B4A6B
+            scrollable: false
+            widgets:
+              - button:
+                  align: LEFT_MID
+                  x: 14
+                  width: 56
+                  height: 52
+                  radius: 16
+                  bg_color: 0x000000
+                  bg_opa: 20%
+                  on_click:
+                    - lvgl.page.show: accueil
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0141" }
+              - label:
+                  align: LEFT_MID
+                  x: 86
+                  text_font: f34
+                  text: "Ondes courtes"
+        - label:
+            id: on_etat
+            x: 20
+            y: 84
+            width: 760
+            long_mode: DOT
+            text_font: f20
+            text_color: 0xB6BECB
+            text: "Je regarde l'heure…"
+        - obj:
+            id: on_c0
+            styles: carte
+            x: 16
+            y: 118
+            width: 768
+            height: 104
+            scrollable: false
+            widgets:
+              - label: { id: on_f0, x: 18, y: 10, text_font: f44, text: "–" }
+              - label: { id: on_u0, x: 22, y: 64, text_font: f16, text_color: 0xB6BECB, text: "kHz" }
+              - label: { id: on_t0, x: 220, y: 12, width: 520, long_mode: DOT, text_font: f20b, text: "" }
+              - label: { id: on_d0, x: 220, y: 44, width: 520, long_mode: WRAP, text_font: f16, text_color: 0xDDE3EA, text: "" }
+        - obj:
+            id: on_c1
+            styles: carte
+            x: 16
+            y: 232
+            width: 768
+            height: 104
+            scrollable: false
+            widgets:
+              - label: { id: on_f1, x: 18, y: 10, text_font: f44, text: "–" }
+              - label: { id: on_u1, x: 22, y: 64, text_font: f16, text_color: 0xB6BECB, text: "kHz" }
+              - label: { id: on_t1, x: 220, y: 12, width: 520, long_mode: DOT, text_font: f20b, text: "" }
+              - label: { id: on_d1, x: 220, y: 44, width: 520, long_mode: WRAP, text_font: f16, text_color: 0xDDE3EA, text: "" }
+        - obj:
+            id: on_c2
+            styles: carte
+            x: 16
+            y: 346
+            width: 768
+            height: 104
+            scrollable: false
+            widgets:
+              - label: { id: on_f2, x: 18, y: 10, text_font: f44, text: "–" }
+              - label: { id: on_u2, x: 22, y: 64, text_font: f16, text_color: 0xB6BECB, text: "kHz" }
+              - label: { id: on_t2, x: 220, y: 12, width: 520, long_mode: DOT, text_font: f20b, text: "" }
+              - label: { id: on_d2, x: 220, y: 44, width: 520, long_mode: WRAP, text_font: f16, text_color: 0xDDE3EA, text: "" }
+        - label:
+            x: 20
+            y: 456
+            text_font: f16
+            text_color: 0x8A94A6
+            text: "À écouter avec Kiwi écoute sur le téléphone · change toutes les 10 min"
+
     # ================= RÉGLAGES =================
     - id: page_reglages
       bg_color: 0x0F141C
@@ -1617,11 +1803,11 @@ lvgl:
             scrollable: false
             widgets:
               - label: { x: 18, y: 12, text_font: f20b, text_color: 0xB6BECB, text: "Tuiles de l'accueil" }
-              - label: { x: 18, y: 52, text_font: f20, text: "Douches" }
+              - label: { x: 18, y: 48, text_font: f20, text: "Douches" }
               - switch:
                   id: sw_dou
                   x: 370
-                  y: 48
+                  y: 44
                   width: 72
                   height: 36
                   state:
@@ -1634,11 +1820,11 @@ lvgl:
                         id: basculer_tuile
                         n: 0
                         montrer: !lambda return x;
-              - label: { x: 18, y: 98, text_font: f20, text: "Météo" }
+              - label: { x: 18, y: 90, text_font: f20, text: "Météo" }
               - switch:
                   id: sw_met
                   x: 370
-                  y: 94
+                  y: 86
                   width: 72
                   height: 36
                   state:
@@ -1651,11 +1837,11 @@ lvgl:
                         id: basculer_tuile
                         n: 1
                         montrer: !lambda return x;
-              - label: { x: 18, y: 144, text_font: f20, text: "Trésor" }
+              - label: { x: 18, y: 132, text_font: f20, text: "Trésor" }
               - switch:
                   id: sw_tre
                   x: 370
-                  y: 140
+                  y: 128
                   width: 72
                   height: 36
                   state:
@@ -1668,11 +1854,11 @@ lvgl:
                         id: basculer_tuile
                         n: 2
                         montrer: !lambda return x;
-              - label: { x: 18, y: 190, text_font: f20, text: "Famille" }
+              - label: { x: 18, y: 174, text_font: f20, text: "Famille" }
               - switch:
                   id: sw_fam
                   x: 370
-                  y: 186
+                  y: 170
                   width: 72
                   height: 36
                   state:
@@ -1685,11 +1871,11 @@ lvgl:
                         id: basculer_tuile
                         n: 3
                         montrer: !lambda return x;
-              - label: { x: 18, y: 236, text_font: f20, text: "Kinect" }
+              - label: { x: 18, y: 216, text_font: f20, text: "Kinect" }
               - switch:
                   id: sw_kin
                   x: 370
-                  y: 232
+                  y: 212
                   width: 72
                   height: 36
                   state:
@@ -1702,11 +1888,11 @@ lvgl:
                         id: basculer_tuile
                         n: 4
                         montrer: !lambda return x;
-              - label: { x: 18, y: 282, text_font: f20, text: "Agenda" }
+              - label: { x: 18, y: 258, text_font: f20, text: "Agenda" }
               - switch:
                   id: sw_age
                   x: 370
-                  y: 278
+                  y: 254
                   width: 72
                   height: 36
                   state:
@@ -1719,11 +1905,11 @@ lvgl:
                         id: basculer_tuile
                         n: 5
                         montrer: !lambda return x;
-              - label: { x: 18, y: 328, text_font: f20, text: "Ondes" }
+              - label: { x: 18, y: 300, text_font: f20, text: "Ondes" }
               - switch:
                   id: sw_ond
                   x: 370
-                  y: 324
+                  y: 296
                   width: 72
                   height: 36
                   state:
@@ -1735,6 +1921,23 @@ lvgl:
                     - script.execute:
                         id: basculer_tuile
                         n: 6
+                        montrer: !lambda return x;
+              - label: { x: 18, y: 342, text_font: f20, text: "Musique" }
+              - switch:
+                  id: sw_mus
+                  x: 370
+                  y: 338
+                  width: 72
+                  height: 36
+                  state:
+                    checked: true
+                  indicator:
+                    checked:
+                      bg_color: 0x2E9E6B
+                  on_change:
+                    - script.execute:
+                        id: basculer_tuile
+                        n: 7
                         montrer: !lambda return x;
         - button:
             x: 500
@@ -1771,4 +1974,4 @@ lvgl:
             long_mode: WRAP
             text_font: f16
             text_color: 0x8A94A6
-            text: "Kinect, Agenda et Ondes arrivent bientôt. L'écran revient à l'accueil tout seul après 1 min 30."
+            text: "Ondes : branché. Kinect, Agenda et Musique arrivent bientôt. L'écran revient à l'accueil tout seul après 1 min 30."
