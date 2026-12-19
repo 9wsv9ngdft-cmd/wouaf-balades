@@ -686,6 +686,98 @@ async function douches(req, env, path){
   }
 }
 
+// ---------- 🌡️ MÉTÉO DE LA MAISON (grand écran 7 pouces, 19/12) ----------
+// L'écran envoie les relevés du thermomètre de dehors (Rubicson) une fois par heure : POST /meteo { pts:[[secondes, °C, humidité]] }.
+// KV « met » = { last, p:[[s, t×10, h]] toutes les 10 min sur 8 jours, d:[[jour, min, max, somme, n]] (t×10) sur 400 jours } :
+// une seule écriture par heure (limite de 1 000 écritures par jour). Ni position, ni prénom.
+// GET /meteo.json?r=jour|semaine|mois|annee : la courbe, le relevé du moment et, par Internet (Open-Meteo, gratuit, sans compte),
+// le vent, la pluie des 6 prochaines heures et les 3 prochains jours, autour de la maison de la famille (déjà arrondie à ~200 m).
+const MET_DAYS = 8, MET_KEEP = 400, MET_GAP = 15 * 60000;
+const MET_HOME = { lat: 48.82, lon: 2.27 };   // si la maison n'est pas placée
+const metDay = ms => { const l = local(ms); return `${l.y}-${String(l.m).padStart(2, "0")}-${String(l.d).padStart(2, "0")}`; };
+const JOURS_C = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+const MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+async function metPost(env, b, now){
+  const met = (await env.WOUAF.get("met", "json")) || { last: 0, p: [], d: [] };
+  if (now - (met.last || 0) < MET_GAP) return { wait: true };
+  const nowS = Math.floor(now / 1000);
+  const slots = new Map(met.p.map(x => [Math.floor(x[0] / 600), x])), days = new Map(met.d.map(x => [x[0], x]));
+  let n = 0;
+  for (const q of (Array.isArray(b.pts) ? b.pts : []).slice(0, 36)){
+    if (!Array.isArray(q)) continue;
+    const s = Math.round(+q[0]), t = +q[1], h = q[2] == null || q[2] === "" ? NaN : Math.round(+q[2]);
+    if (!(s > nowS - 6 * 3600 && s < nowS + 300) || !(t > -40 && t < 60)) continue;
+    const sl = Math.floor(s / 600);
+    if (slots.has(sl)) continue;
+    const t10 = Math.round(t * 10);
+    slots.set(sl, [s, t10, h >= 0 && h <= 100 ? h : null]); n++;
+    const k = metDay(s * 1000), d = days.get(k) || [k, t10, t10, 0, 0];
+    d[1] = Math.min(d[1], t10); d[2] = Math.max(d[2], t10); d[3] += t10; d[4]++; days.set(k, d);
+  }
+  if (!n) return { n: 0 };
+  met.p = [...slots.values()].filter(x => x[0] > nowS - MET_DAYS * 86400).sort((a, c) => a[0] - c[0]);
+  met.d = [...days.values()].sort((a, c) => a[0] < c[0] ? -1 : 1).slice(-MET_KEEP);
+  met.last = now;
+  await env.WOUAF.put("met", JSON.stringify(met));
+  return { n };
+}
+// la courbe : v = moyenne, lo / hi = min / max de chaque case ; x = repères sous le graphique [[case, texte]]
+function metSerie(met, r, now){
+  const nowS = Math.floor(now / 1000), v = [], lo = [], hi = [], x = [];
+  const r1 = y => y == null ? null : Math.round(y) / 10;
+  if (r === "jour" || r === "semaine"){
+    const dt = r === "jour" ? 600 : 3600, n = r === "jour" ? 144 : 168, first = Math.floor(nowS / dt) - n + 1;
+    const box = Array.from({ length: n }, () => []);
+    for (const p of met.p){ const i = Math.floor(p[0] / dt) - first; if (i >= 0 && i < n) box[i].push(p[1]); }
+    box.forEach((a, i) => {
+      if (a.length){ v.push(r1(a.reduce((s, y) => s + y, 0) / a.length)); lo.push(r1(Math.min(...a))); hi.push(r1(Math.max(...a))); }
+      else { v.push(null); lo.push(null); hi.push(null); }
+      const l = local((first + i) * dt * 1000);
+      if (r === "jour" && l.min < 10 && l.h % 6 === 0) x.push([i, l.h + " h"]);
+      if (r === "semaine" && l.h === 0) x.push([i, JOURS_C[l.dow]]);
+    });
+    return { r, n, v, lo, hi, x };
+  }
+  const n = r === "mois" ? 31 : 365, map = new Map(met.d.map(d => [d[0], d]));
+  for (let i = n - 1; i >= 0; i--){
+    const ms = now - i * 86400000, d = map.get(metDay(ms)), l = local(ms), k = n - 1 - i;
+    if (d){ v.push(r1(d[3] / d[4])); lo.push(r1(d[1])); hi.push(r1(d[2])); } else { v.push(null); lo.push(null); hi.push(null); }
+    if (r === "mois" && l.dow === 1) x.push([k, l.d + "/" + l.m]);
+    if (r === "annee" && l.d === 1) x.push([k, MOIS_C[l.m - 1]]);
+  }
+  return { r, n, v, lo, hi, x };
+}
+// vent, pluie et prévisions (Open-Meteo), gardés 30 min par Cloudflare ; null si Internet ne répond pas
+async function metExt(env, now){
+  try{
+    const home = (await env.WOUAF.get("home", "json")) || MET_HOME;
+    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + (+home.lat).toFixed(3) + "&longitude=" + (+home.lon).toFixed(3) +
+      "&current=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
+      "&hourly=precipitation,precipitation_probability&forecast_hours=6" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&forecast_days=4&timezone=Europe%2FParis";
+    const res = await fetch(u, { cf: { cacheTtl: 1800, cacheEverything: true } });
+    if (!res.ok) return null;
+    const o = await res.json(), c = o.current || {}, h = o.hourly || {}, d = o.daily || {};
+    const days = [];
+    for (let i = 1; i < 4 && d.time && i < d.time.length; i++){
+      const dt = new Date(d.time[i] + "T12:00:00Z");
+      days.push({ j: JOURS_C[dt.getUTCDay()], c: d.weather_code[i], mn: Math.round(d.temperature_2m_min[i]), mx: Math.round(d.temperature_2m_max[i]),
+        pl: Math.round((d.precipitation_sum[i] || 0) * 10) / 10, v: Math.round(d.wind_speed_10m_max[i] || 0) });
+    }
+    return { v: Math.round(c.wind_speed_10m || 0), raf: Math.round(c.wind_gusts_10m || 0), dir: Math.round(c.wind_direction_10m || 0), c: c.weather_code,
+      t: c.temperature_2m, pl: (h.precipitation || []).map(y => Math.round((y || 0) * 10) / 10), pp: (h.precipitation_probability || []).map(y => y || 0), j: days };
+  }catch(e){ return null; }
+}
+async function metJson(env, r, now){
+  if (!["jour", "semaine", "mois", "annee"].includes(r)) r = "jour";
+  const met = (await env.WOUAF.get("met", "json")) || { last: 0, p: [], d: [] };
+  const last = met.p[met.p.length - 1], today = met.d.find(d => d[0] === metDay(now));
+  const out = { now: last ? { t: last[1] / 10, h: last[2], at: last[0] } : null, jour: today ? { mn: today[1] / 10, mx: today[2] / 10 } : null };
+  out.serie = metSerie(met, r, now);
+  out.ext = await metExt(env, now);
+  return out;
+}
+
 export default {
   async fetch(req, env, ctx){
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -747,10 +839,15 @@ export default {
     }
     // 📟 écran ESP32 (OLED 128×64) : texte déjà mis en page, 3 écrans (« #Titre » = nouvel écran). Chiffres seulement, ni trajet ni position ni argent.
     if (req.method === "GET" && path === "/ecran.json") return new Response(JSON.stringify(await ecranJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
+    if (req.method === "GET" && path === "/meteo.json") return new Response(JSON.stringify(await metJson(env, new URL(req.url).searchParams.get("r") || "jour", Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
     if (req.method === "GET" && path === "/ecran") return new Response(await ecranTxt(env, Date.now()), { headers: Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, CORS) });
     if (req.method === "GET" && path === "/pause") return json({ pauses: (await env.WOUAF.get("pauses", "json")) || [], boosts: (await env.WOUAF.get("boosts", "json")) || [], last: await env.WOUAF.get("last", "json"), reset: (await env.WOUAF.get("reset", "json")) || 0, treasure: await treasures(env), record: await env.WOUAF.get("rec:" + isoDay(Date.now()).slice(0, 7), "json"), explo: await explorers(env, Date.now()), fam: await famGet(env), paid: await paidMap(env), hpos: await env.WOUAF.get("hpos", "json"), home: await env.WOUAF.get("home", "json"), opts: (await env.WOUAF.get("opts", "json")) || {}, silver: await silverView(env), names: await namesGet(env), signup: (await env.WOUAF.get("signup")) !== "closed" });
     if (req.method !== "POST") return json({ error:"not found" }, 404);
     let b; try{ b = JSON.parse(await req.text()); }catch(e){ return json({ error:"bad json" }, 400); }
+    if (path === "/meteo"){   // 🌡️ relevés du thermomètre de dehors, envoyés par le grand écran (429 = trop tôt : l'écran les garde et réessaie)
+      const o = await metPost(env, b, Date.now());
+      return o.wait ? json({ error: "trop tot" }, 429) : json(Object.assign({ ok: true }, o));
+    }
     if (path === "/acc-status"){   // 👤 inscriptions ouvertes ? identifiant déjà pris ? compte superviseur créé ?
       const out = { open: (await env.WOUAF.get("signup")) !== "closed", supacc: !!(await env.WOUAF.get("supacc")) };
       if (b.login != null) out.exists = !!(await accGet(env, b.login));
