@@ -4,10 +4,10 @@
 # Données : https://wouaf-notifs.6fgbcr2vtp.workers.dev/ecran.json (chiffres seulement : ni position, ni argent),
 # météo et heure : Home Assistant / Internet. Partie matériel : github.com/inytar/waveshare-esp32-s3-touch-lcd-7-esphome
 
-# ======= À REMPLIR (une seule fois) =======
+# Le Wi-Fi vient des « Secrets » d'ESPHome dans Home Assistant (wifi_ssid / wifi_password) :
+# rien à remplir, et on ne peut plus l'oublier en recollant ce fichier.
+# ==========================================
 substitutions:
-  wifi_nom: "NOM_DU_WIFI"
-  wifi_code: "MOT_DE_PASSE_WIFI"
   meteo: "weather.forecast_home"   # l'entité météo de Home Assistant (celle par défaut)
 # ==========================================
 
@@ -50,8 +50,8 @@ ota:
   - platform: esphome
 
 wifi:
-  ssid: ${wifi_nom}
-  password: ${wifi_code}
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
   ap:
     ssid: "Ecran Roxy secours"
 
@@ -119,6 +119,11 @@ time:
       - seconds: 0
         then:
           - script.execute: maj_heure
+  # 2e source pour l'heure : Home Assistant (si Internet ne répond pas)
+  - platform: homeassistant
+    id: horloge_ha
+    on_time_sync:
+      - script.execute: maj_heure
 
 sensor:
   - platform: homeassistant
@@ -169,6 +174,7 @@ interval:
             - script.execute: telecharger
   - interval: 30s
     then:
+      - script.execute: maj_heure
       - script.execute: maj_ecran
   # petites animations douces (calculées sur l'horloge, 12 images/s) : pattes qui avancent,
   # anneau d'humeur qui respire, point « en direct », coffre qui flotte
@@ -215,6 +221,7 @@ script:
     then:
       - lambda: |-
           auto t = id(horloge).now();
+          if (!t.is_valid()) t = id(horloge_ha).now();
           if (!t.is_valid()) return;
           static const char *J[] = {"dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"};
           static const char *M[] = {"janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"};
@@ -466,6 +473,28 @@ lvgl:
       radius: 0
       border_width: 0
       pad_all: 0
+  # petites fenêtres des tuiles sans page (✕ pour fermer)
+  msgboxes:
+    - id: msg_met
+      title: "Météo"
+      body:
+        text: "La météo vient de Home Assistant.\nUne page avec les prévisions arrive bientôt."
+      close_button: true
+    - id: msg_kin
+      title: "Kinect"
+      body:
+        text: "Bientôt ici : la Kinect de la maison.\nDis à Claude ce que tu veux y voir."
+      close_button: true
+    - id: msg_age
+      title: "Agenda"
+      body:
+        text: "Bientôt ici : l'agenda de la famille.\nDis à Claude ce que tu veux y voir."
+      close_button: true
+    - id: msg_ond
+      title: "Ondes"
+      body:
+        text: "Bientôt ici : les ondes.\nDis à Claude ce que tu veux y voir."
+      close_button: true
   pages:
     # ================= ACCUEIL =================
     - id: accueil
@@ -756,6 +785,8 @@ lvgl:
             pad_all: 14
             pressed:
               bg_color: 0x10151d
+            on_click:
+              - lvgl.widget.show: msg_met
             widgets:
               - label:
                   align: TOP_LEFT
@@ -877,6 +908,8 @@ lvgl:
             pad_all: 14
             pressed:
               bg_color: 0x10151d
+            on_click:
+              - lvgl.widget.show: msg_kin
             widgets:
               - label:
                   align: TOP_LEFT
@@ -916,6 +949,8 @@ lvgl:
             pad_all: 14
             pressed:
               bg_color: 0x10151d
+            on_click:
+              - lvgl.widget.show: msg_age
             widgets:
               - label:
                   align: TOP_LEFT
@@ -955,6 +990,8 @@ lvgl:
             pad_all: 14
             pressed:
               bg_color: 0x10151d
+            on_click:
+              - lvgl.widget.show: msg_ond
             widgets:
               - label:
                   align: TOP_LEFT
