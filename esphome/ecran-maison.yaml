@@ -176,7 +176,7 @@ interval:
     then:
       - lambda: |-
           if (id(retroeclairage).current_values.is_on() == false) return;
-          if (lv_scr_act() != id(accueil) && lv_scr_act() != id(page_balades)) return;
+          if (lv_scr_act() != id(accueil)->obj && lv_scr_act() != id(page_balades)->obj) return;
           const float t = millis() / 1000.0f;
           lv_obj_t *p[6] = { id(patte0), id(patte1), id(patte2), id(patte3), id(patte4), id(patte5) };
           for (int i = 0; i < 6; i++) {
