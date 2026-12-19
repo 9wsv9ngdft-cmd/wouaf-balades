@@ -1077,3 +1077,13 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   il y a combien, durée, humeur), **#Podium** (places des explorateurs de la semaine, jamais les points ; couronne = 1er de la semaine passée), **#Famille** (balades, km,
   heures, trésor de la semaine). Classement et trésor (qui listent la KV) gardés 15 min dans KV `ecran` (`ECRAN_TTL`) : limite de 1 000 listes par jour. Ni position, ni argent.
 - Programme Arduino : `esp32/wouaf_ecran/wouaf_ecran.ino` (Wi-Fi à remplir, appel toutes les 5 min, 5 s par écran). Test : `tests/ecran.test.mjs`.
+
+## 🏠 Grand écran tactile 7 pouces (19/12, demandé par Éric : interface à tuiles, maquette https://claude.ai/artifact/6Xbn3DNyqsNZWbKBoMpKUz)
+- Carte Waveshare ESP32-S3-Touch-LCD-7 (800 × 480) avec **ESPHome** dans Home Assistant : `esphome/ecran-maison.yaml` (Wi-Fi à remplir en haut ; nom d'appareil `ecran-roxy`).
+  Accueil à tuiles (Roxy en grand : vraie photo `roxy.jpg`, anneau d'humeur, pattes qui avancent, podium ; Douches, Météo (HA `weather.forecast_home`), Trésor, Famille,
+  Kinect / Agenda / Ondes = « bientôt », Réglages : montrer / cacher les tuiles, éteindre l'écran), pages Balades et Douches ; retour à l'accueil après 1 min 30.
+- Worker `GET /ecran.json` (public, `ecranJson`) : dernière sortie + humeur, places des explorateurs, couronne, trésor, semaine (`ecranWeek` : balades et km depuis lundi,
+  minutes des 7 derniers jours, série de jours ≥ 20 min, toute la famille), compteur famille, douches (`dch:` : qui est dedans, dernière douche, nombre du jour).
+  Ni position, ni trajet, ni argent. Partie lente gardée 15 min avec `/ecran` (`ecranCache`, KV `ecran`). Test : `tests/ecran.test.mjs`.
+- 1re installation par câble : port **USB** de la carte (le port UART ne répond pas), BOOT maintenu en branchant ; ensuite « Install › Wirelessly ».
+  Il faut `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC` sinon le https échoue (manque de mémoire).
