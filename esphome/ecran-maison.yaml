@@ -335,22 +335,17 @@ script:
           else if (e == "windy" || e == "windy-variant") { ic = "\U000F059D"; nom = "Vent"; }
           else if (e == "lightning" || e == "lightning-rainy") { ic = "\U000F0593"; nom = "Orage"; }
           else if (e == "hail") { ic = "\U000F0592"; nom = "Grêle"; }
-          // température : capteur de dehors, sinon le thermomètre abrité, sinon les prévisions
+          // température : seulement le Rubicson de dehors (Eric, 19/12) ; on garde le dernier relevé
+          // car il émet par moments et Home Assistant le dit « indisponible » entre deux
+          static float der = NAN;
           float tp = id(temp_dehors).state;
-          if (std::isnan(tp)) tp = id(temp_abri).state;
-          bool capteur = !std::isnan(tp);
-          if (!capteur) tp = id(meteo_temp).state;
-          std::string t = std::isnan(tp) ? std::string("--") : std::to_string((int) lroundf(tp)) + "°";
+          if (!std::isnan(tp)) der = tp;
           char big[16] = "--";
-          if (!std::isnan(tp)) {
-            if (capteur) { snprintf(big, sizeof big, "%.1f°", tp); for (char *c = big; *c; c++) if (*c == '.') *c = ','; }
-            else snprintf(big, sizeof big, "%d°", (int) lroundf(tp));
-          }
+          if (!std::isnan(der)) { snprintf(big, sizeof big, "%.1f°", der); for (char *c = big; *c; c++) if (*c == '.') *c = ','; }
+          (void) ic;
           float hu = id(hum_abri).state;
-          std::string sub = e.empty() ? (capteur ? std::string("Dehors") : std::string("Home Assistant ?")) : std::string(nom);
+          std::string sub = std::isnan(der) ? std::string("En attente du capteur") : (e.empty() ? std::string("Dehors") : std::string(nom));
           if (!std::isnan(hu)) sub += " · " + std::to_string((int) lroundf(hu)) + " %";
-          lv_label_set_text(id(meteo_icone), ic);
-          lv_label_set_text(id(meteo_haut), t.c_str());
           lv_label_set_text(id(met_big), big);
           lv_label_set_text(id(met_sub), sub.c_str());
 
@@ -626,7 +621,7 @@ lvgl:
     - id: msg_met
       title: "Météo"
       body:
-        text: "Température : capteur de dehors (Rubicson), sinon le thermomètre abrité.\nHumidité : thermomètre abrité. Ciel : prévisions de Home Assistant."
+        text: "Température : capteur de dehors (Rubicson), dernier relevé.\nHumidité : thermomètre abrité. Ciel : prévisions de Home Assistant."
       close_button: true
     - id: msg_age
       title: "Agenda"
@@ -652,20 +647,6 @@ lvgl:
             text_font: f20
             text_color: 0xB6BECB
             text: ""
-        - label:
-            id: meteo_haut
-            align: TOP_RIGHT
-            x: -22
-            y: 14
-            text_font: f30
-            text: "--"
-        - label:
-            id: meteo_icone
-            align: TOP_RIGHT
-            x: -88
-            y: 6
-            text_font: icones_48
-            text: "\U000F0590"
         # ----- grosse tuile Roxy -----
         - button:
             id: tuile_roxy
