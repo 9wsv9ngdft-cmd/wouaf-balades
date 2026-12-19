@@ -168,6 +168,11 @@ globals:
     type: int
     restore_value: true
     initial_value: "0"
+  # ordre des tuiles (Réglages ▲ ▼) : 7 numéros de tuile de 4 bits ; 0 = ordre d'origine
+  - id: ordre
+    type: int
+    restore_value: true
+    initial_value: "0"
 
 interval:
   - interval: 3min
@@ -320,14 +325,32 @@ script:
   - id: appliquer_tuiles
     then:
       - lambda: |-
-          // bit 4 = ancienne tuile Kinect (retirée le 19/12), gardé libre
+          // n° de tuile = bit de « cachees » (4 = ancienne tuile Kinect, retirée le 19/12)
           lv_obj_t *t[8] = { id(tuile_dou), id(tuile_met), id(tuile_tre), id(tuile_fam), nullptr, id(tuile_age), id(tuile_ond), id(tuile_mus) };
           lv_obj_t *s[8] = { id(sw_dou), id(sw_met), id(sw_tre), id(sw_fam), nullptr, id(sw_age), id(sw_ond), id(sw_mus) };
-          for (int i = 0; i < 8; i++) {
-            if (!t[i]) continue;
-            bool cache = id(cachees) & (1 << i);
-            if (cache) lv_obj_add_flag(t[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(t[i], LV_OBJ_FLAG_HIDDEN);
-            if (cache) lv_obj_remove_state(s[i], LV_STATE_CHECKED); else lv_obj_add_state(s[i], LV_STATE_CHECKED);
+          lv_obj_t *l[8] = { id(rl_dou), id(rl_met), id(rl_tre), id(rl_fam), nullptr, id(rl_age), id(rl_ond), id(rl_mus) };
+          lv_obj_t *u[8] = { id(ru_dou), id(ru_met), id(ru_tre), id(ru_fam), nullptr, id(ru_age), id(ru_ond), id(ru_mus) };
+          lv_obj_t *d[8] = { id(rd_dou), id(rd_met), id(rd_tre), id(rd_fam), nullptr, id(rd_age), id(rd_ond), id(rd_mus) };
+          // places libres de l'accueil (Roxy et Réglages ne bougent pas)
+          const int px[7] = { 406, 601, 406, 601, 16, 211, 406 };
+          const int py[7] = { 72, 72, 208, 208, 344, 344, 344 };
+          { const int def[7] = { 0, 1, 2, 3, 5, 6, 7 };   // ordre valable, sinon l'ordre d'origine
+            int v = id(ordre), vu = 0; bool ok = v != 0;
+            for (int i = 0; ok && i < 7; i++) { int n = (v >> (4 * i)) & 15; if (n > 7 || n == 4 || (vu & (1 << n))) ok = false; else vu |= 1 << n; }
+            if (!ok) { v = 0; for (int i = 0; i < 7; i++) v |= def[i] << (4 * i); id(ordre) = v; } }
+          int o[7];
+          for (int i = 0; i < 7; i++) o[i] = (id(ordre) >> (4 * i)) & 15;
+          int k = 0;
+          for (int i = 0; i < 7; i++) {
+            int n = o[i];
+            bool cache = id(cachees) & (1 << n);
+            if (cache) lv_obj_add_flag(t[n], LV_OBJ_FLAG_HIDDEN);
+            else { lv_obj_remove_flag(t[n], LV_OBJ_FLAG_HIDDEN); lv_obj_set_pos(t[n], px[k], py[k]); k++; }
+            if (cache) lv_obj_remove_state(s[n], LV_STATE_CHECKED); else lv_obj_add_state(s[n], LV_STATE_CHECKED);
+            int y = 44 + 42 * i;
+            lv_obj_set_y(l[n], y + 4); lv_obj_set_y(s[n], y); lv_obj_set_y(u[n], y); lv_obj_set_y(d[n], y);
+            lv_obj_set_style_opa(u[n], i == 0 ? 60 : 255, 0);
+            lv_obj_set_style_opa(d[n], i == 6 ? 60 : 255, 0);
           }
 
   - id: basculer_tuile
@@ -337,6 +360,28 @@ script:
     then:
       - lambda: |-
           if (montrer) id(cachees) &= ~(1 << n); else id(cachees) |= (1 << n);
+      - script.execute: appliquer_tuiles
+
+  # ▲ (sens -1) / ▼ (sens +1) : échange la tuile n avec sa voisine
+  - id: deplacer_tuile
+    parameters:
+      n: int
+      sens: int
+    then:
+      - lambda: |-
+          { const int def[7] = { 0, 1, 2, 3, 5, 6, 7 };   // ordre valable, sinon l'ordre d'origine
+            int v = id(ordre), vu = 0; bool ok = v != 0;
+            for (int i = 0; ok && i < 7; i++) { int n = (v >> (4 * i)) & 15; if (n > 7 || n == 4 || (vu & (1 << n))) ok = false; else vu |= 1 << n; }
+            if (!ok) { v = 0; for (int i = 0; i < 7; i++) v |= def[i] << (4 * i); id(ordre) = v; } }
+          int v = id(ordre), o[7];
+          for (int i = 0; i < 7; i++) o[i] = (v >> (4 * i)) & 15;
+          for (int i = 0; i < 7; i++) if (o[i] == n) {
+            int j = i + sens;
+            if (j < 0 || j > 6) return;
+            int x = o[i]; o[i] = o[j]; o[j] = x; break;
+          }
+          v = 0; for (int i = 0; i < 7; i++) v |= o[i] << (4 * i);
+          id(ordre) = v;
       - script.execute: appliquer_tuiles
 
   - id: maj_ecran
@@ -487,7 +532,7 @@ font:
     size: 26
     bpp: 4
     glyphs: ["\U000F03E9", "\U000F09A0", "\U000F0590", "\U000F0595", "\U000F0726", "\U000F0849", "\U000F07AE", "\U000F0E17",
-             "\U000F0439", "\U000F0493", "\U000F0141", "\U000F01A5", "\U000F0238", "\U000F058C", "\U000F0D90", "\U000F0450", "\U000F075A"]
+             "\U000F0439", "\U000F0493", "\U000F0141", "\U000F01A5", "\U000F0238", "\U000F058C", "\U000F0D90", "\U000F0450", "\U000F075A", "\U000F0143", "\U000F0140"]
   - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
     id: icones_48
     size: 48
@@ -1758,8 +1803,32 @@ lvgl:
             height: 384
             scrollable: false
             widgets:
-              - label: { x: 18, y: 12, text_font: f20b, text_color: 0xB6BECB, text: "Tuiles de l'accueil" }
-              - label: { x: 18, y: 48, text_font: f20, text: "Douches" }
+              - label: { x: 18, y: 12, text_font: f20b, text_color: 0xB6BECB, text: "Tuiles : flèches = changer la place" }
+              - label: { id: rl_dou, x: 18, y: 48, text_font: f20, text: "Douches" }
+              - button:
+                  id: ru_dou
+                  x: 232
+                  y: 44
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 0, sens: -1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0143" }
+              - button:
+                  id: rd_dou
+                  x: 294
+                  y: 44
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 0, sens: 1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0140" }
               - switch:
                   id: sw_dou
                   x: 370
@@ -1776,7 +1845,31 @@ lvgl:
                         id: basculer_tuile
                         n: 0
                         montrer: !lambda return x;
-              - label: { x: 18, y: 90, text_font: f20, text: "Météo" }
+              - label: { id: rl_met, x: 18, y: 90, text_font: f20, text: "Météo" }
+              - button:
+                  id: ru_met
+                  x: 232
+                  y: 86
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 1, sens: -1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0143" }
+              - button:
+                  id: rd_met
+                  x: 294
+                  y: 86
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 1, sens: 1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0140" }
               - switch:
                   id: sw_met
                   x: 370
@@ -1793,7 +1886,31 @@ lvgl:
                         id: basculer_tuile
                         n: 1
                         montrer: !lambda return x;
-              - label: { x: 18, y: 132, text_font: f20, text: "Trésor" }
+              - label: { id: rl_tre, x: 18, y: 132, text_font: f20, text: "Trésor" }
+              - button:
+                  id: ru_tre
+                  x: 232
+                  y: 128
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 2, sens: -1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0143" }
+              - button:
+                  id: rd_tre
+                  x: 294
+                  y: 128
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 2, sens: 1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0140" }
               - switch:
                   id: sw_tre
                   x: 370
@@ -1810,7 +1927,31 @@ lvgl:
                         id: basculer_tuile
                         n: 2
                         montrer: !lambda return x;
-              - label: { x: 18, y: 174, text_font: f20, text: "Famille" }
+              - label: { id: rl_fam, x: 18, y: 174, text_font: f20, text: "Famille" }
+              - button:
+                  id: ru_fam
+                  x: 232
+                  y: 170
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 3, sens: -1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0143" }
+              - button:
+                  id: rd_fam
+                  x: 294
+                  y: 170
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 3, sens: 1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0140" }
               - switch:
                   id: sw_fam
                   x: 370
@@ -1827,7 +1968,31 @@ lvgl:
                         id: basculer_tuile
                         n: 3
                         montrer: !lambda return x;
-              - label: { x: 18, y: 216, text_font: f20, text: "Agenda" }
+              - label: { id: rl_age, x: 18, y: 216, text_font: f20, text: "Agenda" }
+              - button:
+                  id: ru_age
+                  x: 232
+                  y: 212
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 5, sens: -1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0143" }
+              - button:
+                  id: rd_age
+                  x: 294
+                  y: 212
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 5, sens: 1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0140" }
               - switch:
                   id: sw_age
                   x: 370
@@ -1844,7 +2009,31 @@ lvgl:
                         id: basculer_tuile
                         n: 5
                         montrer: !lambda return x;
-              - label: { x: 18, y: 258, text_font: f20, text: "Ondes" }
+              - label: { id: rl_ond, x: 18, y: 258, text_font: f20, text: "Ondes" }
+              - button:
+                  id: ru_ond
+                  x: 232
+                  y: 254
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 6, sens: -1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0143" }
+              - button:
+                  id: rd_ond
+                  x: 294
+                  y: 254
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 6, sens: 1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0140" }
               - switch:
                   id: sw_ond
                   x: 370
@@ -1861,7 +2050,31 @@ lvgl:
                         id: basculer_tuile
                         n: 6
                         montrer: !lambda return x;
-              - label: { x: 18, y: 300, text_font: f20, text: "Musique" }
+              - label: { id: rl_mus, x: 18, y: 300, text_font: f20, text: "Musique" }
+              - button:
+                  id: ru_mus
+                  x: 232
+                  y: 296
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 7, sens: -1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0143" }
+              - button:
+                  id: rd_mus
+                  x: 294
+                  y: 296
+                  width: 54
+                  height: 36
+                  radius: 12
+                  bg_color: 0x3A4456
+                  on_click:
+                    - script.execute: { id: deplacer_tuile, n: 7, sens: 1 }
+                  widgets:
+                    - label: { align: CENTER, text_font: icones_24, text: "\U000F0140" }
               - switch:
                   id: sw_mus
                   x: 370
@@ -1913,4 +2126,4 @@ lvgl:
             long_mode: WRAP
             text_font: f16
             text_color: 0x8A94A6
-            text: "Ondes : branché. Agenda et Musique arrivent bientôt. L'écran revient à l'accueil tout seul après 1 min 30."
+            text: "Flèches : la 1re tuile de la liste va en haut à droite. Une tuile cachée laisse sa place."
