@@ -1081,7 +1081,7 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 ## 🏠 Grand écran tactile 7 pouces (19/12, demandé par Éric : interface à tuiles, maquette https://claude.ai/artifact/6Xbn3DNyqsNZWbKBoMpKUz)
 - Carte Waveshare ESP32-S3-Touch-LCD-7 (800 × 480) avec **ESPHome** dans Home Assistant : `esphome/ecran-maison.yaml` (Wi-Fi à remplir en haut ; nom d'appareil `ecran-roxy`).
   Accueil à tuiles (Roxy en grand : vraie photo `roxy.jpg`, anneau d'humeur, pattes qui avancent, podium ; Douches, Météo (HA `weather.forecast_home`), Trésor, Famille,
-  Ondes = quoi écouter maintenant (page `page_ondes`, script `maj_ondes`, calcul de Kiwi écoute sur l'écran), Kinect / Agenda / Musique = « bientôt » (fenêtre au toucher), Réglages : montrer / cacher les tuiles, éteindre l'écran), pages Balades et Douches ; retour à l'accueil après 1 min 30.
+  Ondes = quoi écouter maintenant (page `page_ondes`, script `maj_ondes`, calcul de Kiwi écoute sur l'écran), Agenda / Musique = « bientôt » (fenêtre au toucher) ; pas de Kinect sur l’écran (choix d’Éric le 19/12, bit 4 de `cachees` laissé libre), Réglages : montrer / cacher les tuiles, éteindre l'écran), pages Balades et Douches ; retour à l'accueil après 1 min 30.
 - Worker `GET /ecran.json` (public, `ecranJson`) : dernière sortie + humeur, places des explorateurs, couronne, trésor, semaine (`ecranWeek` : balades et km depuis lundi,
   minutes des 7 derniers jours, série de jours ≥ 20 min, toute la famille), compteur famille, douches (`dch:` : qui est dedans, dernière douche, nombre du jour).
   Ni position, ni trajet, ni argent. Partie lente gardée 15 min avec `/ecran` (`ecranCache`, KV `ecran`). Test : `tests/ecran.test.mjs`.

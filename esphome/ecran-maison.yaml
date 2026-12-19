@@ -1,5 +1,5 @@
 # 🏠 Écran de la maison : Waveshare ESP32-S3-Touch-LCD-7 (800 × 480, tactile) avec ESPHome
-# Accueil à tuiles (Roxy en grand, Douches, Météo, Trésor, Famille, Kinect, Agenda, Ondes, Réglages),
+# Accueil à tuiles (Roxy en grand, Douches, Météo, Trésor, Famille, Agenda, Ondes, Musique, Réglages),
 # page Balades, page Douches, page Réglages (montrer / cacher les tuiles, éteindre l'écran).
 # Données : https://wouaf-notifs.6fgbcr2vtp.workers.dev/ecran.json (chiffres seulement : ni position, ni argent),
 # météo et heure : Home Assistant / Internet. Partie matériel : github.com/inytar/waveshare-esp32-s3-touch-lcd-7-esphome
@@ -320,9 +320,11 @@ script:
   - id: appliquer_tuiles
     then:
       - lambda: |-
-          lv_obj_t *t[8] = { id(tuile_dou), id(tuile_met), id(tuile_tre), id(tuile_fam), id(tuile_kin), id(tuile_age), id(tuile_ond), id(tuile_mus) };
-          lv_obj_t *s[8] = { id(sw_dou), id(sw_met), id(sw_tre), id(sw_fam), id(sw_kin), id(sw_age), id(sw_ond), id(sw_mus) };
+          // bit 4 = ancienne tuile Kinect (retirée le 19/12), gardé libre
+          lv_obj_t *t[8] = { id(tuile_dou), id(tuile_met), id(tuile_tre), id(tuile_fam), nullptr, id(tuile_age), id(tuile_ond), id(tuile_mus) };
+          lv_obj_t *s[8] = { id(sw_dou), id(sw_met), id(sw_tre), id(sw_fam), nullptr, id(sw_age), id(sw_ond), id(sw_mus) };
           for (int i = 0; i < 8; i++) {
+            if (!t[i]) continue;
             bool cache = id(cachees) & (1 << i);
             if (cache) lv_obj_add_flag(t[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(t[i], LV_OBJ_FLAG_HIDDEN);
             if (cache) lv_obj_remove_state(s[i], LV_STATE_CHECKED); else lv_obj_add_state(s[i], LV_STATE_CHECKED);
@@ -548,11 +550,6 @@ lvgl:
       title: "Météo"
       body:
         text: "La météo vient de Home Assistant.\nUne page avec les prévisions arrive bientôt."
-      close_button: true
-    - id: msg_kin
-      title: "Kinect"
-      body:
-        text: "Bientôt ici : ce que la Kinect voit de Roxy.\nDis à Claude ce que tu veux y voir."
       close_button: true
     - id: msg_age
       title: "Agenda"
@@ -961,51 +958,10 @@ lvgl:
                   text_color: 0xDDE3EA
                   text: " "
         - button:
-            id: tuile_kin
+            id: tuile_age
             x: 16
             y: 344
-            width: 144
-            height: 124
-            bg_color: 0x4B3A8F
-            radius: 20
-            shadow_width: 0
-            pad_all: 14
-            pressed:
-              bg_color: 0x10151d
-            on_click:
-              - lvgl.widget.show: msg_kin
-            widgets:
-              - label:
-                  align: TOP_LEFT
-                  text_font: icones_24
-                  text: "\U000F07AE"
-              - label:
-                  align: TOP_LEFT
-                  x: 34
-                  y: 1
-                  text_font: f20b
-                  text: "Kinect"
-              - label:
-                  id: kin_big
-                  align: BOTTOM_LEFT
-                  y: -24
-                  width: 116
-                  long_mode: DOT
-                  text_font: f30
-                  text: "…"
-              - label:
-                  id: kin_sub
-                  align: BOTTOM_LEFT
-                  width: 116
-                  long_mode: DOT
-                  text_font: f16
-                  text_color: 0xDDE3EA
-                  text: " "
-        - button:
-            id: tuile_age
-            x: 172
-            y: 344
-            width: 144
+            width: 183
             height: 124
             bg_color: 0x3B6E5A
             radius: 20
@@ -1030,23 +986,23 @@ lvgl:
                   id: age_big
                   align: BOTTOM_LEFT
                   y: -24
-                  width: 116
+                  width: 155
                   long_mode: DOT
                   text_font: f30
                   text: "…"
               - label:
                   id: age_sub
                   align: BOTTOM_LEFT
-                  width: 116
+                  width: 155
                   long_mode: DOT
                   text_font: f16
                   text_color: 0xDDE3EA
                   text: " "
         - button:
             id: tuile_ond
-            x: 328
+            x: 211
             y: 344
-            width: 144
+            width: 183
             height: 124
             bg_color: 0x2A3242
             radius: 20
@@ -1071,23 +1027,23 @@ lvgl:
                   id: ond_big
                   align: BOTTOM_LEFT
                   y: -24
-                  width: 116
+                  width: 155
                   long_mode: DOT
                   text_font: f30
                   text: "…"
               - label:
                   id: ond_sub
                   align: BOTTOM_LEFT
-                  width: 116
+                  width: 155
                   long_mode: DOT
                   text_font: f16
                   text_color: 0xDDE3EA
                   text: " "
         - button:
             id: tuile_mus
-            x: 484
+            x: 406
             y: 344
-            width: 144
+            width: 183
             height: 124
             bg_color: 0x7A3E8F
             radius: 20
@@ -1112,23 +1068,23 @@ lvgl:
                   id: mus_big
                   align: BOTTOM_LEFT
                   y: -24
-                  width: 116
+                  width: 155
                   long_mode: DOT
                   text_font: f30
                   text: "…"
               - label:
                   id: mus_sub
                   align: BOTTOM_LEFT
-                  width: 116
+                  width: 155
                   long_mode: DOT
                   text_font: f16
                   text_color: 0xDDE3EA
                   text: "bientôt"
         - button:
             id: tuile_reg
-            x: 640
+            x: 601
             y: 344
-            width: 144
+            width: 183
             height: 124
             bg_color: 0x3A4456
             radius: 20
@@ -1153,14 +1109,14 @@ lvgl:
                   id: reg_big
                   align: BOTTOM_LEFT
                   y: -24
-                  width: 116
+                  width: 155
                   long_mode: DOT
                   text_font: f30
                   text: "…"
               - label:
                   id: reg_sub
                   align: BOTTOM_LEFT
-                  width: 116
+                  width: 155
                   long_mode: DOT
                   text_font: f16
                   text_color: 0xDDE3EA
@@ -1871,9 +1827,9 @@ lvgl:
                         id: basculer_tuile
                         n: 3
                         montrer: !lambda return x;
-              - label: { x: 18, y: 216, text_font: f20, text: "Kinect" }
+              - label: { x: 18, y: 216, text_font: f20, text: "Agenda" }
               - switch:
-                  id: sw_kin
+                  id: sw_age
                   x: 370
                   y: 212
                   width: 72
@@ -1886,11 +1842,11 @@ lvgl:
                   on_change:
                     - script.execute:
                         id: basculer_tuile
-                        n: 4
+                        n: 5
                         montrer: !lambda return x;
-              - label: { x: 18, y: 258, text_font: f20, text: "Agenda" }
+              - label: { x: 18, y: 258, text_font: f20, text: "Ondes" }
               - switch:
-                  id: sw_age
+                  id: sw_ond
                   x: 370
                   y: 254
                   width: 72
@@ -1903,30 +1859,13 @@ lvgl:
                   on_change:
                     - script.execute:
                         id: basculer_tuile
-                        n: 5
-                        montrer: !lambda return x;
-              - label: { x: 18, y: 300, text_font: f20, text: "Ondes" }
-              - switch:
-                  id: sw_ond
-                  x: 370
-                  y: 296
-                  width: 72
-                  height: 36
-                  state:
-                    checked: true
-                  indicator:
-                    checked:
-                      bg_color: 0x2E9E6B
-                  on_change:
-                    - script.execute:
-                        id: basculer_tuile
                         n: 6
                         montrer: !lambda return x;
-              - label: { x: 18, y: 342, text_font: f20, text: "Musique" }
+              - label: { x: 18, y: 300, text_font: f20, text: "Musique" }
               - switch:
                   id: sw_mus
                   x: 370
-                  y: 338
+                  y: 296
                   width: 72
                   height: 36
                   state:
@@ -1974,4 +1913,4 @@ lvgl:
             long_mode: WRAP
             text_font: f16
             text_color: 0x8A94A6
-            text: "Ondes : branché. Kinect, Agenda et Musique arrivent bientôt. L'écran revient à l'accueil tout seul après 1 min 30."
+            text: "Ondes : branché. Agenda et Musique arrivent bientôt. L'écran revient à l'accueil tout seul après 1 min 30."
