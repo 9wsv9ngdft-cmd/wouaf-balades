@@ -45,3 +45,36 @@ test("/ecran.json : chiffres pour le grand écran", async () => {
   assert.equal(j.dch.last.min, 10);
   assert.ok(!JSON.stringify(j).match(/lat|lon|line|cs/));
 });
+
+// 🔑 22/12 : clé de la maison. Sans le secret HOUSE_KEY, rien n'est exigé ; avec : 401 sans la clé, ouvert avec « ?k= » ou l'en-tête X-Cle. Le badge des douches reste libre.
+test("clé de la maison : écrans, météo et douches protégés seulement quand HOUSE_KEY existe", async () => {
+  const worker = await loadWorker(), env = makeEnv();
+  const get = (u, h) => worker.fetch(new Request("https://x" + u, { headers: h || {} }), env, {});
+  for (const u of ["/ecran", "/ecran.json", "/meteo.json", "/douches"]) assert.equal((await get(u)).status, 200, u + " sans secret");
+  env.HOUSE_KEY = "bonne-cle-123";
+  for (const u of ["/ecran", "/ecran.json", "/meteo.json", "/douches"]){
+    assert.equal((await get(u)).status, 401, u + " sans clé");
+    assert.equal((await get(u + "?k=mauvaise-cle-1")).status, 401, u + " mauvaise clé");
+    assert.equal((await get(u + "?k=bonne-cle-123")).status, 200, u + " ?k=");
+    assert.equal((await get(u, { "X-Cle": "bonne-cle-123" })).status, 200, u + " en-tête");
+  }
+  const post = (u, body) => worker.fetch(new Request("https://x" + u, { method: "POST", body: JSON.stringify(body) }), env, {});
+  assert.equal((await post("/douches", { op: { op: "delMany", ids: ["x"] } })).status, 401);
+  assert.equal((await post("/douches", { k: "mauvaise-cle-1", op: { op: "delMany", ids: ["x"] } })).status, 401);
+  const ok = await post("/douches", { k: "bonne-cle-123", op: { op: "setCfg", cfg: { members: [{ id: "lea", name: "Léa" }] } } });   // comme l'appli Douches : clé dans le corps
+  assert.equal(ok.status, 200); assert.equal((await ok.json()).cfg.members[0].name, "Léa");
+  assert.equal((await post("/meteo", { pts: [[Math.round(Date.now() / 1000), 5.2, 80]] })).status, 401);
+  assert.equal((await post("/meteo?k=bonne-cle-123", { pts: [[Math.round(Date.now() / 1000), 5.2, 80]] })).status, 200);
+  const b = await get("/douches/badge?qui=L%C3%A9a");
+  assert.equal(b.status, 200); assert.doesNotMatch(await b.text(), /cle|401/);
+});
+
+// 🌡️ plus de coordonnées de secours dans le code : sans maison placée, pas de prévisions
+test("/meteo.json sans maison placée : pas de prévisions, pas d'appel à Open-Meteo", async () => {
+  const worker = await loadWorker(), env = makeEnv(); let called = 0;
+  const f = globalThis.fetch; globalThis.fetch = async () => { called++; return new Response("{}"); };
+  try{
+    const j = await (await worker.fetch(new Request("https://x/meteo.json"), env, {})).json();
+    assert.equal(j.ext, null); assert.equal(called, 0);
+  } finally { globalThis.fetch = f; }
+});

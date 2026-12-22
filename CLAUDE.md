@@ -1094,3 +1094,15 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 1re installation par câble : port **USB** de la carte (le port UART ne répond pas), BOOT maintenu en branchant ; ensuite « Install › Wirelessly ».
 - `sdkconfig_options` indispensables : `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC` (https), `CONFIG_SPIRAM_XIP_FROM_PSRAM` + caches 64 Ko (image qui ne saute plus), `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` & co (sinon le Wi-Fi ne démarre pas : ESP_ERR_NO_MEM). Wi-Fi tiré des secrets ESPHome (`wifi_ssid`, `wifi_password`). Les ids `j0`, `j1`, `y0`, `y1` sont interdits (math.h).
   Il faut `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC` sinon le https échoue (manque de mémoire).
+
+## 🔑 Clé de la maison (22/12, audit points 1–4, « Vas-y » d'Éric)
+- Worker : `cleOk(req, env, inBody)` : si le secret **`HOUSE_KEY`** existe dans Cloudflare (Workers › wouaf-notifs › Settings › Variables and Secrets), `/ecran`, `/ecran.json`,
+  `/meteo` (POST), `/meteo.json` et `/douches` (GET / POST) exigent la clé : `?k=`, en-tête `X-Cle` (ajouté aux CORS) ou `k` dans le corps (envois de l'appli Douches) ; sinon 401 `{ error: "cle" }`.
+  **Sans le secret, rien n'est exigé** (pour mettre les écrans à jour avant). `/douches/badge` reste libre (raccourcis, cartes NFC, Siri de toute la famille).
+- `MET_HOME` (coordonnées de secours, ~1 km) retiré : sans maison placée (KV `home`), pas de prévisions. Il reste dans l'historique git.
+- Appli Douches (dépôt `suivi-douches`) : réponse « cle » → demande « Code de la maison » une fois (`askKey`, `prompt`), gardé dans `localStorage` (clé `….sync`, comme le champ
+  « clé familiale » des Réglages), puis recharge.
+- Grand écran (`esphome/ecran-maison.yaml`) : 4 secrets ESPHome : `wouaf_cle` (en-tête `X-Cle` des 3 appels), `api_key` (chiffrement de l'API Home Assistant), `ota_password`,
+  `ap_password` (Wi-Fi de secours). Écran OLED : `CLE` en haut du `.ino`, envoyée en `X-Cle`, « Cle refusee » si 401.
+- Encore public (décision à prendre) : `GET /pause` (maison arrondie ~200 m, prénoms, options…), lu par l'app sans compte.
+- Test : `tests/ecran.test.mjs` (avec et sans `HOUSE_KEY`, badge libre, `/meteo.json` sans maison).

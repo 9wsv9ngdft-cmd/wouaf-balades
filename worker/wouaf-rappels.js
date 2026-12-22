@@ -18,9 +18,21 @@ const enc = new TextEncoder();
 const b64u = buf => { let s = ""; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const unb64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 const concat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a){ out.set(x, o); o += x.length; } return out; };
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Cle" };
 const BADGE_MS = 25000;   // 📲 badge NFC valable 25 s (le temps que l'app s'ouvre)
 const json = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: Object.assign({ "Content-Type": "application/json" }, CORS) });
+// 🔑 22/12 : clé de la maison pour les écrans (/ecran, /ecran.json, /meteo, /meteo.json) et l'appli Douches (/douches, pas le badge).
+// Le dépôt est public, donc l'adresse du Worker aussi : sans clé, n'importe qui lisait qui est sous la douche et pouvait tout effacer.
+// Tant que le secret HOUSE_KEY n'existe pas dans Cloudflare, rien n'est exigé (écrans et appli continuent de marcher pendant qu'on les met à jour) ;
+// dès qu'il existe : « ?k=<clé> » dans l'adresse ou en-tête « X-Cle », sinon 401.
+function cleOk(req, env, inBody){   // inBody : la clé envoyée dans le corps (l'appli Douches l'y met pour ses envois)
+  const k = String(env.HOUSE_KEY || ""); if (!k) return true;
+  const v = String(new URL(req.url).searchParams.get("k") || req.headers.get("X-Cle") || inBody || "");
+  if (v.length !== k.length) return false;
+  let d = 0; for (let i = 0; i < k.length; i++) d |= v.charCodeAt(i) ^ k.charCodeAt(i);
+  return d === 0;
+}
+const noCle = () => json({ error: "cle" }, 401);
 
 // heure locale (Paris) d'un instant
 function local(ts){
@@ -674,10 +686,12 @@ async function douches(req, env, path){
   try {
     if (path === "/douches/badge") return dchTxt(await dchBadge(env, url.searchParams.get("qui"), url.searchParams.get("eau") || "", url.searchParams.get("dev")));
     if (path !== "/douches") return json({ error: "route" }, 404);
-    if (req.method === "GET") return json(await dchState(env));
+    // 🔑 historique, réglages, effacer : seulement avec la clé de la maison (= la « clé familiale » des Réglages de l'appli Douches) ; le badge reste libre
+    if (req.method === "GET") return cleOk(req, env) ? json(await dchState(env)) : noCle();
     if (req.method === "POST"){
       const t = await req.text(); if (t.length > 400000) return json({ error: "trop_gros" }, 413);
-      const b = JSON.parse(t); await dchApply(env, b && b.op);
+      const b = JSON.parse(t); if (!cleOk(req, env, b && b.k)) return noCle();
+      await dchApply(env, b && b.op);
       return json(await dchState(env));
     }
     return json({ error: "methode" }, 405);
@@ -693,7 +707,6 @@ async function douches(req, env, path){
 // GET /meteo.json?r=jour|semaine|mois|annee : la courbe, le relevé du moment et, par Internet (Open-Meteo, gratuit, sans compte),
 // le vent, la pluie des 6 prochaines heures et les 3 prochains jours, autour de la maison de la famille (déjà arrondie à ~200 m).
 const MET_DAYS = 8, MET_KEEP = 400, MET_GAP = 15 * 60000;
-const MET_HOME = { lat: 48.82, lon: 2.27 };   // si la maison n'est pas placée
 const metDay = ms => { const l = local(ms); return `${l.y}-${String(l.m).padStart(2, "0")}-${String(l.d).padStart(2, "0")}`; };
 const JOURS_C = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
 const MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -750,7 +763,7 @@ function metSerie(met, r, now){
 // vent, pluie et prévisions (Open-Meteo), gardés 30 min par Cloudflare ; null si Internet ne répond pas
 async function metExt(env, now){
   try{
-    const home = (await env.WOUAF.get("home", "json")) || MET_HOME;
+    const home = await env.WOUAF.get("home", "json"); if (!home) return null;   // maison pas placée : pas de prévisions (plus de coordonnées dans le code public)
     const u = "https://api.open-meteo.com/v1/forecast?latitude=" + (+home.lat).toFixed(3) + "&longitude=" + (+home.lon).toFixed(3) +
       "&current=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
       "&hourly=precipitation,precipitation_probability&forecast_hours=6" +
@@ -838,6 +851,7 @@ export default {
       return json({ walkers: out, fam: { n: f.n, m: f.m, nc: f.nc, min: f.min } });
     }
     // 📟 écran ESP32 (OLED 128×64) : texte déjà mis en page, 3 écrans (« #Titre » = nouvel écran). Chiffres seulement, ni trajet ni position ni argent.
+    if ((path === "/ecran" || path === "/ecran.json" || path === "/meteo" || path === "/meteo.json") && !cleOk(req, env)) return noCle();   // 🔑 écrans de la maison
     if (req.method === "GET" && path === "/ecran.json") return new Response(JSON.stringify(await ecranJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
     if (req.method === "GET" && path === "/meteo.json") return new Response(JSON.stringify(await metJson(env, new URL(req.url).searchParams.get("r") || "jour", Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
     if (req.method === "GET" && path === "/ecran") return new Response(await ecranTxt(env, Date.now()), { headers: Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, CORS) });

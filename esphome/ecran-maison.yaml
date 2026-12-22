@@ -6,8 +6,15 @@
 
 # Le Wi-Fi vient des « Secrets » d'ESPHome dans Home Assistant (wifi_ssid / wifi_password) :
 # rien à remplir, et on ne peut plus l'oublier en recollant ce fichier.
+# 🔑 22/12 : 4 secrets de plus, à ajouter au même endroit (ESPHome › Secrets, en haut à droite) avant d'installer :
+#   wouaf_cle: "…"      la clé de la maison (lettres, chiffres, tirets) : la même que HOUSE_KEY dans Cloudflare
+#   api_key: "…"        clé de chiffrement Home Assistant ↔ écran (32 octets en base64 ; Home Assistant la demandera une fois)
+#   ota_password: "…"   mot de passe des mises à jour sans fil
+#   ap_password: "…"    mot de passe du Wi-Fi de secours « Ecran Roxy secours » (8 caractères au moins)
+# Le dépôt est public : jamais ces valeurs dans ce fichier.
 # ==========================================
 substitutions:
+  cle: !secret wouaf_cle         # envoyée au serveur dans l'en-tête X-Cle (écran, météo)
   meteo: "weather.forecast_home"   # l'entité météo de Home Assistant (celle par défaut) : le ciel
   # capteurs 433 MHz du quartier (clé radio du Mac → MQTT → Home Assistant)
   dehors: "sensor.temperature_dehors"                      # Rubicson n° 86
@@ -55,15 +62,19 @@ psram:
 logger:
 
 api:
+  encryption:
+    key: !secret api_key
 
 ota:
   - platform: esphome
+    password: !secret ota_password
 
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   ap:
     ssid: "Ecran Roxy secours"
+    password: !secret ap_password
 
 captive_portal:
 
@@ -284,6 +295,8 @@ script:
     then:
       - http_request.get:
           url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/ecran.json
+          request_headers:
+            X-Cle: ${cle}
           capture_response: true
           max_response_buffer_size: 4096
           on_response:
@@ -296,6 +309,9 @@ script:
                         id(donnees) = body;
                         id(maj_ms) = millis();
                     - script.execute: maj_ecran
+                  else:
+                    - lambda: |-
+                        if (response->status_code == 401) ESP_LOGW("wouaf", "Clé de la maison refusée : vérifie wouaf_cle dans les Secrets d'ESPHome");
 
   # 🌡️ envoie les relevés au serveur (gardés en ligne : la courbe revient même après une coupure de l'écran)
   - id: envoyer_meteo
@@ -305,6 +321,7 @@ script:
           url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/meteo
           request_headers:
             Content-Type: application/json
+            X-Cle: ${cle}
           body: !lambda |-
             std::string b = id(met_buf);
             if (!b.empty() && b.back() == ',') b.pop_back();
@@ -322,6 +339,8 @@ script:
           lv_label_set_text(id(mp_etat), "Je demande la météo…");
       - http_request.get:
           url: !lambda return "https://wouaf-notifs.6fgbcr2vtp.workers.dev/meteo.json?r=" + id(met_r);
+          request_headers:
+            X-Cle: ${cle}
           capture_response: true
           max_response_buffer_size: 16384
           on_response:

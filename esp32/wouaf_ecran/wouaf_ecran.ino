@@ -13,6 +13,8 @@
 // ======= À REMPLIR =======
 const char* WIFI_NOM  = "NomDeTaBox";
 const char* WIFI_CODE = "MotDePasseWiFi";
+const char* CLE       = "CleDeLaMaison";   // 🔑 la clé de la maison (la même que HOUSE_KEY dans Cloudflare)
+// Ces 3 valeurs restent sur ton ordinateur : ne jamais les renvoyer sur GitHub (le dépôt est public).
 // =========================
 
 const char* ADRESSE = "https://wouaf-notifs.6fgbcr2vtp.workers.dev/ecran";
@@ -63,8 +65,10 @@ void telecharger() {
   client.setInsecure();  // simple : on ne vérifie pas le certificat
   HTTPClient http;
   if (http.begin(client, ADRESSE)) {
+    http.addHeader("X-Cle", CLE);
     int code = http.GET();
     if (code == 200) { decouper(http.getString()); actuel = 0; }
+    else if (code == 401) message("Cle refusee", "voir CLE en haut");
     else if (nbEcrans == 0) message("Serveur injoignable", "code " + String(code));
     http.end();
   }
