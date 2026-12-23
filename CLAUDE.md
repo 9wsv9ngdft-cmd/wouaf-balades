@@ -1110,4 +1110,4 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 ## 📻 Passage pour l'appli Radio (23/12, demandé par Éric : écouter de partout, Mac éteint)
 - Appli à part (dépôt `kiwi-ecoute`, https://9wsv9ngdft-cmd.github.io/kiwi-ecoute/) ; **rien de commun avec Wouaf**, aucune donnée KV. Bloc « RADIO » juste avant `export default` dans le Worker.
 - Une page https ne peut pas ouvrir les récepteurs publics (`ws://`) : `GET /radio/etat?h=` (place libre ? + `ts` de `/VER`), `/radio/ws?h=&t=&s=son|bande` (WebSocket relié tel quel),
-  `/radio/avions` (secours d'airplanes.live). Seulement les hôtes de `RADIO_KIWI` / `RADIO_OWRX`, seulement avec l'origine `https://9wsv9ngdft-cmd.github.io`. Test : `tests/radio.test.mjs`.
+  `/radio/avions` (secours d'airplanes.live). Seulement les hôtes de `RADIO_KIWI` (Europe, plus 26 récepteurs de 10 autres régions du monde depuis le 23/12) / `RADIO_OWRX`, seulement avec l'origine `https://9wsv9ngdft-cmd.github.io`. Test : `tests/radio.test.mjs`.
