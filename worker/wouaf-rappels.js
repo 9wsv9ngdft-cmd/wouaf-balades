@@ -791,11 +791,57 @@ async function metJson(env, r, now){
   return out;
 }
 
+// ===================== 📻 RADIO (23/12) =====================
+// Passage pour l'appli Radio / Kiwi écoute (dépôt kiwi-ecoute, page https). Les récepteurs publics (KiwiSDR, OpenWebRX) ne parlent
+// qu'en « ws:// », et une page https n'a pas le droit de les joindre : le Worker fait suivre le son, sans rien lire ni garder.
+// Seulement ces récepteurs, seulement depuis nos pages. Rien de commun avec Wouaf, aucune donnée KV.
+const RADIO_FROM = "https://9wsv9ngdft-cmd.github.io";
+const RADIO_KIWI = new Set(["f5nkp.freeboxos.fr:8073", "f1ubl.ddns.net:80", "f1jeksdr1.ddns.net:8073", "sdr.mimosys.net:8074", "kiwisdr-mg.dyndns.org:8073",
+  "astw.proxy.kiwisdr.com:8073", "nordheide2.proxy.kiwisdr.com:8073", "kiwisdr.ddnss.de:8073", "pi3zvl.proxy.kiwisdr.com:8073", "hb9rlm.ddns.net:8073",
+  "wildmountain.ham-radio-op.net:8073", "kiwi.ea2rcf.org:8073", "kiwisdr.g0dub.uk:8073", "argyllsdr.ddns.net:8073", "i1fqh.proxy.kiwisdr.com:8073"]);
+const RADIO_OWRX = new Set(["f1ubl.ddns.net:8073", "f5nkp.freeboxos.fr:8173"]);
+const RADIO_CORS = { "Access-Control-Allow-Origin": RADIO_FROM, "Vary": "Origin", "Cache-Control": "no-store" };
+const radioTxt = (t, status, type) => new Response(t, { status: status || 200, headers: Object.assign({ "Content-Type": type || "text/plain; charset=utf-8" }, RADIO_CORS) });
+const radioGet = (u, ms, cf) => fetch(u, Object.assign({ signal: AbortSignal.timeout(ms), headers: { "User-Agent": "radio-perso" } }, cf ? { cf } : {}));
+async function radio(req, path){
+  if (req.headers.get("Origin") !== RADIO_FROM) return radioTxt("non", 403);
+  if (req.method !== "GET") return radioTxt("non", 405);
+  const q = new URL(req.url).searchParams, h = q.get("h") || "", kiwi = RADIO_KIWI.has(h), ow = RADIO_OWRX.has(h);
+  try{
+    // avions autour de Paris : la page essaie d'abord en direct, ceci sert si le navigateur refuse
+    if (path === "/radio/avions"){
+      for (const u of ["https://api.airplanes.live/v2/point/48.82/2.27/35", "https://api.adsb.lol/v2/point/48.82/2.27/35"]){
+        try{ const r = await radioGet(u, 5000, { cacheTtl: 4, cacheEverything: true }); if (r.ok) return radioTxt(await r.text(), 200, "application/json"); }catch(e){}
+      }
+      return radioTxt("indisponible", 502);
+    }
+    if (!kiwi && !ow) return radioTxt("récepteur inconnu", 403);
+    // place libre ? + (KiwiSDR) l'identifiant donné par le récepteur, qui relie le son et l'image de la bande
+    if (path === "/radio/etat"){
+      const r = await radioGet(`http://${h}/${ow ? "status.json" : "status"}`, 4000);
+      if (!r.ok) return radioTxt("arrêté", 502);
+      let t = await r.text();
+      if (kiwi){ try{ const m = /"ts"\s*:\s*(\d{1,19})/.exec(await (await radioGet(`http://${h}/VER`, 3000)).text()); if (m) t += `\nts=${m[1]}\n`; }catch(e){} }
+      return radioTxt(t.slice(0, 20000));
+    }
+    if (path === "/radio/ws"){
+      if ((req.headers.get("Upgrade") || "").toLowerCase() !== "websocket") return radioTxt("websocket attendu", 426);
+      const t = q.get("t") || "", s = { son: "SND", bande: "W/F" }[q.get("s")];
+      if (kiwi && (!/^\d{1,19}$/.test(t) || !s)) return radioTxt("?", 400);
+      const r = await fetch(`http://${h}/${ow ? "ws/" : t + "/" + s}`, { headers: { Upgrade: "websocket" } });
+      if (!r.webSocket) return radioTxt("refusé", 502);
+      return new Response(null, { status: 101, webSocket: r.webSocket });   // les deux bouts sont reliés : le Worker ne calcule plus rien
+    }
+  }catch(e){ return radioTxt("pas de réponse", 502); }
+  return radioTxt("?", 404);
+}
+
 export default {
   async fetch(req, env, ctx){
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     const path = new URL(req.url).pathname;
     if (path === "/douches" || path.startsWith("/douches/")) return douches(req, env, path);
+    if (path.startsWith("/radio/")) return radio(req, path);   // 📻 appli Radio (dépôt kiwi-ecoute)
     if (req.method === "GET" && path === "/key"){
       const v = await vapid(env, true);
       return json({ key: v.pub });
