@@ -1106,3 +1106,8 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   `ap_password` (Wi-Fi de secours). Écran OLED : `CLE` en haut du `.ino`, envoyée en `X-Cle`, « Cle refusee » si 401.
 - Encore public (décision à prendre) : `GET /pause` (maison arrondie ~200 m, prénoms, options…), lu par l'app sans compte.
 - Test : `tests/ecran.test.mjs` (avec et sans `HOUSE_KEY`, badge libre, `/meteo.json` sans maison).
+
+## 📻 Passage pour l'appli Radio (23/12, demandé par Éric : écouter de partout, Mac éteint)
+- Appli à part (dépôt `kiwi-ecoute`, https://9wsv9ngdft-cmd.github.io/kiwi-ecoute/) ; **rien de commun avec Wouaf**, aucune donnée KV. Bloc « RADIO » juste avant `export default` dans le Worker.
+- Une page https ne peut pas ouvrir les récepteurs publics (`ws://`) : `GET /radio/etat?h=` (place libre ? + `ts` de `/VER`), `/radio/ws?h=&t=&s=son|bande` (WebSocket relié tel quel),
+  `/radio/avions` (secours d'airplanes.live). Seulement les hôtes de `RADIO_KIWI` / `RADIO_OWRX`, seulement avec l'origine `https://9wsv9ngdft-cmd.github.io`. Test : `tests/radio.test.mjs`.
