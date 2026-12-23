@@ -36,7 +36,7 @@ def phone(pw, init, errs, geo=(48.8566, 2.3522)):
         req = route.request; st, data = E.local_api(req.method, req.url[len(E.API_HOST):], req.post_data_buffer)
         route.fulfill(status=st, body=data, headers={"content-type":"application/json","access-control-allow-origin":"*"})
     ctx.route(E.API_HOST + "/**", api)
-    ctx.add_init_script(init)
+    ctx.add_init_script(E.NO_ACC); ctx.add_init_script(E.NO_POP); ctx.add_init_script(init)   # écran de compte (4.4) et pop-up du jour (4.0) sautés
     p = ctx.new_page(); p.on("pageerror", lambda e: errs.append(str(e)))
     p.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
     return b, p

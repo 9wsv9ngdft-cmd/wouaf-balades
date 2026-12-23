@@ -1339,7 +1339,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-14.123120";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-23.165747";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -4530,20 +4530,29 @@
     const fh = store.get("wouaf-fhome", null), hu = weekHunt(), t = (store.get("wouaf-tresor", []) || []).find(x => x.wk === wk);
     let clouds = [];
     try{ const j = await (await api("/clouds", supAuth())).json(); clouds = ((j && j.clouds) || []).filter(c => c.day === dayKey(Date.now())); }catch(e){}
-    const tTxt = t ? `✅ Trésor trouvé cette semaine par <b>${escN(t.by)}</b> (le prochain arrive lundi).` : hu ? `🏴‍☠️ Trésor pas encore trouvé${fixed ? " · 📌 placé à la main" : " · placé tout seul sur une rue ouverte"}.` : "🏴‍☠️ Pas encore de trésor : place d'abord la maison.";
+    // 📍 cachettes posées à l'avance (23/12) : liste gardée sur le serveur, lue seulement ici (jamais envoyée aux promeneurs)
+    let stash = null;
+    try{ const r = await api("/stash", supAuth()); if (r.ok) stash = (await r.json()).list || []; }catch(e){}
+    const nOf = k => (stash || []).filter(x => x.k === k).length, gN = nOf("g"), sN = nOf("s");
+    const tTxt = t ? `✅ Trésor trouvé cette semaine par <b>${escN(t.by)}</b> (le prochain arrive lundi).` : hu ? `🏴‍☠️ Trésor pas encore trouvé${fixed ? (hp.stash ? " · 📍 tiré dans tes cachettes" : " · 📌 placé à la main") : " · placé tout seul sur une rue ouverte"}.` : "🏴‍☠️ Pas encore de trésor : place d'abord la maison.";
     const hTxt = fh ? "🏠 Maison de la famille placée (arrondie à ~200 m)." : "🏠 Pas encore de maison de la famille : chaque téléphone prend sa 1re balade.";
     const cTxt = clouds.length ? `☁️ Coffre chaud aujourd'hui : ${clouds.map(c => escN(c.w)).join(", ")}.` : "☁️ Aucun coffre chaud aujourd'hui.";
-    const sv = silverSrv(), svTxt = !sv ? "🥈 Pas de cadeau argenté : touche la carte puis « Cadeau argenté ici » (250 clebsous, un seul gagnant)." : sv.by ? `🥈 Cadeau argenté trouvé par <b>${escN(sv.by)}</b>. Tu peux en poser un nouveau.` : "🥈 Cadeau argenté posé, pas encore trouvé (il reste jusqu'à ce qu'on le trouve).";
+    const sv = silverSrv(), svTxt = !sv ? (sN ? "🥈 Pas de cadeau argenté en ce moment : le prochain sera tiré lundi dans tes cachettes." : "🥈 Pas de cadeau argenté : touche la carte puis « Cadeau argenté ici » (250 clebsous, un seul gagnant).") : sv.by ? `🥈 Cadeau argenté trouvé par <b>${escN(sv.by)}</b>. ${sN ? "Le prochain sera tiré lundi dans tes cachettes." : "Tu peux en poser un nouveau."}` : `🥈 Cadeau argenté posé${sv.stash ? " (tiré dans tes cachettes)" : ""}, pas encore trouvé (il reste jusqu'à ce qu'on le trouve).`;
+    const pl = (n, w) => `<b>${n}</b> ${w}${n > 1 ? "s" : ""}`;
+    const stTxt = () => { const g = nOf("g"), v = nOf("s"); return stash == null ? "📍 Cachettes : liste pas chargée (réseau ?)." : (g || v) ? `📍 Tes cachettes : ${pl(g, "dorée")} · ${pl(v, "argentée")}. Chaque lundi, l'appli tire le trésor dans tes dorées${v ? " et, s'il a été trouvé, un nouveau cadeau argenté dans tes argentées" : ""} (pas deux fois la même avant que toutes soient sorties).`
+      : "📍 Pas encore de cachettes : pose-en une vingtaine à l'avance avec « Poser des cachettes » sous la carte, et l'appli en tirera une chaque lundi."; };
     openSheet(`<h2>🗺️ Carte du superviseur</h2>
-      <p class="howto" style="margin-top:0">${tTxt}<br>${hTxt}<br>${cTxt}<br>${svTxt}</p>
-      <div id="tmap" style="height:44vh;border-radius:14px;overflow:hidden"></div>
+      <p class="howto" style="margin-top:0">${tTxt}<br>${hTxt}<br>${cTxt}<br>${svTxt}<br><span id="tmStTxt">${stTxt()}</span></p>
+      <div id="tmap" style="height:56vh;border-radius:14px;overflow:hidden"></div>
       <p id="tmS" role="status" class="howto" style="text-align:center">Touche la carte pour choisir un endroit.</p>
-      <div class="btns"><button id="tmOk" disabled>🏴‍☠️ Mettre le trésor ici</button><button class="ghost" id="tmSv" disabled>🥈 Cadeau argenté ici</button>${sv && !sv.by ? `<button class="ghost" id="tmSvX">🗑️ Retirer le cadeau argenté</button>` : ""}<button class="ghost" id="tmHome" disabled>🏠 Mettre la maison ici</button>
-        <button class="ghost" id="tmHere">📍 Je suis à la maison</button>${fixed ? `<button class="ghost" id="tmAuto">↩️ Trésor automatique</button>` : ""}<button class="ghost" id="tmBack">← Superviseur</button></div>`);
+      <div class="btns" id="tmStash"><button class="ghost" id="tmMg" aria-pressed="false">📍 Poser des cachettes dorées</button><button class="ghost" id="tmMs" aria-pressed="false">📍 Poser des cachettes argentées</button><button class="ghost" id="tmCx" style="display:none;color:#c8452f">🗑️ Retirer cette cachette</button>${!t ? `<button class="ghost" id="tmDg"${gN ? "" : ` style="display:none"`}>🎲 Tirer le trésor maintenant</button>` : ""}<button class="ghost" id="tmDs"${sN ? "" : ` style="display:none"`}>🎲 Tirer un cadeau argenté maintenant</button></div>
+      <div class="btns" id="tmMain"><button id="tmOk" disabled>🏴‍☠️ Mettre le trésor ici</button><button class="ghost" id="tmSv" disabled>🥈 Cadeau argenté ici</button>${sv && !sv.by ? `<button class="ghost" id="tmSvX">🗑️ Retirer le cadeau argenté</button>` : ""}<button class="ghost" id="tmHome" disabled>🏠 Mettre la maison ici</button>
+        <button class="ghost" id="tmHere">📍 Je suis à la maison</button>${fixed ? `<button class="ghost" id="tmAuto">↩️ Trésor automatique</button>` : ""}</div>
+      <div class="btns"><button class="ghost" id="tmBack">← Superviseur</button></div>`);
     $("#tmBack").onclick = sheetSupMenu;
     try{ if (huntMap) huntMap.remove(); }catch(e){} huntMap = null;
     if (!$("#tmap") || typeof L === "undefined") return;
-    huntMap = L.map("tmap", { zoomControl:true });
+    huntMap = L.map("tmap", { zoomControl:true, keyboard:false });   // keyboard:false : sinon toucher la carte lui donne le focus et la fiche défile sous le doigt (le toucher d'une cachette tombait à côté)
     L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", { maxZoom: 19, subdomains:"abc", attribution:"© OpenStreetMap" }).addTo(huntMap); planMap(huntMap);
     const ic = (h, w) => L.divIcon({ className:"hpin", html: h, iconSize:[w || 30, 30] }), pts = [];
     if (game.home){ L.marker([game.home.lat, game.home.lon], { icon: ic("🏠"), interactive:false, keyboard:false }).addTo(huntMap); pts.push([game.home.lat, game.home.lon]); }
@@ -4552,11 +4561,55 @@
       L.marker([c.lat, c.lon], { icon: L.divIcon({ className:"hpin", html:`<span style="font-size:12px;font-weight:700;background:#fff;border-radius:8px;padding:1px 6px;white-space:nowrap">💰 ${escN(c.w)}</span>`, iconSize:[90, 20] }), interactive:false, keyboard:false }).addTo(huntMap);
       pts.push([c.lat, c.lon]);
     }
-    let pick = null, mk = null, pin = null;
+    let pick = null, mk = null, pin = null, selC = null, mode = null;
     const setPick = ll => {
-      pick = { lat: ll.lat, lon: ll.lng };
+      pick = { lat: ll.lat, lon: ll.lng }; selC = null; $("#tmCx").style.display = "none";
       if (!t) $("#tmOk").disabled = false; $("#tmHome").disabled = false; $("#tmSv").disabled = false;
       $("#tmS").textContent = "📍 Endroit choisi : trésor, cadeau argenté ou maison ?";
+    };
+    // 📍 les cachettes : rond doré / argenté (plus gros et cerclé = celle tirée en ce moment) ; toucher = la choisir pour la retirer
+    const cMk = {};
+    const drawC = c => {
+      const now = c.k === "g" ? !!(hp && hp.wk === wk && hp.stash === c.id) : !!(sv && !sv.by && sv.stash === c.id);
+      const m = L.circleMarker([c.lat, c.lon], { radius: now ? 10 : 7, color: now ? "#2b2b2b" : "#fff", weight: 2, fillColor: c.k === "g" ? "#e0b21f" : "#a3adb6", fillOpacity: 1, bubblingMouseEvents: false }).addTo(huntMap);
+      m.on("click", () => {
+        selC = c; pick = null; if (pin){ huntMap.removeLayer(pin); pin = null; }
+        ["#tmOk", "#tmHome", "#tmSv"].forEach(id => { $(id).disabled = true; });
+        $("#tmCx").style.display = "";
+        $("#tmS").textContent = `📍 Cachette ${c.k === "g" ? "dorée" : "argentée"}${now ? " (tirée en ce moment)" : ""} · sortie ${c.r || 0} fois. Tu peux la retirer.`;
+      });
+      cMk[c.id] = m;
+    };
+    for (const c of stash || []){ drawC(c); pts.push([c.lat, c.lon]); }
+    const counts = () => {
+      $("#tmStTxt").innerHTML = stTxt();
+      if ($("#tmDg")) $("#tmDg").style.display = nOf("g") ? "" : "none";
+      $("#tmDs").style.display = nOf("s") ? "" : "none";
+    };
+    // « Poser des cachettes » : chaque toucher sur la carte en pose une, sans recharger la fiche (la carte reste où elle est)
+    const setMode = k => {
+      mode = mode === k ? null : k; selC = null; $("#tmCx").style.display = "none";
+      if (pin){ huntMap.removeLayer(pin); pin = null; } pick = null; ["#tmOk", "#tmHome", "#tmSv"].forEach(id => { $(id).disabled = true; });
+      [["#tmMg", "g", "dorées"], ["#tmMs", "s", "argentées"]].forEach(([id, kk, w]) => {
+        const b = $(id), on = mode === kk; b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.textContent = on ? `✋ Arrêter de poser (${w})` : `📍 Poser des cachettes ${w}`;
+        b.style.boxShadow = on ? `inset 0 0 0 3px ${kk === "g" ? "#e0b21f" : "#a3adb6"}` : "";
+      });
+      $("#tmS").textContent = mode ? `👆 Touche la carte à chaque endroit choisi : une cachette ${mode === "g" ? "dorée" : "argentée"} par toucher. Touche un rond pour le retirer.` : "Touche la carte pour choisir un endroit.";
+    };
+    const stashCall = async (body, ok) => {
+      try{
+        const r = await api("/stash", Object.assign(supAuth(), body)), j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || "erreur");
+        stash = j.list || []; ok(j); counts();
+      }catch(e){ $("#tmS").textContent = e.message === "plein" ? "❌ 60 cachettes au plus : retires-en une d'abord." : "❌ Pas envoyé (réseau ?). Réessaie."; }
+    };
+    const addC = ll => {
+      const k = mode;
+      stashCall({ op:"add", k, lat: ll.lat, lon: ll.lng }, () => {
+        const c = stash[stash.length - 1]; if (c) drawC(c);
+        $("#tmS").textContent = `📍 Cachette ${k === "g" ? "dorée" : "argentée"} n° ${nOf(k)} posée. Touche encore la carte pour en poser une autre.`;
+      });
     };
     if (hu){
       const c = huntCloud(hu);
@@ -4571,7 +4624,7 @@
       L.marker([sv.lat, sv.lon], { icon: ic(sv.by ? "✅" : "🥈"), interactive:false, keyboard:false }).addTo(huntMap);
       pts.push([sv.lat, sv.lon], [c.lat, c.lon]);
     }
-    huntMap.on("click", e => { if (pin) pin.setLatLng(e.latlng); else pin = L.marker(e.latlng, { icon: ic("📍"), keyboard:false, interactive:false }).addTo(huntMap); setPick(e.latlng); });
+    huntMap.on("click", e => { if (mode){ addC(e.latlng); return; } if (pin) pin.setLatLng(e.latlng); else pin = L.marker(e.latlng, { icon: ic("📍"), keyboard:false, interactive:false }).addTo(huntMap); setPick(e.latlng); });
     const fit = () => { if (pts.length > 1) huntMap.fitBounds(L.latLngBounds(pts), { padding:[30, 30], maxZoom:16 }); else if (pts.length) huntMap.setView(pts[0], 15); };
     if (pts.length) fit();
     else {
@@ -4584,13 +4637,17 @@
       try{
         const r = await api(path, Object.assign(supAuth(), body)), j = await r.json();
         if (!r.ok || !j.ok) throw new Error(j.error || "erreur");
-        if (path === "/home-set"){ store.set("wouaf-fhome", j.home || null); store.set("wouaf-hpos", null); applyFamilyHome(); }
+        if (path === "/stash"){ if ("hpos" in j) store.set("wouaf-hpos", j.hpos || null); if ("silver" in j) store.set("wouaf-silver", j.silver || null); }
+        else if (path === "/home-set"){ store.set("wouaf-fhome", j.home || null); store.set("wouaf-hpos", null); applyFamilyHome(); }
         else if (path === "/silver-set") store.set("wouaf-silver", j.silver || null);
         else store.set("wouaf-hpos", j.hpos || null);
         weekHunt(); snapHunt(); try{ drawItems(); }catch(e){}
         toast(msg, 4000);
         openHuntAdmin();
-      }catch(e){ $("#tmS").textContent = "❌ Pas envoyé (réseau ?). Réessaie."; }
+      }catch(e){
+        const M = { plein: "❌ 60 cachettes au plus : retires-en une d'abord.", found: "❌ Le trésor de cette semaine est déjà trouvé : le prochain sera tiré lundi.", empty: "❌ Pas de cachette de ce genre." };
+        $("#tmS").textContent = M[e.message] || "❌ Pas envoyé (réseau ?). Réessaie.";
+      }
     };
     let homeArm = 0;
     const setHome = q => {
@@ -4601,6 +4658,15 @@
     $("#tmHome").onclick = () => { if (pick) setHome(pick); };
     $("#tmSv").onclick = () => { if (pick) send("/silver-set", { lat: pick.lat, lon: pick.lon }, "🥈 Cadeau argenté posé : 250 clebsous, un seul gagnant."); };
     if ($("#tmSvX")) $("#tmSvX").onclick = () => send("/silver-set", { clear: 1 }, "🗑️ Cadeau argenté retiré.");
+    $("#tmMg").onclick = () => setMode("g");
+    $("#tmMs").onclick = () => setMode("s");
+    $("#tmCx").onclick = () => { const c = selC; if (c) stashCall({ op:"del", id: c.id }, () => {
+      if (cMk[c.id]){ huntMap.removeLayer(cMk[c.id]); delete cMk[c.id]; }
+      selC = null; $("#tmCx").style.display = "none"; $("#tmS").textContent = "🗑️ Cachette retirée.";
+    }); };
+    const armed = {}, twice = (k, msg, go) => { if (Date.now() - (armed[k] || 0) > 4000){ armed[k] = Date.now(); $("#tmS").textContent = msg; return; } go(); };
+    if ($("#tmDg")) $("#tmDg").onclick = () => twice("g", "⚠️ Le trésor de la semaine va changer de place pour tout le monde. Touche encore pour confirmer.", () => send("/stash", { op:"draw", k:"g" }, "🎲 Nouveau trésor tiré dans tes cachettes."));
+    $("#tmDs").onclick = () => sv && !sv.by ? twice("s", "⚠️ Le cadeau argenté actuel sera remplacé. Touche encore pour confirmer.", () => send("/stash", { op:"draw", k:"s" }, "🎲 Nouveau cadeau argenté tiré dans tes cachettes.")) : send("/stash", { op:"draw", k:"s" }, "🎲 Nouveau cadeau argenté tiré dans tes cachettes.");
     $("#tmHere").onclick = () => {
       if (!navigator.geolocation){ $("#tmS").textContent = "❌ Position non disponible sur ce téléphone."; return; }
       $("#tmS").textContent = "📍 Je cherche ta position…";
@@ -10073,7 +10139,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.24";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.25";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",

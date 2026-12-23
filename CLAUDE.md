@@ -1111,3 +1111,18 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - Appli à part (dépôt `kiwi-ecoute`, https://9wsv9ngdft-cmd.github.io/kiwi-ecoute/) ; **rien de commun avec Wouaf**, aucune donnée KV. Bloc « RADIO » juste avant `export default` dans le Worker.
 - Une page https ne peut pas ouvrir les récepteurs publics (`ws://`) : `GET /radio/etat?h=` (place libre ? + `ts` de `/VER`), `/radio/ws?h=&t=&s=son|bande` (WebSocket relié tel quel),
   `/radio/avions` (secours d'airplanes.live). Seulement les hôtes de `RADIO_KIWI` (Europe, plus 26 récepteurs de 10 autres régions du monde depuis le 23/12) / `RADIO_OWRX`, seulement avec l'origine `https://9wsv9ngdft-cmd.github.io`. Test : `tests/radio.test.mjs`.
+
+## Version 4.9.25 « Croquette » (APP_NUM 64, libellé 4.9.25 ; idée d'Éric le 23/12, choix faits le même jour, « code directement » ; l'accord « Vas-y » d'Éric est demandé avant la mise en ligne)
+- 📍 **Cachettes du superviseur** : Éric pose à l'avance ~20 cachettes, chacune 🏴‍☠️ dorée ou 🥈 argentée, et n'a plus à repenser au trésor chaque semaine.
+  Worker : KV `stash` = `{ list:[{ id, k:"g"|"s", lat, lon, at, r }], gwk, swk, gl, sl }` (`r` = fois tirée, `gwk` / `swk` = semaine du dernier tirage, `gl` / `sl` = dernière tirée) ;
+  `POST /stash` (superviseur seulement) : `list` (défaut) · `add { k, lat, lon }` (60 au plus, `STASH_MAX`) · `del { id }` · `draw { k }` (tirer maintenant). **La liste ne quitte jamais le serveur** :
+  les téléphones ne reçoivent que la cachette tirée, dans `hpos` (+ `stash: id`) et `spos` comme avant (même code des promeneurs, rien à changer chez eux).
+- 🎲 **Tirage du lundi** (`stashTick`, à chaque `GET /pause` et à chaque passage du cron ; une lecture KV tant que la semaine ne change pas) : une dorée au hasard pour le trésor de la semaine,
+  sauf trésor déjà posé à la main ou déjà tiré pour la semaine (une position automatique est remplacée ; jamais si le trésor est trouvé) ; cadeau argenté trouvé ou retiré → nouveau tiré
+  parmi les argentées **le lundi suivant** (choix d'Éric). `stashPick` : parmi celles tirées le moins de fois, jamais la dernière s'il y a le choix (pas deux fois la même avant que toutes soient sorties) ;
+  une nouvelle cachette prend le compte le plus bas de son genre. 1re cachette d'un genre : tirages à partir du lundi suivant (ou « Tirer maintenant »). La remise à zéro garde les cachettes et retire tout de suite.
+- App (`openHuntAdmin`) : texte « Tes cachettes : N dorées · M argentées » (`#tmStTxt`) ; ronds dorés / gris sur la carte (plus gros et cerclés de noir = tirée en ce moment) ;
+  **« 📍 Poser des cachettes dorées / argentées »** (`#tmMg`, `#tmMs`, `setMode`) : chaque toucher sur la carte en pose une, sans recharger la fiche ; toucher un rond → « 🗑️ Retirer cette cachette » (`#tmCx`) ;
+  « 🎲 Tirer le trésor / un cadeau argenté maintenant » (`#tmDg`, `#tmDs`, deux touchers si ça remplace quelque chose). Carte plus haute (56 vh), boutons dans la fiche, seul « ← Superviseur » en bas.
+- 🐛 Carte du superviseur : `keyboard:false` (sinon le 1er toucher lui donnait le focus, la fiche défilait sous le doigt et le toucher tombait ailleurs).
+- Tests : `tests/stash.test.mjs` (Worker), `tests/e2e_v81.py` (vraie carte : `tests/build-leaflet.sh`). `e2e_v43` / `e2e_v44` remis à jour (écran de compte de la 4.4 et pop-up du jour sautés) : verts.

@@ -484,6 +484,50 @@ async function silverView(env){
   return Object.assign({}, sp, { by: sp.by || (await env.WOUAF.get("sv:" + sp.id)) || null });
 }
 
+// 📍 cachettes du superviseur (23/12, idée d'Éric) : il pose à l'avance ~20 cachettes, chacune « g » (trésor doré) ou « s » (cadeau argenté).
+// KV « stash » = { list:[{ id, k, lat, lon, at, r }], gwk, swk, gl, sl } : r = nombre de fois tirée, gwk / swk = semaine du dernier tirage, gl / sl = dernière tirée.
+// La liste ne quitte jamais le serveur (seulement pour le superviseur) : les téléphones ne reçoivent que la cachette tirée (« hpos » / « spos », comme avant).
+// Chaque lundi (4 h, journée de l'app) : une dorée au hasard pour le trésor de la semaine (sauf trésor posé à la main pour cette semaine) ;
+// cadeau argenté trouvé ou retiré → un nouveau tiré parmi les argentées le lundi suivant. Pas deux fois la même tant que toutes ne sont pas sorties.
+const STASH_MAX = 60;
+function stashPick(st, k){
+  const l = st.list.filter(x => x.k === k); if (!l.length) return null;
+  const min = Math.min(...l.map(x => x.r || 0)), last = k === "g" ? st.gl : st.sl;
+  let c = l.filter(x => (x.r || 0) === min); if (c.length > 1) c = c.filter(x => x.id !== last);
+  const e = c[Math.floor(Math.random() * c.length)]; e.r = (e.r || 0) + 1;
+  if (k === "g") st.gl = e.id; else st.sl = e.id;
+  return e;
+}
+async function stashGold(env, st, now){   // trésor de la semaine tiré dans les cachettes dorées (jamais s'il est déjà trouvé)
+  const wk = weekKey(now);
+  if (await env.WOUAF.get("t:" + wk)) return { error:"found" };
+  const e = stashPick(st, "g"); if (!e) return { error:"empty" };
+  const hpos = { wk, lat: e.lat, lon: e.lon, at: now, stash: e.id };
+  await env.WOUAF.put("hpos", JSON.stringify(hpos));
+  return { hpos };
+}
+async function stashSilver(env, st, now){   // nouveau cadeau argenté tiré dans les cachettes argentées (nouvel identifiant = nouveau cadeau)
+  const e = stashPick(st, "s"); if (!e) return { error:"empty" };
+  const spos = { id: now.toString(36), lat: e.lat, lon: e.lon, at: now, stash: e.id };
+  await env.WOUAF.put("spos", JSON.stringify(spos));
+  return { silver: Object.assign({}, spos, { by: null }) };
+}
+// appelé à chaque GET /pause et à chaque passage du cron : ne fait rien (une lecture) tant que la semaine ne change pas
+async function stashTick(env, now){
+  const st = await env.WOUAF.get("stash", "json"); if (!st || !Array.isArray(st.list) || !st.list.length) return;
+  const wk = weekKey(now); let ch = false;
+  if (st.gwk !== wk){ st.gwk = wk; ch = true;
+    if (st.list.some(x => x.k === "g")){
+      const cur = await env.WOUAF.get("hpos", "json");
+      if (!(cur && cur.wk === wk && !cur.auto)) await stashGold(env, st, now);   // déjà posé à la main ou déjà tiré pour cette semaine : on garde
+    }
+  }
+  if (st.swk !== wk){ st.swk = wk; ch = true;
+    if (st.list.some(x => x.k === "s")){ const sv = await silverView(env); if (!sv || sv.by) await stashSilver(env, st, now); }
+  }
+  if (ch) await env.WOUAF.put("stash", JSON.stringify(st));
+}
+
 // 🏆 Trophées de Roxy du mois (v3.8) : calculés une fois, au 1er du mois, avec les chiffres déjà envoyés (60 dernières balades de chaque promeneur),
 // puis gardés dans KV « hon:AAAA-MM » pour le palmarès de l'année. Aucune position, aucun trajet. Éric (testeur) est exclu.
 const TROPHY_DEFS = [
@@ -907,6 +951,7 @@ export default {
     if (req.method === "GET" && path === "/ecran.json") return new Response(JSON.stringify(await ecranJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
     if (req.method === "GET" && path === "/meteo.json") return new Response(JSON.stringify(await metJson(env, new URL(req.url).searchParams.get("r") || "jour", Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
     if (req.method === "GET" && path === "/ecran") return new Response(await ecranTxt(env, Date.now()), { headers: Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, CORS) });
+    if (req.method === "GET" && path === "/pause"){ try{ await stashTick(env, Date.now()); }catch(e){} }   // 📍 tirage du lundi dans les cachettes
     if (req.method === "GET" && path === "/pause") return json({ pauses: (await env.WOUAF.get("pauses", "json")) || [], boosts: (await env.WOUAF.get("boosts", "json")) || [], last: await env.WOUAF.get("last", "json"), reset: (await env.WOUAF.get("reset", "json")) || 0, treasure: await treasures(env), record: await env.WOUAF.get("rec:" + isoDay(Date.now()).slice(0, 7), "json"), explo: await explorers(env, Date.now()), fam: await famGet(env), paid: await paidMap(env), hpos: await env.WOUAF.get("hpos", "json"), home: await env.WOUAF.get("home", "json"), opts: (await env.WOUAF.get("opts", "json")) || {}, silver: await silverView(env), names: await namesGet(env), signup: (await env.WOUAF.get("signup")) !== "closed" });
     if (req.method !== "POST") return json({ error:"not found" }, 404);
     let b; try{ b = JSON.parse(await req.text()); }catch(e){ return json({ error:"bad json" }, 400); }
@@ -1059,7 +1104,7 @@ export default {
       const eur = Math.max(0, Math.min(200, +b.eur || 0));
       return json({ ok: await payPut(env, b.walker, b.wk, { eur: Math.round(eur * 100) / 100, at: Date.now() }) });
     }
-    if (path === "/check" || path === "/pause" || path === "/boost" || path === "/dash" || path === "/pay-mark" || path === "/restore" || path === "/adjust" || path === "/reset" || path === "/void" || path === "/alert-resolve" || path === "/duel-admin" || path === "/hunt-move" || path === "/silver-set" || path === "/home-set" || path === "/clouds" || path === "/bugs" || path === "/bug-done" || path === "/bug-img" || path === "/acc-list" || path === "/acc-open" || path === "/acc-reset" || path === "/opts-set"){
+    if (path === "/check" || path === "/pause" || path === "/boost" || path === "/dash" || path === "/pay-mark" || path === "/restore" || path === "/adjust" || path === "/reset" || path === "/void" || path === "/alert-resolve" || path === "/duel-admin" || path === "/hunt-move" || path === "/silver-set" || path === "/stash" || path === "/home-set" || path === "/clouds" || path === "/bugs" || path === "/bug-done" || path === "/bug-img" || path === "/acc-list" || path === "/acc-open" || path === "/acc-reset" || path === "/opts-set"){
       // routes superviseur : jeton d'Éric OU code superviseur (20 essais ratés par jour au plus)
       const fk = "fails:" + isoDay(Date.now()), fails = +((await env.WOUAF.get(fk)) || 0);
       if (fails >= 20) return json({ error:"too many" }, 429);
@@ -1116,6 +1161,28 @@ export default {
         await env.WOUAF.put("spos", JSON.stringify(spos));
         return json({ ok:true, silver: Object.assign({}, spos, { by: null }) });
       }
+      if (path === "/stash"){   // 📍 cachettes du superviseur : list (défaut) · add { k:"g"|"s", lat, lon } · del { id } · draw { k } = tirer maintenant
+        const st = (await env.WOUAF.get("stash", "json")) || { list: [] }, now = Date.now(), wk = weekKey(now), out = { ok:true };
+        if (!Array.isArray(st.list)) st.list = [];
+        if (b.op === "add"){
+          const lat = +b.lat, lon = +b.lon, k = b.k === "s" ? "s" : "g";
+          if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return json({ error:"bad position" }, 400);
+          if (st.list.length >= STASH_MAX) return json({ error:"plein" }, 400);
+          const same = st.list.filter(x => x.k === k);
+          if (!same.length){ if (k === "g") st.gwk = wk; else st.swk = wk; }   // 1re cachette de ce genre : les tirages commencent lundi prochain (ou « tirer maintenant »)
+          st.list.push({ id: now.toString(36) + Math.random().toString(36).slice(2, 5), k, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, at: now,
+            r: same.length ? Math.min(...same.map(x => x.r || 0)) : 0 });   // une nouvelle cachette sort au prochain tour, sans passer devant tout le monde
+        }
+        else if (b.op === "del") st.list = st.list.filter(x => x.id !== String(b.id || ""));
+        else if (b.op === "draw"){
+          const k = b.k === "s" ? "s" : "g", r = k === "g" ? await stashGold(env, st, now) : await stashSilver(env, st, now);
+          if (r.error) return json({ error: r.error }, 400);
+          if (k === "g") st.gwk = wk; else st.swk = wk;
+          Object.assign(out, r);
+        }
+        if (b.op === "add" || b.op === "del" || b.op === "draw") await env.WOUAF.put("stash", JSON.stringify(st));
+        return json(Object.assign(out, { list: st.list, gwk: st.gwk || null, swk: st.swk || null }));
+      }
       if (path === "/hunt-move"){   // 🏴‍☠️ trésor de la semaine, le même pour tout le monde : placé à la main par Éric, ou publié tout seul par son téléphone (auto) ;
         // clear = placement automatique. Une position automatique ne remplace jamais une position choisie à la main (ni une autre position automatique de la même semaine).
         if (b.clear){ await env.WOUAF.delete("hpos"); return json({ ok:true, hpos:null }); }
@@ -1155,6 +1222,7 @@ export default {
       if (path === "/reset"){   // 🧹 remise à zéro de tout le monde : chiffres, sauvegardes, corrections, trésor. On garde rappels, pauses, jours bonus
         const n = (await wipe(env, "d:")) + (await wipe(env, "b:")) + (await wipe(env, "a:")) + (await wipe(env, "t:")) + (await wipe(env, "duo:")) + (await wipe(env, "rec:")) + (await wipe(env, "use:")) + (await wipe(env, "cl:")) + (await wipe(env, "sv:")) + (await wipe(env, "hon:"));
         await env.WOUAF.delete("fam"); await env.WOUAF.delete("live"); await env.WOUAF.delete("hpos"); await env.WOUAF.delete("spos");
+        { const st = await env.WOUAF.get("stash", "json"); if (st){ delete st.gwk; delete st.swk; await env.WOUAF.put("stash", JSON.stringify(st)); } }   // 📍 cachettes gardées, nouveau tirage dès la prochaine ouverture
         await env.WOUAF.delete("duels");
         await env.WOUAF.delete("last"); await env.WOUAF.delete("alerts"); await env.WOUAF.delete("pays");
         const reset = Date.now();
@@ -1420,6 +1488,6 @@ export default {
     // v4.9.24 : les trophées des mois finis ne se figent qu'une fois par jour (vers 4 h) : chaque passage les relisait (2 listes de la KV),
     // soit ~190 des 1 000 listes par jour du plan gratuit de Cloudflare. GET /honors les fige aussi à la demande (carte du 1er du mois).
     const daily = lt.h === 4 && lt.min < 15;
-    ctx.waitUntil(Promise.all([run(env, t), getDuels(env, t), flairs(env, t), daily ? honorsAll(env, t) : null]));
+    ctx.waitUntil(Promise.all([run(env, t), getDuels(env, t), flairs(env, t), daily ? honorsAll(env, t) : null, stashTick(env, t).catch(() => {})]));
   }
 };
