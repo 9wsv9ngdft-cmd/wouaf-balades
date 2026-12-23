@@ -798,7 +798,13 @@ async function metJson(env, r, now){
 const RADIO_FROM = "https://9wsv9ngdft-cmd.github.io";
 const RADIO_KIWI = new Set(["f5nkp.freeboxos.fr:8073", "f1ubl.ddns.net:80", "f1jeksdr1.ddns.net:8073", "sdr.mimosys.net:8074", "kiwisdr-mg.dyndns.org:8073",
   "astw.proxy.kiwisdr.com:8073", "nordheide2.proxy.kiwisdr.com:8073", "kiwisdr.ddnss.de:8073", "pi3zvl.proxy.kiwisdr.com:8073", "hb9rlm.ddns.net:8073",
-  "wildmountain.ham-radio-op.net:8073", "kiwi.ea2rcf.org:8073", "kiwisdr.g0dub.uk:8073", "argyllsdr.ddns.net:8073", "i1fqh.proxy.kiwisdr.com:8073"]);
+  "wildmountain.ham-radio-op.net:8073", "kiwi.ea2rcf.org:8073", "kiwisdr.g0dub.uk:8073", "argyllsdr.ddns.net:8073", "i1fqh.proxy.kiwisdr.com:8073",
+  // récepteurs d'autres pays (23/12)
+  "kiwisdr.k3fef.com:8073", "sdr.k1vl.com:8073", "sigmasdr.ddns.net:8073", "sdr.hfunderground.com:8074", "kiwisdr.kfsdr.com:8073", "kiwisdr.kfsdr.com:8076",
+  "kr6la.proxy.kiwisdr.com:8073", "jj8ntm.proxy.kiwisdr.com:8073", "ja5fp2.proxy.kiwisdr.com:8073", "sdrsapporo.ddns.net:8073", "jk1lot.ham-radio-op.net:8073",
+  "sdr.ironstonerange.com:8075", "kiwisdr.areg.org.au:8074", "22545.proxy.kiwisdr.com:8073", "barossa.servebeer.com:8073", "sdr.rogerh.co.nz:8073",
+  "zl2p-3.proxy.kiwisdr.com:8073", "kiwisdr.owdjim.gen.nz:8073", "zl2aiu.proxy.kiwisdr.com:8073", "zr6aic.giga.co.za:8073", "kiwisdr.r7d.xyz:8073",
+  "lu4aa.proxy.kiwisdr.com:8073", "ce4ktm.proxy.kiwisdr.com:8073", "vu2cpl.ddns.net:8073", "mauisdr.wsprdaemon.org:8073", "ea8bfk.ddns.net:8075"]);
 const RADIO_OWRX = new Set(["f1ubl.ddns.net:8073", "f5nkp.freeboxos.fr:8173"]);
 const RADIO_CORS = { "Access-Control-Allow-Origin": RADIO_FROM, "Vary": "Origin", "Cache-Control": "no-store" };
 const radioTxt = (t, status, type) => new Response(t, { status: status || 200, headers: Object.assign({ "Content-Type": type || "text/plain; charset=utf-8" }, RADIO_CORS) });
