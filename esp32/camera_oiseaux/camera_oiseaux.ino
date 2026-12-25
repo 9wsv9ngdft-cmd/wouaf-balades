@@ -33,7 +33,7 @@ const char *WIFI_MOT_DE_PASSE = "MOT_DE_PASSE";
 // ---------- Réglages ----------
 const framesize_t TAILLE = FRAMESIZE_SVGA;       // 800x600 ; si ça saccade : FRAMESIZE_VGA
 const int QUALITE = 12;                          // 10 = plus beau et plus lourd, 20 = plus léger
-const int IMAGES_PAR_SECONDE = 10;               // baisser si la carte chauffe trop
+const int IMAGES_PAR_SECONDE = 5;                // 10 = plus fluide, mais la carte chauffe plus
 const bool RETOURNER = false;                    // true si l'image est à l'envers
 const int VOLUME = 8;                            // son trop faible : 16 ; son qui sature : 4
 
@@ -328,6 +328,7 @@ bool demarrerCamera() {
 }
 
 void setup() {
+  setCpuFrequencyMhz(160);                       // au lieu de 240 : chauffe moins
   Serial.begin(115200);
   delay(1500);
   Serial.println("\nCaméra à oiseaux");
