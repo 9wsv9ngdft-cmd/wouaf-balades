@@ -327,6 +327,23 @@ bool demarrerCamera() {
   return true;
 }
 
+// Wi-Fi absent ou refusé par la box : nouvel essai complet toutes les 20 s, redémarrage au bout de 10 min.
+void garderWifi() {
+  static uint32_t vu = millis(), essai = millis();
+  uint32_t t = millis();
+  if (WiFi.status() == WL_CONNECTED) {
+    vu = essai = t;
+    return;
+  }
+  if (t - vu > 600000) ESP.restart();
+  if (t - essai < 20000) return;
+  essai = t;
+  Serial.println("\nWi-Fi : nouvel essai");
+  WiFi.disconnect();
+  delay(200);
+  WiFi.begin(WIFI_NOM, WIFI_MOT_DE_PASSE);
+}
+
 void setup() {
   setCpuFrequencyMhz(160);                       // au lieu de 240 : chauffe moins
   Serial.begin(115200);
@@ -348,6 +365,7 @@ void setup() {
   WiFi.begin(WIFI_NOM, WIFI_MOT_DE_PASSE);
   Serial.print("Wi-Fi");
   while (WiFi.status() != WL_CONNECTED) {
+    garderWifi();
     delay(500);
     Serial.print(".");
   }
@@ -365,6 +383,7 @@ void setup() {
 }
 
 void loop() {
+  garderWifi();
   page.handleClient();
   delay(5);
 }
