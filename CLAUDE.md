@@ -1126,3 +1126,11 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   « 🎲 Tirer le trésor / un cadeau argenté maintenant » (`#tmDg`, `#tmDs`, deux touchers si ça remplace quelque chose). Carte plus haute (56 vh), boutons dans la fiche, seul « ← Superviseur » en bas.
 - 🐛 Carte du superviseur : `keyboard:false` (sinon le 1er toucher lui donnait le focus, la fiche défilait sous le doigt et le toucher tombait ailleurs).
 - Tests : `tests/stash.test.mjs` (Worker), `tests/e2e_v81.py` (vraie carte : `tests/build-leaflet.sh`). `e2e_v43` / `e2e_v44` remis à jour (écran de compte de la 4.4 et pop-up du jour sautés) : verts.
+
+## ☕ Brief du matin sur l'écran 7 pouces (26/12, demandé par Éric)
+- Rien de commun avec Wouaf. Worker `GET /brief.json` (public, `briefMake`) : météo 6 h, saint, soleil, pastilles (Seine, air, pollens, vacances zone C, férié), 12 titres (flux RSS lus en direct),
+  « ce jour-là » ; textes déjà mis en forme et limités aux lettres de la police ; KV `brief`, 10 min. Une source en panne = le reste s'affiche.
+- 📺 Bouton « franceinfo en direct » : `POST /brief/direct` (clé de la maison si `HOUSE_KEY` existe ; 1 par minute, 30 par jour ; KV `brfdir`) → notification web à tous les abonnés ;
+  `POST /brief/abo` (`{ sub, off? }`, KV `brfsub`, 20 au plus, ni nom ni position). Abonnement depuis la page du dépôt `briefing-matinal` (`js/notif.js`, `sw.js`), sans autre appli.
+- Écran : `esphome/ecran-brief.yaml` (ESPHome **sans Home Assistant**, aucun secret : Wi-Fi choisi depuis le téléphone par le réseau « Ecran-Brief »). Remplace `ecran-maison.yaml` sur la carte.
+- Test : `tests/brief.test.mjs`.

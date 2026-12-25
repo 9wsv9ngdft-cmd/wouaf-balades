@@ -1,0 +1,951 @@
+# ☕ Brief du matin sur l'écran Waveshare ESP32-S3-Touch-LCD-7 (800 × 480, tactile), avec ESPHome et SANS Home Assistant.
+# Heure, saint du jour, météo 6 h, Seine / air / pollens / vacances, actualités qui défilent, et un bouton « franceinfo en direct »
+# qui prévient tous les téléphones abonnés (notification de la page du briefing) : on touche la notification, la vidéo s'ouvre. Un QR code fait pareil sans rien installer.
+# Données : https://wouaf-notifs.6fgbcr2vtp.workers.dev/brief.json (rien de personnel).
+#
+# RIEN À REMPLIR DANS CE FICHIER. Wi-Fi : au premier démarrage, l'écran crée le réseau « Ecran-Brief » (le code s'affiche dessus) ;
+# on le rejoint avec le téléphone et on choisit le Wi-Fi de la maison. Il le retient.
+# Téléphones : chacun s'abonne sur https://9wsv9ngdft-cmd.github.io/briefing-matinal/ (« Activer »).
+# Toucher l'heure = éteindre l'écran ; toucher l'écran éteint = le rallumer. Toucher l'actualité = la suivante.
+substitutions:
+  code_wifi_secours: "bonjour-brief"   # affiché sur l'écran, sert seulement au réseau de réglage
+  cle: ""                              # seulement si le secret HOUSE_KEY existe un jour dans Cloudflare : la même clé
+
+esphome:
+  name: ecran-brief
+  friendly_name: Écran Brief
+  min_version: "2025.11.0"
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: maj_heure
+
+#<materiel>
+esp32:
+  variant: esp32s3
+  flash_size: 8MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    advanced:
+      enable_idf_experimental_features: true
+    sdkconfig_options:
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: y
+      # contre les lignes et l'image qui saute : le programme tourne depuis la PSRAM (voir correction-affichage-waveshare.md)
+      CONFIG_SPIRAM_XIP_FROM_PSRAM: y
+      CONFIG_ESP32S3_DATA_CACHE_64KB: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB: y
+      # le Wi-Fi prend sa mémoire dans la PSRAM (sinon « ESP_ERR_NO_MEM » au démarrage)
+      CONFIG_SPIRAM_USE_MALLOC: y
+      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y
+      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "4096"
+      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: "49152"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+ota:
+  - platform: esphome
+
+wifi:
+  reboot_timeout: 0s
+  ap:
+    ssid: "Ecran-Brief"
+    password: ${code_wifi_secours}
+    ap_timeout: 30s
+
+captive_portal:
+
+i2c:
+  sda: GPIO08
+  scl: GPIO09
+  id: bus_a
+
+ch422g:
+  - id: ch422g_hub
+
+output:
+  - platform: gpio
+    id: retroeclairage_sortie
+    pin:
+      ch422g: ch422g_hub
+      number: 2
+      mode:
+        output: true
+
+light:
+  - platform: binary
+    output: retroeclairage_sortie
+    id: retroeclairage
+    name: Écran allumé
+    restore_mode: ALWAYS_ON
+
+display:
+  - platform: mipi_rgb
+    model: ESP32-S3-TOUCH-LCD-7-800X480
+    id: ecran_7
+    update_interval: never
+    auto_clear_enabled: false
+    enable_pin:
+      ch422g: ch422g_hub
+      number: 6
+
+touchscreen:
+  platform: gt911
+  id: tactile
+  interrupt_pin: GPIO4
+  reset_pin:
+    ch422g: ch422g_hub
+    number: 1
+    mode: OUTPUT
+  # au lâcher (pas au toucher) : le doigt qui rallume l'écran n'appuie sur aucun bouton
+  on_release:
+    - if:
+        condition:
+          light.is_off: retroeclairage
+        then:
+          - light.turn_on: retroeclairage
+          - lvgl.resume:
+#</materiel>
+
+logger:
+
+time:
+  - platform: sntp
+    id: horloge
+    timezone: Europe/Paris
+    on_time_sync:
+      - script.execute: maj_heure
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: maj_heure
+
+http_request:
+  verify_ssl: false
+  timeout: 15s
+
+globals:
+  - id: donnees
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: n_i
+    type: int
+    restore_value: false
+    initial_value: "0"
+  - id: erreur
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+
+interval:
+  - interval: 15min
+    startup_delay: 20s
+    then:
+      - script.execute: telecharger
+  # pas encore de brief (démarrage, Wi-Fi tout juste réglé, panne) : on réessaie plus souvent
+  - interval: 30s
+    startup_delay: 8s
+    then:
+      - if:
+          condition:
+            lambda: return id(donnees).empty();
+          then:
+            - script.execute: telecharger
+      - script.execute: maj_etat
+  - interval: 12s
+    then:
+      - script.execute: news_suivante
+
+script:
+  - id: eteindre
+    then:
+      - light.turn_off: retroeclairage
+      - lvgl.pause:
+
+  - id: telecharger
+    mode: single
+    then:
+      - if:
+          condition: wifi.connected
+          then:
+            - http_request.get:
+                url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/brief.json
+                capture_response: true
+                max_response_buffer_size: 12288
+                on_response:
+                  then:
+                    - lambda: |-
+                        if (response->status_code == 200 && body.size() > 10 && body[0] == '{') { id(donnees) = body; id(erreur) = ""; }
+                        else id(erreur) = "Le serveur ne répond pas (" + std::to_string(response->status_code) + ")";
+                    - script.execute: dessiner
+                on_error:
+                  - lambda: id(erreur) = "Pas d'Internet pour l'instant";
+      - script.execute: maj_etat
+
+  - id: maj_heure
+    then:
+      - lambda: |-
+          auto t = id(horloge).now();
+          if (!t.is_valid()) return;
+          static const char *J[7] = { "Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi" };
+          static const char *M[12] = { "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre" };
+          char h[8]; snprintf(h, sizeof h, "%02d:%02d", t.hour, t.minute);
+          lv_label_set_text(id(l_heure), h);
+          std::string d = std::string(J[t.day_of_week - 1]) + " " + (t.day_of_month == 1 ? std::string("1er") : std::to_string(t.day_of_month)) + " " + M[t.month - 1];
+          lv_label_set_text(id(l_date), d.c_str());
+
+  # en bas à droite : heure du brief, ou ce qui manque
+  - id: maj_etat
+    then:
+      - if:
+          condition: wifi.connected
+          then:
+            - lambda: |-
+                std::string s = id(erreur);
+                if (s.empty() && !id(donnees).empty()) {
+                  time_t at = 0;
+                  json::parse_json(id(donnees), [&](JsonObject r) -> bool { at = r["at"].as<uint32_t>(); return true; });
+                  auto t = ESPTime::from_epoch_local(at);
+                  char b[40]; snprintf(b, sizeof b, "Brief de %d h %02d", t.hour, t.minute); s = b;
+                }
+                if (s.empty()) s = "Je prépare le brief…";
+                lv_label_set_text(id(l_etat), s.c_str());
+          else:
+            - lambda: |-
+                lv_label_set_text(id(l_etat), "Wi-Fi à régler : rejoins « Ecran-Brief »\navec ton téléphone, code ${code_wifi_secours}");
+
+  - id: dessiner
+    then:
+      - lambda: |-
+          if (id(donnees).empty()) return;
+          auto icone = [](int c, bool nuit) -> const char * {
+            if (c <= 0) return nuit ? "\U000F0594" : "\U000F0599";
+            if (c <= 2) return nuit ? "\U000F0F31" : "\U000F0595";
+            if (c == 45 || c == 48) return "\U000F0591";
+            if (c >= 95) return "\U000F0593";
+            if ((c >= 71 && c <= 77) || c == 85 || c == 86) return "\U000F0598";
+            if (c == 65 || c == 82 || c == 67) return "\U000F0596";
+            if (c >= 51) return "\U000F0597";
+            return "\U000F0590";
+          };
+          json::parse_json(id(donnees), [&](JsonObject r) -> bool {
+            JsonObject w = r["wx"];
+            std::string s = r["saint"].as<std::string>();
+            if (!s.empty()) s = "Saint du jour : " + s;
+            if (!w.isNull()) {
+              if (!s.empty()) s += "\n";
+              s += "Soleil " + w["up"].as<std::string>() + " – " + w["dn"].as<std::string>();
+              lv_label_set_text(id(l_ico), icone(w["c"].as<int>(), w["n"].as<int>()));
+              lv_label_set_text(id(l_temp), (std::to_string(w["t"].as<int>()) + "°").c_str());
+              std::string m = "ressenti " + std::to_string(w["f"].as<int>()) + "°\n" + std::to_string(w["mn"].as<int>()) + "° / " + std::to_string(w["mx"].as<int>()) + "°";
+              lv_label_set_text(id(l_minmax), m.c_str());
+              lv_label_set_text(id(l_tip), w["tip"] | "");
+              lv_obj_t *H[6] = { id(h_h0), id(h_h1), id(h_h2), id(h_h3), id(h_h4), id(h_h5) }, *I[6] = { id(h_i0), id(h_i1), id(h_i2), id(h_i3), id(h_i4), id(h_i5) }, *T[6] = { id(h_t0), id(h_t1), id(h_t2), id(h_t3), id(h_t4), id(h_t5) };
+              JsonArray hs = w["h"];
+              for (int i = 0; i < 6 && i < (int) hs.size(); i++) {
+                JsonObject h = hs[i];
+                int p = h["p"].as<int>();
+                lv_label_set_text(H[i], (std::to_string(h["h"].as<int>()) + " h").c_str());
+                lv_label_set_text(I[i], icone(h["c"].as<int>(), h["n"].as<int>()));
+                std::string t = std::to_string(h["t"].as<int>()) + "°";
+                if (p >= 20) t += " " + std::to_string(p) + "%";
+                lv_label_set_text(T[i], t.c_str());
+              }
+            }
+            lv_label_set_text(id(l_saint), s.c_str());
+            lv_obj_t *B[5] = { id(p_b0), id(p_b1), id(p_b2), id(p_b3), id(p_b4) }, *K[5] = { id(p_k0), id(p_k1), id(p_k2), id(p_k3), id(p_k4) }, *V[5] = { id(p_v0), id(p_v1), id(p_v2), id(p_v3), id(p_v4) };
+            JsonArray ps = r["pills"];
+            for (int i = 0; i < 5; i++) {
+              if (i >= (int) ps.size()) { lv_obj_add_flag(B[i], LV_OBJ_FLAG_HIDDEN); continue; }
+              int a = ps[i]["s"].as<int>();
+              lv_label_set_text(K[i], ps[i]["k"] | "");
+              lv_label_set_text(V[i], ps[i]["v"] | "");
+              lv_obj_set_style_text_color(V[i], lv_color_hex(a == 2 ? 0xC0392B : a == 1 ? 0xA85F0E : 0x24543A), 0);
+              lv_obj_clear_flag(B[i], LV_OBJ_FLAG_HIDDEN);
+            }
+            return true;
+          });
+          id(n_i) = -1;
+      - script.execute: news_suivante
+
+  # actualité suivante (toutes les 12 s, ou en touchant la carte) ; « Ce jour-là » passe en dernier
+  - id: news_suivante
+    then:
+      - lambda: |-
+          if (id(donnees).empty()) return;
+          json::parse_json(id(donnees), [&](JsonObject r) -> bool {
+            JsonArray n = r["news"];
+            JsonObject d = r["day"];
+            int nn = n.size(), tot = nn + (d.isNull() ? 0 : 1);
+            if (!tot) return true;
+            id(n_i) = (id(n_i) + 1) % tot;
+            std::string src, titre, res;
+            if (id(n_i) < nn) {
+              JsonObject x = n[id(n_i)];
+              src = x["s"].as<std::string>(); titre = x["t"].as<std::string>(); res = x["r"].as<std::string>();
+              auto t = id(horloge).now();
+              long at = x["at"].as<long>();
+              if (at > 0 && t.is_valid()) {
+                long m = std::max(1L, ((long) t.timestamp - at) / 60);
+                src += " · il y a " + (m < 60 ? std::to_string(m) + " min" : m < 1440 ? std::to_string(m / 60) + " h" : std::to_string(m / 1440) + " j");
+              }
+            } else { src = "Ce jour-là, en " + d["y"].as<std::string>(); titre = d["t"].as<std::string>(); }
+            lv_label_set_text(id(n_src), src.c_str());
+            lv_label_set_text(id(n_titre), titre.c_str());
+            lv_label_set_text(id(n_res), res.c_str());
+            lv_label_set_text(id(n_num), (std::to_string(id(n_i) + 1) + " / " + std::to_string(tot)).c_str());
+            return true;
+          });
+
+  # 📺 un seul bouton : prévient tous les téléphones abonnés, et montre le QR code du direct (pour ceux qui ne le sont pas)
+  - id: envoyer_direct
+    mode: single
+    then:
+      - lambda: |-
+          lv_label_set_text(id(f_titre), "J'envoie…");
+          lv_label_set_text(id(f_txt), "");
+          lv_obj_clear_flag(id(fen), LV_OBJ_FLAG_HIDDEN);
+      - script.execute: fermeture
+      - http_request.post:
+          url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/brief/direct
+          request_headers:
+            X-Cle: ${cle}
+          capture_response: true
+          max_response_buffer_size: 512
+          on_response:
+            then:
+              - lambda: |-
+                  const char *t = "Pas envoyé", *m = "Le serveur ne répond pas. Vise le code en attendant.";
+                  int n = -1;
+                  if (response->status_code == 200) json::parse_json(body, [&](JsonObject r) -> bool { if (r["ok"].as<bool>()) n = r["n"].as<int>(); return true; });
+                  if (n > 0) { t = "C'est envoyé !"; m = "Touche la notification sur ton téléphone : franceinfo s'ouvre."; }
+                  else if (n == 0) { t = "Vise le code"; m = "Aucun téléphone n'est encore abonné. Ouvre la page du briefing sur le tien et touche « Activer »."; }
+                  else if (response->status_code == 429) { t = "Déjà envoyé"; m = "La notification est partie il y a moins d'une minute. Regarde ton téléphone."; }
+                  lv_label_set_text(id(f_titre), t);
+                  lv_label_set_text(id(f_txt), m);
+          on_error:
+            - lambda: |-
+                lv_label_set_text(id(f_titre), "Pas envoyé");
+                lv_label_set_text(id(f_txt), "Pas d'Internet pour l'instant. Réessaie dans un moment.");
+
+  - id: fermeture
+    mode: restart
+    then:
+      - delay: 60s
+      - lvgl.widget.hide: fen
+
+font:
+  - file: "gfonts://Nunito@900"
+    id: f72
+    size: 72
+    bpp: 4
+    glyphs: "0123456789:-"
+  - file: "gfonts://Nunito@900"
+    id: f44
+    size: 44
+    bpp: 4
+    glyphs: "0123456789°-"
+  - file: "gfonts://Nunito@800"
+    id: f34
+    size: 34
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Nunito@800"
+    id: f24
+    size: 26
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Nunito@800"
+    id: f21
+    size: 21
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+    extras:
+      - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+        glyphs: ["\U000F0502"]
+  - file: "gfonts://Nunito@700"
+    id: f17
+    size: 17
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Nunito@700"
+    id: f15
+    size: 15
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: ico54
+    size: 54
+    bpp: 4
+    glyphs: &icones ["\U000F0590", "\U000F0591", "\U000F0593", "\U000F0594", "\U000F0595", "\U000F0596", "\U000F0597", "\U000F0598", "\U000F0599", "\U000F0F31"]
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: ico30
+    size: 32
+    bpp: 4
+    glyphs: *icones
+
+lvgl:
+  displays:
+    - ecran_7
+  touchscreens:
+    - tactile
+  buffer_size: 25%
+  default_font: f17
+  theme:
+    button:
+      shadow_width: 0
+  style_definitions:
+    - id: carte
+      bg_color: 0xF8FCF7
+      bg_opa: COVER
+      radius: 16
+      border_width: 0
+      pad_all: 0
+  pages:
+    - id: accueil
+      bg_color: 0xD8E9D6
+      scrollable: false
+      widgets:
+        - obj:
+            id: zone_heure
+            x: 12
+            y: 6
+            width: 560
+            height: 92
+            styles: carte
+            scrollable: false
+            bg_opa: TRANSP
+            clickable: true
+            on_click:
+              - script.execute: eteindre
+            widgets:
+              - label:
+                  id: l_heure
+                  x: 8
+                  y: 2
+                  text_font: f72
+                  text_color: 0x183022
+                  text: "--:--"
+              - label:
+                  id: l_date
+                  x: 224
+                  y: 8
+                  width: 330
+                  text_font: f24
+                  text_color: 0x183022
+                  text: "Bonjour"
+              - label:
+                  id: l_saint
+                  x: 224
+                  y: 44
+                  width: 330
+                  text_font: f17
+                  text_color: 0x4B6856
+                  text: ""
+        - label:
+            id: l_ico
+            x: 588
+            y: 12
+            text_font: ico54
+            text_color: 0x24543A
+            text: ""
+        - label:
+            id: l_temp
+            x: 652
+            y: 0
+            text_font: f44
+            text_color: 0x183022
+            text: ""
+        - label:
+            id: l_minmax
+            x: 652
+            y: 50
+            width: 140
+            text_font: f17
+            text_color: 0x4B6856
+            text: ""
+        - obj:
+            x: 12
+            y: 102
+            width: 776
+            height: 94
+            styles: carte
+            scrollable: false
+            widgets:
+              - label:
+                  id: h_h0
+                  x: 10
+                  y: 6
+                  width: 78
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_i0
+                  x: 10
+                  y: 24
+                  width: 78
+                  text_font: ico30
+                  text_color: 0x24543A
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_t0
+                  x: 10
+                  y: 60
+                  width: 78
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_h1
+                  x: 88
+                  y: 6
+                  width: 78
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_i1
+                  x: 88
+                  y: 24
+                  width: 78
+                  text_font: ico30
+                  text_color: 0x24543A
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_t1
+                  x: 88
+                  y: 60
+                  width: 78
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_h2
+                  x: 166
+                  y: 6
+                  width: 78
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_i2
+                  x: 166
+                  y: 24
+                  width: 78
+                  text_font: ico30
+                  text_color: 0x24543A
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_t2
+                  x: 166
+                  y: 60
+                  width: 78
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_h3
+                  x: 244
+                  y: 6
+                  width: 78
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_i3
+                  x: 244
+                  y: 24
+                  width: 78
+                  text_font: ico30
+                  text_color: 0x24543A
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_t3
+                  x: 244
+                  y: 60
+                  width: 78
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_h4
+                  x: 322
+                  y: 6
+                  width: 78
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_i4
+                  x: 322
+                  y: 24
+                  width: 78
+                  text_font: ico30
+                  text_color: 0x24543A
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_t4
+                  x: 322
+                  y: 60
+                  width: 78
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_h5
+                  x: 400
+                  y: 6
+                  width: 78
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_i5
+                  x: 400
+                  y: 24
+                  width: 78
+                  text_font: ico30
+                  text_color: 0x24543A
+                  text: ""
+                  text_align: center
+              - label:
+                  id: h_t5
+                  x: 400
+                  y: 60
+                  width: 78
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  text_align: center
+              - label:
+                  id: l_tip
+                  x: 492
+                  y: 0
+                  width: 270
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  align: LEFT_MID
+                  long_mode: WRAP
+        - obj:
+            id: p_b0
+            x: 12
+            y: 204
+            width: 152
+            height: 50
+            styles: carte
+            scrollable: false
+            hidden: true
+            widgets:
+              - label:
+                  id: p_k0
+                  x: 12
+                  y: 5
+                  width: 132
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  height: 19
+                  long_mode: DOT
+              - label:
+                  id: p_v0
+                  x: 12
+                  y: 24
+                  width: 136
+                  text_font: f17
+                  text_color: 0x24543A
+                  text: ""
+                  height: 22
+                  long_mode: DOT
+        - obj:
+            id: p_b1
+            x: 168
+            y: 204
+            width: 152
+            height: 50
+            styles: carte
+            scrollable: false
+            hidden: true
+            widgets:
+              - label:
+                  id: p_k1
+                  x: 12
+                  y: 5
+                  width: 132
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  height: 19
+                  long_mode: DOT
+              - label:
+                  id: p_v1
+                  x: 12
+                  y: 24
+                  width: 136
+                  text_font: f17
+                  text_color: 0x24543A
+                  text: ""
+                  height: 22
+                  long_mode: DOT
+        - obj:
+            id: p_b2
+            x: 324
+            y: 204
+            width: 152
+            height: 50
+            styles: carte
+            scrollable: false
+            hidden: true
+            widgets:
+              - label:
+                  id: p_k2
+                  x: 12
+                  y: 5
+                  width: 132
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  height: 19
+                  long_mode: DOT
+              - label:
+                  id: p_v2
+                  x: 12
+                  y: 24
+                  width: 136
+                  text_font: f17
+                  text_color: 0x24543A
+                  text: ""
+                  height: 22
+                  long_mode: DOT
+        - obj:
+            id: p_b3
+            x: 480
+            y: 204
+            width: 152
+            height: 50
+            styles: carte
+            scrollable: false
+            hidden: true
+            widgets:
+              - label:
+                  id: p_k3
+                  x: 12
+                  y: 5
+                  width: 132
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  height: 19
+                  long_mode: DOT
+              - label:
+                  id: p_v3
+                  x: 12
+                  y: 24
+                  width: 136
+                  text_font: f17
+                  text_color: 0x24543A
+                  text: ""
+                  height: 22
+                  long_mode: DOT
+        - obj:
+            id: p_b4
+            x: 636
+            y: 204
+            width: 152
+            height: 50
+            styles: carte
+            scrollable: false
+            hidden: true
+            widgets:
+              - label:
+                  id: p_k4
+                  x: 12
+                  y: 5
+                  width: 132
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  height: 19
+                  long_mode: DOT
+              - label:
+                  id: p_v4
+                  x: 12
+                  y: 24
+                  width: 136
+                  text_font: f17
+                  text_color: 0x24543A
+                  text: ""
+                  height: 22
+                  long_mode: DOT
+        - obj:
+            id: carte_news
+            x: 12
+            y: 262
+            width: 776
+            height: 150
+            styles: carte
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute: news_suivante
+            widgets:
+              - label:
+                  id: n_src
+                  x: 18
+                  y: 10
+                  width: 600
+                  text_font: f17
+                  text_color: 0x257A4B
+                  text: "Je cherche les nouvelles…"
+              - label:
+                  id: n_num
+                  x: -18
+                  y: 10
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  align: TOP_RIGHT
+              - label:
+                  id: n_titre
+                  x: 18
+                  y: 32
+                  width: 740
+                  text_font: f21
+                  text_color: 0x183022
+                  text: ""
+                  height: 62
+                  long_mode: DOT
+              - label:
+                  id: n_res
+                  x: 18
+                  y: 95
+                  width: 740
+                  text_font: f17
+                  text_color: 0x4B6856
+                  text: ""
+                  height: 48
+                  long_mode: DOT
+        - button:
+            id: b_direct
+            x: 12
+            y: 420
+            width: 470
+            height: 52
+            radius: 26
+            bg_color: 0xFFD21F
+            border_width: 0
+            on_click:
+              - script.execute: envoyer_direct
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x1B1B1B
+                  text: "\U000F0502  franceinfo en direct sur mon téléphone"
+        - label:
+            id: l_etat
+            x: 496
+            y: 424
+            width: 292
+            text_font: f15
+            text_color: 0x4B6856
+            text: "Démarrage…"
+            height: 44
+            long_mode: DOT
+            text_align: right
+        - obj:
+            id: fen
+            x: 0
+            y: 0
+            width: 800
+            height: 480
+            styles: carte
+            scrollable: false
+            hidden: true
+            clickable: true
+            bg_color: 0x112018
+            radius: 0
+            widgets:
+              - label:
+                  id: f_titre
+                  x: 40
+                  y: 48
+                  width: 420
+                  text_font: f34
+                  text_color: 0xEDF6EF
+                  text: ""
+                  long_mode: WRAP
+              - label:
+                  id: f_txt
+                  x: 40
+                  y: 150
+                  width: 420
+                  text_font: f21
+                  text_color: 0xA4C0AE
+                  text: ""
+                  long_mode: WRAP
+              - button:
+                  x: 40
+                  y: 390
+                  width: 200
+                  height: 56
+                  radius: 28
+                  bg_color: 0x24543A
+                  border_width: 0
+                  on_click:
+                    - script.stop: fermeture
+                    - lvgl.widget.hide: fen
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f21
+                        text_color: 0xFFFFFF
+                        text: "Fermer"
+              - obj:
+                  x: 500
+                  y: 60
+                  width: 260
+                  height: 260
+                  styles: carte
+                  bg_color: 0xFFFFFF
+                  scrollable: false
+                  widgets:
+                    - qrcode:
+                        id: f_qr
+                        align: CENTER
+                        size: 220
+                        dark_color: 0x000000
+                        light_color: 0xFFFFFF
+                        text: "https://www.francetvinfo.fr/en-direct/tv.html"
+              - label:
+                  id: f_qrtxt
+                  x: 490
+                  y: 336
+                  width: 280
+                  text_font: f17
+                  text_color: 0xA4C0AE
+                  text: "Ou vise ce code avec\nl'appareil photo du téléphone"
+                  text_align: center
+                  long_mode: WRAP
+
