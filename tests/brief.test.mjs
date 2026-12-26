@@ -19,6 +19,7 @@ function sources(down = () => false){
     if (u.includes("jours-feries")) return J(u.includes(paris.slice(0, 4)) ? { [plus(-1)]: "Passé", [plus(1)]: "Fête test" } : {});
     if (u.includes("wikipedia")) return J({ selected: [{ year: 1900, text: "x".repeat(300) }, { year: 1991, text: "Un événement." }] });
     if (u.includes("saints.js")) return new Response(`window.FRENCH_SAINTS = {\n "${md}": "Étienne",\n};`);
+    if (u.includes("culture-data.js")) return new Response('window.CULTURE_DATA = { rareWords: [\n { word: "Pétrichor",\n pos: "nom masculin",\n definition: "Odeur \\"terreuse\\".",\n example: "Un pétrichor." }\n],\n riddles: [ { question: "Qui suis-je ?",\n answer: "Un trou." } ] };');
     if (u.includes("feeds.json")) return J({ items: [{ source: "RFI", title: "Titre de secours", summary: "" }] });
     if (u.includes("franceinfo")) return new Response(rss("Une &laquo; grande &raquo; nouvelle", 30));
     if (u.includes("vert.eco")) return new Response(rss("Écolo", 5));
@@ -43,6 +44,8 @@ test("brief : tout est mis en forme, puis gardé 10 min", async () => {
     assert.deepEqual(b.news.map(n => n.t), ["Écolo", "Une « grande » nouvelle"]);
     assert.equal(b.news[1].r, "Résumé : l’essentiel");
     assert.deepEqual(b.day, { y: "1991", t: "Un événement." });
+    assert.deepEqual(b.word, { w: "Pétrichor", p: "nom masculin", d: 'Odeur "terreuse".', e: "Un pétrichor." });
+    assert.deepEqual(b.quiz, { q: "Qui suis-je ?", a: "Un trou." }); assert.equal(b.hist.length, 2);
     const n = s.seen.length; await get(w, env); assert.equal(s.seen.length, n);
     assert.deepEqual((await env.WOUAF.list({ prefix: "" })).keys.map(k => k.name), ["brief"]);
   });
@@ -81,4 +84,26 @@ test("franceinfo : prévient tous les abonnés, oublie les téléphones partis, 
     env.HOUSE_KEY = "abc";
     assert.equal((await post("/brief/direct")).status, 401);
   });
+});
+
+test("radio : une station connue part tout de suite après franceinfo ; une valeur inconnue est refusée", async () => {
+  const w = await loadWorker(), env = makeEnv(), post = (p, b) => w.fetch(new Request("https://w.test" + p, { method: "POST", body: JSON.stringify(b) }), env, {});
+  await withFetch(async () => new Response(null, { status: 201 }), async () => {
+    await post("/brief/abo", { sub: await phone("a") });
+    assert.equal((await post("/brief/direct", {})).status, 200);
+    await env.WOUAF.put("brfdir", JSON.stringify(Object.assign(await env.WOUAF.get("brfdir", "json"), { at: Date.now() - 6000 })));
+    assert.equal((await post("/brief/direct", {})).status, 429);
+    assert.deepEqual(await (await post("/brief/direct", { q: "fip" })).json(), { ok: true, n: 1 });
+    for (const q of ["https://pirate.test", "constructor"]) assert.equal((await post("/brief/direct", { q })).status, 400);
+  });
+});
+test("avions : les plus proches en vol, avec compagnie, distance et direction", async () => {
+  const w = await loadWorker(), env = makeEnv(), ac = [{ flight: "AFR12  ", t: "A320", alt_baro: 8000, gs: 300, baro_rate: -900, lat: 48.9145, lon: 2.2734 }, { flight: "SOL", alt_baro: "ground", lat: 48.83, lon: 2.28 }, { r: "F-ABCD", alt_baro: 1000, lat: 48.8245, lon: 2.3 }];
+  const get = () => w.fetch(new Request("https://w.test/brief/avions.json"), env, {});
+  await withFetch(async () => new Response(JSON.stringify({ ac })), async () => {
+    const o = await (await get()).json();
+    assert.deepEqual(o.ac.map(a => a.f), ["F-ABCD", "AFR12"]); assert.equal(o.ac[0].o, "à l'est");
+    assert.deepEqual([o.ac[1].c, o.ac[1].a, o.ac[1].v, o.ac[1].d, o.ac[1].o, o.ac[1].m], ["Air France", 2440, 556, 10, "au nord", -1]);
+  });
+  await withFetch(async () => { throw new Error("panne"); }, async () => assert.equal((await get()).status, 502));
 });
