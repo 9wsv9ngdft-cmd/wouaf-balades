@@ -1132,14 +1132,18 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   « ce jour-là » ; textes déjà mis en forme et limités aux lettres de la police ; KV `brief`, 10 min. Une source en panne = le reste s'affiche.
 - 📺 Bouton « franceinfo en direct » : `POST /brief/direct` (clé de la maison si `HOUSE_KEY` existe ; 1 par minute, 30 par jour ; KV `brfdir`) → notification web à tous les abonnés ;
   `POST /brief/abo` (`{ sub, off? }`, KV `brfsub`, 20 au plus, ni nom ni position). Abonnement depuis la page du dépôt `briefing-matinal` (`js/notif.js`, `sw.js`), sans autre appli.
-- Écran : `esphome/ecran-brief.yaml` (ESPHome **sans Home Assistant**, aucun secret : Wi-Fi choisi depuis le téléphone par le réseau « Ecran-Brief »). Remplace `ecran-maison.yaml` sur la carte.
-- 26/12, 1 h 30 (demandé par Éric) : **six onglets** en bas de l'écran ou en glissant (`aller`, `glisser`) : Brief · Journée · Culture (mot rare, énigme, ce jour-là) · Radio · Avions (radar) · Animaux (Roxy + oiseaux).
+- Écran : `esphome/ecran-brief.yaml` (ESPHome, marche **sans Home Assistant**, aucun secret : Wi-Fi choisi depuis le téléphone par le réseau « Ecran-Brief »). Remplace `ecran-maison.yaml` sur la carte.
+- 26/12, 1 h 30 (demandé par Éric) : **onglets** en bas de l'écran ou en glissant (`aller`, `glisser`) : Brief · Journée · Culture (mot rare, énigme, ce jour-là) · Radio · Avions (radar) · Animaux (Roxy + oiseaux).
   `brief.json` : `word`, `quiz` (mêmes tirages que la page, `js/culture-data.js`), `hist`. `GET /brief/avions.json` : 8 avions en vol les plus proches (airplanes.live, rien n'est gardé).
   `POST /brief/direct` `{ q }` : `tv` (défaut), une station de `BRIEF_RADIO` (→ `radio.html?s=` du briefing) ou `ondes` (appli Radio). Une étiquette par envoi : sinon la nouvelle notification remplace l'ancienne sans sonner.
   Oiseaux : lus par l'écran directement sur le Mac (BirdNET-Go, `mac:` en haut du YAML), jamais par le Worker.
 - Onglet **Journée** (26/12, 1 h 45) : 🚌 TUVIM Épinettes aux arrêts Émile Duployé et Parc Henri Barbusse, vers Mairie d'Issy (choix d'Éric) : `GET /brief/bus.json` = horaires `data/bus.json` du briefing
   (`scripts/update_bus.py`, refait par son Action) + direct Zenbus (GTFS-RT). 📅 agenda : `mac/hub.py` sur le Mac (port 8095, `mac/installer-hub.sh`), rempli par un raccourci iPhone (`POST /agenda`), lu par l'écran sur le Wi-Fi ;
   **jamais par le Worker** (brief.json est public). Le Mac est le hub de la maison ; un autre ordinateur le remplacera peut-être : garder ce qui y tourne dans `mac/`.
+- Onglet **Tuiles** (26/12 au matin ; Eric : l'ancien accueil était « un peu morne », Roxy « beaucoup trop gros ») : celles de `ecran-maison.yaml` + Bus, Oiseaux, Avions ; 2 rangées de 4, **une grande par rangée,
+  qui change toutes les 5 s en grossissant doucement** (script `vitrine`, tableau `P` : matin avant 10 h / journée / soir dès 18 h). Rappels (`rappels`, 1 bit par tuile) = en grand une fois sur deux : rendez-vous < 60 min,
+  bus < 12 min, douche occupée, Roxy pas sortie depuis 8 h. Pages 7 à 10 (Douches, Balades, Ondes, Météo) : ouvertes par leur tuile. Sur la page Tuiles, une seule requête toutes les 20 s (une requête fige l'image).
+  Home Assistant facultatif (`api:` sans clé écrite, `reboot_timeout: 0s`) : seulement le thermomètre de dehors ; sans lui, la température d'Internet.
 - 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
   Le rétroéclairage de la carte n'a pas de réglage (CH422G : tout ou rien).
 - Test : `tests/brief.test.mjs`.
