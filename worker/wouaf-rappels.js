@@ -90,11 +90,11 @@ async function encrypt(sub, text){
   const head = new Uint8Array(21); head.set(salt); new DataView(head.buffer).setUint32(16, 4096); head[20] = 65;
   return concat(head, asPub, ct);
 }
-async function push(env, v, sub, msg){
+async function push(env, v, sub, msg, urgency){
   const body = await encrypt(sub, JSON.stringify(msg));
   const r = await fetch(sub.endpoint, { method:"POST", body, headers:{
     "Authorization": await vapidHeader(v, sub.endpoint), "Content-Encoding":"aes128gcm",
-    "Content-Type":"application/octet-stream", "TTL":"3600", "Urgency":"normal" } });
+    "Content-Type":"application/octet-stream", "TTL":"3600", "Urgency": urgency || "normal" } });
   return r.status;
 }
 
@@ -1019,7 +1019,7 @@ async function briefDirect(env, now){
   const v = await vapid(env, true), gone = []; let sent = 0;
   await Promise.all(ids.map(async id => {
     try{
-      const st = await push(env, v, l[id].sub, { title: "📺 franceinfo en direct", body: "Touche ici pour regarder.", url: BRIEF_TV, tag: "brief-direct" });
+      const st = await push(env, v, l[id].sub, { title: "📺 franceinfo en direct", body: "Touche ici pour regarder.", url: BRIEF_TV, tag: "brief-direct-" + now }, "high");   // tag différent à chaque appui : sinon la nouvelle remplace l'ancienne sans sonner
       if (st >= 200 && st < 300) sent++; else if (st === 404 || st === 410) gone.push(id);
     }catch(e){}
   }));
