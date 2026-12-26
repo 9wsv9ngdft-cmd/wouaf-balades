@@ -58,7 +58,9 @@ struct Auditeur {
 Auditeur aud[MAX_AUDITEURS];
 
 bool cameraOk = false, microOk = false;
-bool retournee = false;                          // image tournée de 180° : bouton de la page, gardé en mémoire
+// Boutons de la page, gardés en mémoire :
+bool retournee = false;                          // image tournée de 180°
+bool miroir = false;                             // gauche et droite échangées
 
 // ==================== Page web ====================
 const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang="fr"><head><meta charset="utf-8">
@@ -69,20 +71,22 @@ body{margin:0;background:#10160f;color:#f2f4ec;font:17px -apple-system,system-ui
 img{display:block;width:100%;max-width:900px;min-height:200px;margin:0 auto;background:#000}
 main{padding:16px}button,a{display:inline-block;margin:6px;padding:14px 22px;border:0;border-radius:14px;
 background:#3d7a3a;color:#fff;font:600 17px -apple-system,system-ui,sans-serif;text-decoration:none}
-a,#r{background:#33402f}p{color:#c3ccba;min-height:1.4em}</style></head><body>
+a,.o{background:#33402f}p{color:#c3ccba;min-height:1.4em}</style></head><body>
 <img id="i" alt="Image de la caméra en direct"><main>
 <button id="b">🔊 Écouter</button><a href="/photo.jpg" target="_blank">📷 Photo</a>
-<button id="r">🔄 Retourner l'image</button>
+<button id="r" class="o">🔄 Retourner</button><button id="m" class="o">🪞 Miroir</button>
 <p id="t" role="status"></p></main><script>
 const h=location.hostname,i=document.getElementById('i'),b=document.getElementById('b'),t=document.getElementById('t');
 const voir=()=>{i.src='http://'+h+':81/?'+Date.now()};
 i.onerror=()=>{t.textContent='Image coupée, nouvel essai…';setTimeout(voir,3000)};
 i.onload=()=>{if(t.textContent.startsWith('Image'))t.textContent=''};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)i.removeAttribute('src');else voir()});voir();
-document.getElementById('r').onclick=async()=>{
-  try{const r=await fetch('/retourner',{method:'POST'});if(!r.ok)throw 0;t.textContent='C\'est retourné, la caméra s\'en souviendra.'}
+const regler=async(u,m)=>{
+  try{const r=await fetch(u,{method:'POST'});if(!r.ok)throw 0;t.textContent=m+' La caméra s\'en souviendra.'}
   catch(e){t.textContent='La caméra ne répond pas. Réessaie.'}
 };
+document.getElementById('r').onclick=()=>regler('/retourner','Image tournée d\'un demi-tour.');
+document.getElementById('m').onclick=()=>regler('/miroir','Gauche et droite échangées.');
 let c=null,stop=null;
 function fin(m){if(stop)stop.abort();stop=null;if(c)c.close();c=null;b.textContent='🔊 Écouter';t.textContent=m||''}
 b.onclick=async()=>{
@@ -297,18 +301,19 @@ void orienterImage() {
   sensor_t *k = esp_camera_sensor_get();
   bool base = k->id.PID == OV3660_PID;           // ce modèle est monté tête en bas
   k->set_vflip(k, base != retournee);
-  k->set_hmirror(k, retournee);
+  k->set_hmirror(k, retournee != miroir);
 }
 
-void retournerImage() {
+// Inverse un des deux réglages, l'applique et le garde en mémoire.
+void changerOrientation(bool &reglage, const char *nom) {
   if (!cameraOk) return page.send(503, "text/plain; charset=utf-8", "Caméra indisponible");
-  retournee = !retournee;
+  reglage = !reglage;
   orienterImage();
   Preferences m;
   m.begin("oiseaux", false);
-  m.putBool("retournee", retournee);
+  m.putBool(nom, reglage);
   m.end();
-  page.send(200, "text/plain", retournee ? "1" : "0");
+  page.send(200, "text/plain", reglage ? "1" : "0");
 }
 
 bool demarrerCamera() {
@@ -375,6 +380,7 @@ void setup() {
     Preferences m;
     m.begin("oiseaux", false);
     retournee = m.getBool("retournee", false);
+    miroir = m.getBool("miroir", false);
     m.end();
     cameraOk = demarrerCamera();
     for (auto &a : aud) a.reserve = (uint8_t *)ps_malloc(RESERVE);
@@ -400,7 +406,8 @@ void setup() {
   page.on("/", envoyerPage);
   page.on("/photo.jpg", envoyerPhoto);
   page.on("/etat", envoyerEtat);
-  page.on("/retourner", HTTP_POST, retournerImage);
+  page.on("/retourner", HTTP_POST, [] { changerOrientation(retournee, "retournee"); });
+  page.on("/miroir", HTTP_POST, [] { changerOrientation(miroir, "miroir"); });
   page.begin();
   serveurImage.begin();
   serveurSon.begin();
