@@ -107,3 +107,22 @@ test("avions : les plus proches en vol, avec compagnie, distance et direction", 
   });
   await withFetch(async () => { throw new Error("panne"); }, async () => assert.equal((await get()).status, 502));
 });
+
+// petit protobuf de test : { numéro: nombre | texte | liste d'objets }
+const pbv = n => { const o = []; let x = BigInt.asUintN(64, BigInt(n)); do { o.push(Number(x & 127n) | (x > 127n ? 128 : 0)); x >>= 7n; } while (x); return o; };
+const pb = o => Object.entries(o).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).flatMap(x => { if (typeof x === "number") return [...pbv(k * 8), ...pbv(x)]; const b = typeof x === "string" ? [...Buffer.from(x)] : pb(x); return [...pbv(k * 8 + 2), ...pbv(b.length), ...b]; }));
+test("bus : prochains passages, retard et avance en direct, course annulée, puis le lendemain", async () => {
+  const w = await loadWorker(), env = makeEnv(), RealDate = Date, T = "zen:A", svc = d => ({ days: d, from: "20261101", to: "20270601", add: [], del: [] });
+  const bus = { line: "TUVIM Épinettes", to: "Mairie d'Issy", services: { sam: svc("0000010"), lun: svc("1000000") }, stops: [{ id: T, name: "Émile Duployé", times: { sam: [[428, "c1", 8], [453, "c2", 8], [483, "c3", 8], [513, "c4", 8]], lun: [[430, "c9", 8]] } }] };
+  const course = (id, d, x) => ({ 1: id, 3: { 1: Object.assign({ 1: id, 3: "20261226" }, x), 2: d == null ? [] : [{ 1: 5, 3: { 1: d } }] } });
+  let rt = () => new Response(new Uint8Array(pb({ 1: { 1: "2.0" }, 2: [course("c1", 180), course("c2", -60), course("c3", null, { 4: 3 }), { 1: "alerte", 5: { 10: "x" } }] })));
+  const at = async iso => { const n = RealDate.parse(iso); globalThis.Date = class extends RealDate { constructor(...a){ a.length ? super(...a) : super(n); } static now(){ return n; } }; try { return await (await w.fetch(new Request("https://w.test/brief/bus.json"), env, {})).json(); } finally { globalThis.Date = RealDate; } };
+  await withFetch(async u => String(u).includes("zenbus") ? rt() : new Response(JSON.stringify(bus)), async () => {
+    const o = await at("2026-12-26T06:05:00Z");   // samedi, 7 h 05 à Paris
+    assert.deepEqual([o.live, o.s[0].n], [1, "Émile Duployé"]);
+    assert.deepEqual(o.s[0].p, [{ h: "7 h 11", m: 6, r: 1, j: "" }, { h: "7 h 32", m: 27, r: 1, j: "" }, { h: "8 h 33", m: 88, r: 0, j: "" }]);
+    rt = () => new Response("panne", { status: 500 });
+    assert.deepEqual((await at("2026-12-26T06:05:00Z")).s[0].p[0], { h: "7 h 08", m: 3, r: 0, j: "" });
+    assert.deepEqual((await at("2026-12-26T20:00:00Z")).s[0].p.map(x => [x.j, x.h]), [["lundi", "7 h 10"]]);
+  });
+});

@@ -986,7 +986,7 @@ async function briefMake(now){
     pills: [briefSeine(seine), briefAir(air), briefPollen(air), briefVac(vac, today), fer ? { k: briefTxt(fer[1], 22), v: briefIn(briefDays(fer[0], today)), s: 0 } : null].filter(Boolean),
     news: news.map(n => ({ s: n.s, t: n.t, r: n.r === n.t ? "" : n.r, at: Math.round(n.at / 1000) })),
     day: ev ? { y: String(ev.year), t: briefTxt(ev.text, 170) } : null,
-    hist: ((hist && hist.selected) || []).filter(e => e.year && e.text).slice(0, 3).map(e => ({ y: String(e.year), t: briefTxt(e.text, 210) })),
+    hist: ((hist && hist.selected) || []).filter(e => e.year && e.text).slice(0, 3).map(e => ({ y: String(e.year), t: briefTxt(e.text, 210).replace(/^./, c => c.toUpperCase()) })),
     ...briefCulture(cult, l) };
 }
 // mot rare et énigme du jour : les mêmes que sur la page du briefing (js/culture-data.js, tirage par numéro du jour dans l'année)
@@ -1024,6 +1024,66 @@ async function briefJson(env, now){
   if (!b.news.length && !b.wx) return c || b;   // tout est en panne : on garde l'ancien (son heure « at » reste affichée) et on réessaie à l'appel suivant
   await env.WOUAF.put("brief", JSON.stringify(b));
   return b;
+}
+
+// 🚌 GET /brief/bus.json : prochains TUVIM aux deux arrêts d'Eric, vers Mairie d'Issy. Horaires : data/bus.json du briefing (scripts/update_bus.py, refait chaque jour) ;
+// temps réel : flux public de Zenbus (GTFS-RT, protobuf lu à la main, seulement les champs utiles). Sans temps réel, l'heure prévue (r = 0).
+const BRIEF_ZEN = "https://zenbus.net/gtfs/rt/poll.proto?dataset=gpso-rt";
+function pbFields(b){   // [numéro, valeur] : nombre, ou octets pour un champ imbriqué
+  const out = []; let i = 0;
+  const v = () => { let r = 0, lo = 0, k = 0, c; do { c = b[i++]; if (c === undefined || k > 9) throw new Error("protobuf"); r += (c & 127) * 128 ** k; if (k < 5) lo |= (c & 127) << (7 * k); k++; } while (c > 127); return k === 10 ? lo : r; };   // 10 octets = nombre négatif (bus en avance)
+  while (i < b.length){
+    const k = v(), w = k & 7; let x = null;
+    if (w === 0) x = v(); else if (w === 2){ const n = v(); x = b.subarray(i, i + n); i += n; } else if (w === 5) i += 4; else if (w === 1) i += 8; else throw new Error("protobuf");
+    out.push([Math.floor(k / 8), x]);
+  }
+  return out;
+}
+function busLive(buf){   // { <course>|<AAAAMMJJ> : { off, stu: [{ q, s, d (retard, s), t (heure, s) }] } }
+  const txt = x => new TextDecoder().decode(x), get = (f, n) => { const x = f.find(y => y[0] === n); return x ? x[1] : null; }, out = {};
+  for (const [n, e] of pbFields(buf)){
+    if (n !== 2) continue;
+    const tu = get(pbFields(e), 3); if (!tu) continue;
+    const f = pbFields(tu), tr = pbFields(get(f, 1) || new Uint8Array()), id = get(tr, 1); if (!id) continue;
+    const stu = f.filter(x => x[0] === 2).map(x => { const u = pbFields(x[1]), ev = get(u, 3) || get(u, 2), g = ev ? pbFields(ev) : [], d = get(g, 1), s = get(u, 4);
+      return { q: get(u, 1), s: s ? txt(s) : "", d, t: get(g, 2), skip: get(u, 5) === 1 }; });
+    out[txt(id) + "|" + (get(tr, 3) ? txt(get(tr, 3)) : "")] = { off: get(tr, 4) === 3, stu };
+  }
+  return out;
+}
+const parisMs = (y, m, d, min) => { const g = Date.UTC(y, m - 1, d, 0, min), l = local(g); return g - (Date.UTC(l.y, l.m - 1, l.d, l.h, l.min) - g); };
+function busNext(b, live, now){
+  const hhmm = t => { const l = local(t); return l.h + " h " + String(l.min).padStart(2, "0"); }, J = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], l0 = local(now);
+  return b.stops.map(st => {
+    const p = [];
+    for (let k = 0; k < 8 && p.length < 4; k++){   // aujourd'hui, puis le premier jour où il roule
+      const u = new Date(Date.UTC(l0.y, l0.m - 1, l0.d + k)), y = u.getUTCFullYear(), m = u.getUTCMonth() + 1, d = u.getUTCDate(), iso = String(y * 10000 + m * 100 + d), dow = u.getUTCDay(), jour = [];
+      for (const [id, s] of Object.entries(b.services)){
+        if (s.del.includes(iso) || !(s.add.includes(iso) || (s.days[(dow + 6) % 7] === "1" && iso >= s.from && iso <= s.to))) continue;
+        for (const [min, trip, seq] of st.times[id] || []){
+          let t = parisMs(y, m, d, min), r = 0;
+          const x = k ? null : live[trip + "|" + iso] || live[trip + "|"];
+          if (x){
+            const ici = x.stu.find(z => z.s === st.id && (z.q == null || z.q === seq)) || x.stu.find(z => z.q === seq);
+            if (x.off || (ici && ici.skip)) continue;
+            const av = ici || x.stu.filter(z => z.q != null && z.q < seq && z.d != null).pop();
+            if (av && av.d != null){ t += av.d * 1000; r = 1; } else if (ici && ici.t){ t = ici.t * 1000; r = 1; }
+          }
+          if (t >= now - 20000) jour.push({ t, r });
+        }
+      }
+      jour.sort((a, z) => a.t - z.t);
+      for (const x of jour.slice(0, 4)) p.push({ h: hhmm(x.t), m: Math.max(0, Math.round((x.t - now) / 60000)), r: x.r, j: k === 0 ? "" : k === 1 ? "demain" : J[dow] });
+      if (p.length) break;
+    }
+    return { n: st.name, p };
+  });
+}
+async function briefBus(now){
+  const [b, live] = await Promise.all([briefGet(BRIEF_SITE + "data/bus.json"), (async () => {
+    try{ const r = await fetch(BRIEF_ZEN, { signal: AbortSignal.timeout(5000), headers: { "User-Agent": "BriefingMatinal/1.0" }, cf: { cacheTtl: 15, cacheEverything: true } }); return r.ok ? busLive(new Uint8Array(await r.arrayBuffer())) : null; }catch(e){ return null; } })()]);
+  if (!b || !b.stops) return json({ error: "indisponible" }, 502);
+  return json({ l: b.line, to: b.to, live: live ? 1 : 0, s: busNext(b, live || {}, now) });
 }
 
 // 📺 bouton « franceinfo en direct » de l'écran : notification à tous les téléphones abonnés depuis la page du briefing (sans autre appli).
@@ -1128,6 +1188,7 @@ export default {
     if (req.method === "GET" && path === "/ecran.json") return new Response(JSON.stringify(await ecranJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
     if (req.method === "POST" && path === "/brief/direct") { if (!cleOk(req, env)) return noCle(); let b; try{ b = await req.json(); }catch(e){} return await briefDirect(env, Date.now(), b && b.q); }   // 📺 bouton de l'écran
     if (req.method === "POST" && path === "/brief/abo"){ let b; try{ b = await req.json(); }catch(e){ b = null; } return b ? await briefAbo(env, b) : json({ error: "bad" }, 400); }
+    if (req.method === "GET" && path === "/brief/bus.json") return await briefBus(Date.now());   // 🚌 page « Bus » de l'écran
     if (req.method === "GET" && path === "/brief/avions.json") return await briefCiel();   // ✈️ page « Avions » de l'écran
     if (req.method === "GET" && path === "/brief.json") return new Response(JSON.stringify(await briefJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });   // ☕ brief du matin
     if (req.method === "GET" && path === "/meteo.json") return new Response(JSON.stringify(await metJson(env, new URL(req.url).searchParams.get("r") || "jour", Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });

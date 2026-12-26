@@ -1133,10 +1133,13 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 📺 Bouton « franceinfo en direct » : `POST /brief/direct` (clé de la maison si `HOUSE_KEY` existe ; 1 par minute, 30 par jour ; KV `brfdir`) → notification web à tous les abonnés ;
   `POST /brief/abo` (`{ sub, off? }`, KV `brfsub`, 20 au plus, ni nom ni position). Abonnement depuis la page du dépôt `briefing-matinal` (`js/notif.js`, `sw.js`), sans autre appli.
 - Écran : `esphome/ecran-brief.yaml` (ESPHome **sans Home Assistant**, aucun secret : Wi-Fi choisi depuis le téléphone par le réseau « Ecran-Brief »). Remplace `ecran-maison.yaml` sur la carte.
-- 26/12, 1 h 30 (demandé par Éric) : **cinq onglets** en bas de l'écran ou en glissant (`aller`, `glisser`) : Brief · Culture (mot rare, énigme, ce jour-là) · Radio · Avions (radar) · Animaux (Roxy + oiseaux).
+- 26/12, 1 h 30 (demandé par Éric) : **six onglets** en bas de l'écran ou en glissant (`aller`, `glisser`) : Brief · Journée · Culture (mot rare, énigme, ce jour-là) · Radio · Avions (radar) · Animaux (Roxy + oiseaux).
   `brief.json` : `word`, `quiz` (mêmes tirages que la page, `js/culture-data.js`), `hist`. `GET /brief/avions.json` : 8 avions en vol les plus proches (airplanes.live, rien n'est gardé).
   `POST /brief/direct` `{ q }` : `tv` (défaut), une station de `BRIEF_RADIO` (→ `radio.html?s=` du briefing) ou `ondes` (appli Radio). Une étiquette par envoi : sinon la nouvelle notification remplace l'ancienne sans sonner.
   Oiseaux : lus par l'écran directement sur le Mac (BirdNET-Go, `mac:` en haut du YAML), jamais par le Worker.
+- Onglet **Journée** (26/12, 1 h 45) : 🚌 TUVIM Épinettes aux arrêts Émile Duployé et Parc Henri Barbusse, vers Mairie d'Issy (choix d'Éric) : `GET /brief/bus.json` = horaires `data/bus.json` du briefing
+  (`scripts/update_bus.py`, refait par son Action) + direct Zenbus (GTFS-RT). 📅 agenda : `mac/hub.py` sur le Mac (port 8095, `mac/installer-hub.sh`), rempli par un raccourci iPhone (`POST /agenda`), lu par l'écran sur le Wi-Fi ;
+  **jamais par le Worker** (brief.json est public). Le Mac est le hub de la maison ; un autre ordinateur le remplacera peut-être : garder ce qui y tourne dans `mac/`.
 - 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
   Le rétroéclairage de la carte n'a pas de réglage (CH422G : tout ou rien).
 - Test : `tests/brief.test.mjs`.
