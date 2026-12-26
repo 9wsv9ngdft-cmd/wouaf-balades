@@ -782,30 +782,32 @@ script:
             lv_label_set_text(D[i], it.d);
           }
 
-  # vitrine des tuiles : 2 rangées de 4, une grande par rangée. Les tuiles et leur ordre changent selon l'heure ;
-  # un rappel (rendez-vous proche, douche occupée, bus qui arrive, Roxy qui attend) revient en grand une fois sur deux.
+  # vitrine des tuiles (choix d'Eric) : la rangée du haut bouge, une grande à la fois, Roxy et les oiseaux toujours dedans, les
+  # deux autres selon l'heure ; Roxy qui attend revient en grand une fois sur deux. La rangée du bas ne bouge jamais :
+  # agenda, bus, météo, douches ; un rappel (rendez-vous proche, bus qui arrive, douche occupée) l'entoure seulement en orange.
   - id: vitrine
     parameters:
       debut: bool
     then:
       - lambda: |-
           lv_obj_t *t[11] = { id(tu_roxy), id(tu_dou), id(tu_met), id(tu_ond), id(tu_tre), id(tu_fam), id(tu_age), id(tu_mus), id(tu_bus), id(tu_ois), id(tu_avi) };
-          static const int8_t P[3][2][4] = {
-            { { 8, 2, 6, 1 }, { 0, 7, 5, 4 } },      // matin : bus, météo, agenda, douches ; Roxy, musique, famille, trésor
-            { { 0, 9, 2, 10 }, { 6, 1, 3, 5 } },     // journée : Roxy, oiseaux, météo, avions ; agenda, douches, ondes, famille
-            { { 7, 0, 3, 6 }, { 1, 5, 4, 2 } } };    // soir : musique, Roxy, ondes, agenda ; douches, famille, trésor, météo
-          static int prof = -1, tour = 0;
-          static int8_t g[2] = { 0, 0 };             // la grande de chaque rangée
+          static const int8_t H[3][4] = {
+            { 0, 9, 7, 4 },                          // matin : Roxy, oiseaux, musique, trésor
+            { 0, 9, 10, 5 },                         // journée : Roxy, oiseaux, avions, famille
+            { 0, 9, 7, 3 } };                        // soir : Roxy, oiseaux, musique, ondes
+          static const int8_t B[4] = { 6, 8, 2, 1 }; // en bas, toujours : agenda, bus, météo, douches
+          static int prof = -1, g = 0, suite = 0;    // g : la grande de la rangée du haut
           auto h = id(horloge).now();
           const int p = !h.is_valid() ? 1 : h.hour < 10 ? 0 : h.hour < 18 ? 1 : 2;
-          auto rappel = [&](int l) { for (int i = 0; i < 4; i++) if (id(rappels) & (1 << P[p][l][i])) return i; return -1; };
-          auto habiller = [&](int n, bool grand) {
+          int a = -1;
+          for (int i = 3; i >= 0; i--) if (id(rappels) & (1 << H[p][i])) a = i;
+          auto habiller = [&](int n, bool grand, bool fixe) {
             lv_obj_t *o = t[n], *ic = lv_obj_get_child(o, 0), *ti = lv_obj_get_child(o, 1), *b = lv_obj_get_child(o, 2), *s = lv_obj_get_child(o, 3), *d = lv_obj_get_child(o, 4);
             const bool roxy = n == 0;
-            const int w = grand ? (roxy ? 186 : 200) : 118;
+            const int w = grand ? (roxy ? 186 : 200) : fixe ? 162 : 118;
             lv_obj_set_flag(ic, LV_OBJ_FLAG_HIDDEN, grand); lv_obj_set_flag(d, LV_OBJ_FLAG_HIDDEN, !grand);
             lv_obj_set_y(ti, grand ? 18 : 66);
-            lv_obj_set_style_text_font(b, grand ? (strlen(lv_label_get_text(b)) > 10 ? id(f24)->get_lv_font() : id(f34)->get_lv_font()) : id(f21)->get_lv_font(), 0);
+            if (!fixe) lv_obj_set_style_text_font(b, grand ? (strlen(lv_label_get_text(b)) > 10 ? id(f24)->get_lv_font() : id(f34)->get_lv_font()) : id(f21)->get_lv_font(), 0);
             lv_obj_set_pos(b, 14, grand ? 44 : 92); lv_obj_set_size(b, w, grand ? 48 : 30);
             lv_obj_set_style_text_font(s, grand ? id(f17)->get_lv_font() : id(f15)->get_lv_font(), 0);
             lv_obj_set_pos(s, 14, grand ? 104 : 128); lv_obj_set_width(s, w);
@@ -823,40 +825,51 @@ script:
               lv_anim_start(&a);
             }
           };
-          auto ranger = [&](int l, bool anime) {
+          auto ranger = [&](bool anime) {
             int x = 12;
             for (int i = 0; i < 4; i++) {
-              lv_obj_t *o = t[P[p][l][i]];
-              const int w = i == g[l] ? 332 : 140;
+              lv_obj_t *o = t[H[p][i]];
+              const int w = i == g ? 332 : 140;
               lv_anim_delete(o, nullptr);
-              if (!anime) { lv_obj_set_pos(o, x, 12 + 206 * l); lv_obj_set_width(o, w); }
+              if (!anime) { lv_obj_set_pos(o, x, 12); lv_obj_set_width(o, w); }
               else for (int k = 0; k < 2; k++) {
-                const int de = k ? lv_obj_get_width(o) : lv_obj_get_x(o), a_ = k ? w : x;
-                if (de == a_) continue;
-                lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, o);
-                lv_anim_set_values(&a, de, a_); lv_anim_set_duration(&a, 900); lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
-                lv_anim_set_exec_cb(&a, k ? [](void *v, int32_t q) { lv_obj_set_width((lv_obj_t *) v, q); } : [](void *v, int32_t q) { lv_obj_set_x((lv_obj_t *) v, q); });
-                lv_anim_start(&a);
+                const int de = k ? lv_obj_get_width(o) : lv_obj_get_x(o), vers = k ? w : x;
+                if (de == vers) continue;
+                lv_anim_t m; lv_anim_init(&m); lv_anim_set_var(&m, o);
+                lv_anim_set_values(&m, de, vers); lv_anim_set_duration(&m, 900); lv_anim_set_path_cb(&m, lv_anim_path_ease_in_out);
+                lv_anim_set_exec_cb(&m, k ? [](void *v, int32_t q) { lv_obj_set_width((lv_obj_t *) v, q); } : [](void *v, int32_t q) { lv_obj_set_x((lv_obj_t *) v, q); });
+                lv_anim_start(&m);
               }
               x += w + 8;
             }
           };
-          if (debut || p != prof) {
-            prof = p;
-            for (auto *o : t) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
-            for (int l = 0; l < 2; l++) {
-              const int a = rappel(l); g[l] = a < 0 ? 0 : a;
-              for (int i = 0; i < 4; i++) { lv_obj_remove_flag(t[P[p][l][i]], LV_OBJ_FLAG_HIDDEN); habiller(P[p][l][i], i == g[l]); }
-              ranger(l, false);
+          // en bas : rien ne bouge, seul le contour d'un rappel change
+          for (int n : B) {
+            const int trait = id(rappels) & (1 << n) ? 3 : 0;
+            if (lv_obj_get_style_outline_width(t[n], LV_PART_MAIN) != trait) {
+              lv_obj_set_style_outline_color(t[n], lv_color_hex(0xE08A1E), 0); lv_obj_set_style_outline_width(t[n], trait, 0);
             }
+            lv_obj_t *b = lv_obj_get_child(t[n], 2);   // le texte peut avoir changé de longueur depuis l'ouverture
+            const lv_font_t *f = strlen(lv_label_get_text(b)) < 9 ? id(f24)->get_lv_font() : id(f21)->get_lv_font();
+            if (lv_obj_get_style_text_font(b, LV_PART_MAIN) != f) lv_obj_set_style_text_font(b, f, 0);
+          }
+          if (debut || p != prof) {
+            prof = p; g = a < 0 ? 0 : a; suite = g;
+            for (auto *o : t) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+            for (int i = 0; i < 4; i++) {
+              lv_obj_t *o = t[B[i]];
+              lv_obj_set_pos(o, 12 + i * 196, 218); lv_obj_set_width(o, 188);
+              habiller(B[i], false, true); lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+              habiller(H[p][i], i == g, false); lv_obj_remove_flag(t[H[p][i]], LV_OBJ_FLAG_HIDDEN);
+            }
+            ranger(false);
             return;
           }
-          const int l = tour++ % 2, a = rappel(l), avant = g[l];
-          static int8_t suite[2] = { 0, 0 };
-          if (a >= 0 && avant != a) g[l] = a;
-          else { do suite[l] = (suite[l] + 1) % 4; while (suite[l] == avant); g[l] = suite[l]; }
-          habiller(P[p][l][avant], false); habiller(P[p][l][g[l]], true);
-          ranger(l, true);
+          const int avant = g;
+          if (a >= 0 && avant != a) g = a;
+          else { do suite = (suite + 1) % 4; while (suite == avant); g = suite; }
+          habiller(H[p][avant], false, false); habiller(H[p][g], true, false);
+          ranger(true);
   # à l'ouverture des tuiles : tout demander, l'un après l'autre (1 fois par minute au plus)
   - id: remplir
     mode: single
