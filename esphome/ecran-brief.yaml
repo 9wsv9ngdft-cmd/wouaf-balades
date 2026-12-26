@@ -1,5 +1,7 @@
 # ☕ Brief du matin sur l'écran Waveshare ESP32-S3-Touch-LCD-7 (800 × 480, tactile), avec ESPHome et SANS Home Assistant.
-# Sept onglets (toucher en bas, ou glisser du doigt) : Brief (heure, météo 6 h, pastilles, actualités), Journée (agenda, bus), Culture (mot rare, énigme, ce jour-là),
+# Accueil = 🏠 « la maison en coupe », un tableau peint (page p_maison, numéro 12) : jardin avec Roxy et l'oiseau reconnu, une pièce par objet connecté, ciel selon l'heure et la météo.
+# Images dans tableau/ (voir tableau/LISEZMOI.md), téléchargées du site ; pinceau en haut à droite = Monet / livre illustré ; lune = Bonne nuit (écran éteint). Un toucher ouvre les onglets.
+# Huit onglets (toucher en bas, ou glisser du doigt) : Maison (l'accueil), Brief (heure, météo 6 h, pastilles, actualités), Journée (agenda, bus), Culture (mot rare, énigme, ce jour-là),
 # Radio (envoyée sur les téléphones), Avions (radar autour d'Issy), Roxy et oiseaux, Tuiles (celles de l'ancien écran : Roxy, Douches, Météo, Ondes, Trésor, Famille, Agenda, Musique, plus Bus, Oiseaux et Avions ; elles grossissent chacune leur tour, selon l'heure). Toujours en bas : le bouton « franceinfo en direct »
 # qui prévient tous les téléphones abonnés (notification de la page du briefing) : on touche la notification, la vidéo s'ouvre. Un QR code fait pareil sans rien installer.
 # Données : https://wouaf-notifs.6fgbcr2vtp.workers.dev/brief.json (rien de personnel).
@@ -14,6 +16,8 @@ substitutions:
   mac: "192.168.1.101"                 # le Mac mini : oiseaux (BirdNET-Go, 8080) et agenda (8095) ; à changer si son adresse change
   eteint_a: "23 * 60 + 0"              # s'éteint à 23 h 00
   allume_a: "6 * 60 + 30"              # se rallume à 6 h 30
+  tableau: "https://9wsv9ngdft-cmd.github.io/wouaf-balades/esphome/tableau/fonds"
+  petits: "https://raw.githubusercontent.com/9wsv9ngdft-cmd/wouaf-balades/main/esphome/tableau/petits"
   code_wifi_secours: "bonjour-brief"   # affiché sur l'écran, sert seulement au réseau de réglage
   cle: ""                              # seulement si le secret HOUSE_KEY existe un jour dans Cloudflare : la même clé
 
@@ -188,8 +192,35 @@ globals:
     type: std::string
     restore_value: false
     initial_value: '""'
-  - id: page            # onglet ouvert : 0 Brief, 1 Journée, 2 Culture, 3 Radio, 4 Avions, 5 Roxy et oiseaux, 6 Tuiles (7 Douches, 8 Balades, 9 Ondes, 10 Météo, 11 Oiseaux)
+  - id: page            # onglet ouvert : 0 Brief, 1 Journée, 2 Culture, 3 Radio, 4 Avions, 5 Roxy et oiseaux, 6 Tuiles (7 Douches, 8 Balades, 9 Ondes, 10 Météo, 11 Oiseaux, 12 la maison = accueil)
     type: int
+    restore_value: false
+    initial_value: "12"
+  # 🏠 la maison en coupe
+  - id: style_tableau   # 0 Monet, 1 livre illustré (retenu)
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: fond_vu         # image affichée, par exemple « monet-soir-clair » (vide = pas encore)
+    type: std::string
+    restore_value: false
+  - id: fond_voulu
+    type: std::string
+    restore_value: false
+  - id: rx_mood         # humeur de Roxy (-1 = pas encore reçue)
+    type: int
+    restore_value: false
+    initial_value: "-1"
+  - id: rx_dehors       # une balade est en cours
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  - id: ois_min         # heure du dernier oiseau, en minutes (-1 = pas aujourd'hui)
+    type: int
+    restore_value: false
+    initial_value: "-1"
+  - id: mac_ms          # dernière réponse du Mac (0 = jamais)
+    type: uint32_t
     restore_value: false
     initial_value: "0"
   - id: retour          # onglet d'où l'on a ouvert la page Oiseaux
@@ -251,13 +282,14 @@ interval:
           then:
             - script.execute: telecharger
       - script.execute: maj_etat
-  # page ouverte : avions toutes les 20 s, Roxy et oiseaux toutes les minutes ; retour au brief après 5 min sans toucher
+  # page ouverte : avions toutes les 20 s, Roxy et oiseaux toutes les minutes ; retour à la maison après 5 min sans toucher
   - interval: 20s
     then:
       - lambda: |-
           static int tour = 0; tour++;
           if (!id(retroeclairage).current_values.is_on()) return;
-          if (id(page) && millis() - id(touche) >= 300000) { id(aller).execute(0); return; }
+          if (id(page) != 12 && millis() - id(touche) >= 300000) { id(aller).execute(12); return; }
+          if (id(page) == 12) { if (tour % 3 == 1) id(roxy).execute(); if (tour % 3 == 2) id(oiseaux).execute(); return; }
           if (id(page) == 1) { id(bus).execute(); if (tour % 3 == 0) id(agenda).execute(); }
           if (id(page) == 4) id(avions).execute();
           if (id(page) == 5 && tour % 3 == 0) { id(roxy).execute(); id(oiseaux).execute(); }
@@ -298,6 +330,18 @@ interval:
   - interval: 12s
     then:
       - script.execute: news_suivante
+  # 🏠 la maison bouge doucement : Roxy remue la queue ou respire, l'oiseau sautille
+  - interval: 350ms
+    then:
+      - lambda: |-
+          static int n = 0; n++;
+          if (id(page) != 12 || !id(retroeclairage).current_values.is_on() || id(fond_vu).empty()) return;
+          if (!lv_obj_has_flag(id(m_roxy), LV_OBJ_FLAG_HIDDEN) && id(rx_mood) >= 60 && n % 28 < 9) lv_image_set_src(id(m_roxy), n % 28 < 8 && n % 2 ? id(roxy_heureuse2) : id(roxy_heureuse1));
+          if (!lv_obj_has_flag(id(m_dodo), LV_OBJ_FLAG_HIDDEN) && n % 5 == 0) lv_image_set_src(id(m_dodo), n % 10 ? id(roxy_dodo2) : id(roxy_dodo1));
+          if (!lv_obj_has_flag(id(m_oiseau), LV_OBJ_FLAG_HIDDEN) && n % 31 == 0) {
+            lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, id(m_oiseau)); lv_anim_set_values(&a, 0, -7); lv_anim_set_duration(&a, 130); lv_anim_set_playback_duration(&a, 150);
+            lv_anim_set_repeat_count(&a, n % 62 ? 1 : 2); lv_anim_set_exec_cb(&a, [](void *o, int32_t v) { lv_obj_set_style_translate_y((lv_obj_t *) o, v, 0); }); lv_anim_start(&a);
+          }
 
 script:
   - id: eteindre
@@ -337,6 +381,7 @@ script:
           std::string d = std::string(J[t.day_of_week - 1]) + " " + (t.day_of_month == 1 ? std::string("1er") : std::to_string(t.day_of_month)) + " " + M[t.month - 1];
           lv_label_set_text(id(l_date), d.c_str());
       - script.execute: couleurs
+      - script.execute: tableau
       - script.execute: horaires
 
   # éteint la nuit (2 min après le dernier toucher), rallumé une seule fois le matin : éteint à la main en journée, il le reste
@@ -411,6 +456,7 @@ script:
           else:
             - lambda: |-
                 lv_label_set_text(id(l_etat), "Wi-Fi à régler");
+                if (id(fond_vu).empty()) lv_label_set_text(id(m_attend), "Avec ton téléphone, rejoins le Wi-Fi « Ecran-Brief »\nCode : ${code_wifi_secours}\nChoisis ensuite le Wi-Fi de la maison.");
                 if (id(donnees).empty()) {
                   lv_label_set_text(id(n_titre), "Avec ton téléphone, rejoins le Wi-Fi « Ecran-Brief »");
                   lv_label_set_text(id(n_res), "Code : ${code_wifi_secours}. Choisis ensuite le Wi-Fi de la maison.");
@@ -477,6 +523,7 @@ script:
       - script.execute: jour_suivant
       - script.execute: tuile_meteo
       - script.execute: couleurs
+      - script.execute: tableau
       - script.execute: news_suivante
 
   # actualité suivante (toutes les 12 s, ou en touchant la carte) ; « Ce jour-là » passe en dernier
@@ -519,9 +566,13 @@ script:
           lv_obj_add_flag(id(oc_vue), LV_OBJ_FLAG_HIDDEN);
           const bool taire = id(chant);          // on quitte la page : le chant s'arrête aussi
           id(page) = n;
-          const int onglet = n == 11 ? id(retour) : std::min(n, 6);
-          lv_obj_t *B[7] = { id(t_b0), id(t_b1), id(t_b2), id(t_b3), id(t_b4), id(t_b5), id(t_b6) }, *I[7] = { id(t_i0), id(t_i1), id(t_i2), id(t_i3), id(t_i4), id(t_i5), id(t_i6) }, *T[7] = { id(t_t0), id(t_t1), id(t_t2), id(t_t3), id(t_t4), id(t_t5), id(t_t6) };
-          for (int i = 0; i < 7; i++) {
+          const int onglet = n == 12 ? 7 : n == 11 ? id(retour) : std::min(n, 6);
+          lv_obj_add_flag(id(m_carte), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_t *B[8] = { id(t_b0), id(t_b1), id(t_b2), id(t_b3), id(t_b4), id(t_b5), id(t_b6), id(t_b7) }, *I[8] = { id(t_i0), id(t_i1), id(t_i2), id(t_i3), id(t_i4), id(t_i5), id(t_i6), id(t_i7) }, *T[8] = { id(t_t0), id(t_t1), id(t_t2), id(t_t3), id(t_t4), id(t_t5), id(t_t6), id(t_t7) };
+          // la maison prend tout l'écran : ni onglets, ni bouton
+          lv_obj_set_flag(id(b_info), LV_OBJ_FLAG_HIDDEN, n == 12);
+          for (int i = 0; i < 8; i++) {
+            lv_obj_set_flag(B[i], LV_OBJ_FLAG_HIDDEN, n == 12);
             const bool o = i == onglet;
             lv_obj_set_style_bg_color(B[i], lv_color_hex(o ? 0x24543A : 0xF8FCF7), 0);
             for (auto *l : { I[i], T[i] }) lv_obj_set_style_text_color(l, lv_color_hex(o ? 0xF8FCF7 : 0x24543A), 0);
@@ -540,6 +591,7 @@ script:
       - if: { condition: { lambda: "return n == 9;" }, then: [ { lvgl.page.show: p_ond }, { script.execute: maj_ondes } ] }
       - if: { condition: { lambda: "return n == 10;" }, then: [ { lvgl.page.show: p_met }, { script.execute: dessiner_meteo }, { delay: 50ms }, { script.execute: charger_meteo } ] }
       - if: { condition: { lambda: "return n == 11;" }, then: [ { lvgl.page.show: p_ois }, { lambda: "id(ois_i) = 0; lv_label_set_text(id(op_e), \"\"); id(montrer_oiseau).execute();" }, { delay: 50ms }, { script.execute: oiseaux } ] }
+      - if: { condition: { lambda: "return n == 12;" }, then: [ { lvgl.page.show: p_maison }, { script.execute: tableau }, { delay: 50ms }, { script.execute: roxy }, { script.execute: oiseaux } ] }
   - id: glisser
     parameters:
       sens: int
@@ -549,8 +601,126 @@ script:
           if (lv_indev_active() != nullptr) lv_indev_wait_release(lv_indev_active());
           const int n = id(page) + sens;
           if (id(cam_debut)) id(fermer_camera).execute();
+          else if (id(page) == 12) { if (sens > 0) id(aller).execute(0); }
+          else if (n < 0) id(aller).execute(12);
           else if (id(page) > 6) id(aller).execute(id(page) == 11 ? id(retour) : 6);          // page d'une tuile : glisser ramène aux tuiles
           else if (n >= 0 && n <= 6) id(aller).execute(n);
+
+  # 🏠 la maison en coupe : heure, ciel, Roxy et l'oiseau, avec les vraies infos seulement (ce qu'on ne sait pas n'est pas dessiné)
+  - id: tableau
+    mode: queued
+    max_runs: 3
+    then:
+      - lambda: |-
+          auto t = id(horloge).now();
+          if (!t.is_valid()) return;
+          int leve = 8 * 60, couche = 18 * 60, c = -1, temp = -100;
+          json::parse_json(id(donnees).empty() ? std::string("{}") : id(donnees), [&](JsonObject r) -> bool {
+            int h, m;
+            if (sscanf(r["wx"]["up"] | "", "%d%*[^0-9]%d", &h, &m) == 2) leve = h * 60 + m;
+            if (sscanf(r["wx"]["dn"] | "", "%d%*[^0-9]%d", &h, &m) == 2) couche = h * 60 + m;
+            c = r["wx"]["c"] | -1; temp = r["wx"]["t"] | -100;
+            return true;
+          });
+          if (!std::isnan(id(t_dehors)) && millis() - id(t_dehors_ms) < 40UL * 60UL * 1000UL) temp = lroundf(id(t_dehors));
+          const int n = t.hour * 60 + t.minute;
+          const char *mo = n >= leve - 35 && n < leve + 75 ? "matin" : n >= leve + 75 && n < couche - 50 ? "jour" : n >= couche - 50 && n < couche + 40 ? "soir" : "nuit";
+          const bool neige = (c >= 71 && c <= 77) || c == 85 || c == 86, pluie = c >= 51 && !neige, gris = c >= 3 && !pluie && !neige, nuit = !strcmp(mo, "nuit"), soir = !strcmp(mo, "soir");
+          // heure et temps qu'il fait
+          static const char *J[7] = { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
+          static const char *M[12] = { "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre" };
+          char h[8]; snprintf(h, sizeof h, "%d:%02d", t.hour, t.minute);
+          lv_label_set_text(id(m_heure), h);
+          lv_label_set_text(id(m_date), (std::string(J[t.day_of_week - 1]) + " " + (t.day_of_month == 1 ? std::string("1er") : std::to_string(t.day_of_month)) + " " + M[t.month - 1]).c_str());
+          std::string w = temp > -100 ? std::to_string(temp) + "°" : "";
+          if (c >= 0) w += std::string(w.empty() ? "" : ", ") + (neige ? "neige" : c >= 95 ? "orage" : pluie ? "pluie" : c == 45 || c == 48 ? "brouillard" : gris ? "nuages" : c == 0 ? (nuit ? "ciel étoilé" : "grand soleil") : (nuit ? "ciel clair" : "éclaircies"));
+          lv_label_set_text(id(m_temps), w.c_str());
+          for (auto *l : { id(m_heure), id(m_date), id(m_temps) }) lv_obj_set_style_text_color(l, lv_color_hex(nuit || soir ? 0xFFF1D6 : 0x1E2C46), 0);
+          // l'image du moment
+          id(fond_voulu) = std::string(id(style_tableau) ? "livre" : "monet") + "-" + mo + "-" + (neige ? "neige" : pluie ? "pluie" : gris ? "couvert" : "clair");
+          static uint32_t essai = 0;
+          static std::string demande;
+          if (id(page) == 12 && id(fond_voulu) != id(fond_vu) && id(retroeclairage).current_values.is_on() && (demande != id(fond_voulu) || millis() - essai > 45000)) {
+            demande = id(fond_voulu); essai = millis();
+            id(fond).set_url("${tableau}/" + demande + ".jpg");
+            id(fond).update();
+          }
+          const bool pret = !id(fond_vu).empty();
+          // Roxy : en balade (gamelle et pattes), la nuit dans son panier, sinon selon son humeur
+          const bool dodo = !id(rx_dehors) && (t.hour >= 22 || t.hour < 7), sait = pret && id(rx_mood) >= 0;
+          lv_obj_set_flag(id(m_roxy), LV_OBJ_FLAG_HIDDEN, !sait || dodo);
+          lv_obj_set_flag(id(m_dodo), LV_OBJ_FLAG_HIDDEN, !sait || !dodo);
+          if (id(rx_dehors)) lv_image_set_src(id(m_roxy), id(roxy_balade));
+          else if (id(rx_mood) >= 60) lv_image_set_src(id(m_roxy), id(roxy_heureuse1));
+          else lv_image_set_src(id(m_roxy), id(rx_mood) >= 35 ? id(roxy_attend) : id(roxy_veut));
+          // l'oiseau reconnu depuis moins de 45 minutes ; un nouveau arrive en volant
+          const bool la = pret && !id(ois).empty() && id(ois_min) >= 0 && n - id(ois_min) >= 0 && n - id(ois_min) < 45;
+          static int pose = 0;
+          if (la) {
+            static const struct { const char *l; image::Image *i; } E[] = { { "Pica pica", id(o_pie) }, { "Streptopelia", id(o_tourterelle) }, { "Columba", id(o_ramier) }, { "Erithacus", id(o_rougegorge) }, { "Turdus merula", id(o_merle) }, { "Turdus", id(o_merlette) }, { "Cyanistes", id(o_mesangebleue) }, { "Parus", id(o_mesange) }, { "Periparus", id(o_mesange) }, { "Passer", id(o_moineau) }, { "Prunella", id(o_moineau) }, { "Corvus", id(o_corneille) }, { "Coloeus", id(o_corneille) }, { "Garrulus", id(o_geai) }, { "Sturnus", id(o_etourneau) }, { "Fringilla", id(o_pinson) }, { "Chloris", id(o_verdier) }, { "Spinus", id(o_verdier) }, { "Carduelis", id(o_chardonneret) }, { "Psittacula", id(o_perruche) }, { "Alexandrinus", id(o_perruche) }, { "Picus", id(o_picvert) }, { "Dendrocopos", id(o_epeiche) }, { "Dryobates", id(o_epeiche) }, { "Troglodytes", id(o_troglodyte) }, { "Phasianus", id(o_faisan) } };
+            image::Image *im = id(o_oiseau);
+            for (auto &e : E) if (id(ois)[0].second.rfind(e.l, 0) == 0) { im = e.i; break; }
+            lv_image_set_src(id(m_oiseau), im);
+            if (id(ois)[0].first != pose) {
+              pose = id(ois)[0].first;
+              lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, id(m_oiseau)); lv_anim_set_duration(&a, 2200); lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+              lv_anim_set_values(&a, 170, 0); lv_anim_set_exec_cb(&a, [](void *o, int32_t v) { lv_obj_set_style_translate_x((lv_obj_t *) o, v * 3 / 2, 0); lv_obj_set_style_translate_y((lv_obj_t *) o, -v + (int) (8 * sinf(v / 7.0f) * (v / 170.0f)), 0); });
+              lv_anim_start(&a);
+            }
+          } else pose = 0;
+          lv_obj_set_flag(id(m_oiseau), LV_OBJ_FLAG_HIDDEN, !la);
+          // le soir et la nuit, les petits dessins prennent la lumière du tableau
+          for (auto *o : { id(m_roxy), id(m_oiseau), id(m_dodo) }) {
+            lv_obj_set_style_image_recolor(o, lv_color_hex(o == id(m_dodo) ? 0x5A4030 : nuit ? 0x16264A : 0x8A4A58), 0);
+            lv_obj_set_style_image_recolor_opa(o, o == id(m_dodo) ? (nuit ? 70 : 0) : nuit ? 120 : soir ? 46 : 0, 0);
+          }
+          // le Mac répond : son écran est allumé
+          lv_obj_set_flag(id(m_mac), LV_OBJ_FLAG_HIDDEN, !pret || !id(mac_ms) || millis() - id(mac_ms) > 200000);
+          // fumée quand il fait froid, pluie ou neige qui tombe (dans le jardin seulement), reflets sur la mare
+          static lv_obj_t *fum[3] = {}, *gou[9] = {}, *ref[4] = {};
+          auto rond = [&](int x, int y, int l, int ht, uint32_t col) -> lv_obj_t * {
+            lv_obj_t *o = lv_obj_create(id(m_vie));
+            lv_obj_remove_style_all(o); lv_obj_set_pos(o, x, y); lv_obj_set_size(o, l, ht);
+            lv_obj_set_style_radius(o, 40, 0); lv_obj_set_style_bg_opa(o, 0, 0); lv_obj_set_style_bg_color(o, lv_color_hex(col), 0);
+            lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+            return o;
+          };
+          auto anime = [](lv_obj_t *o, int de, int a_, int duree, int retard, lv_anim_exec_xcb_t f) {
+            lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, o); lv_anim_set_values(&a, de, a_); lv_anim_set_duration(&a, duree); lv_anim_set_delay(&a, retard);
+            lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE); lv_anim_set_exec_cb(&a, f); lv_anim_start(&a);
+          };
+          if (!fum[0]) {
+            for (int i = 0; i < 3; i++) { fum[i] = rond(645, 58, 16, 13, 0xF4F0EC); anime(fum[i], 0, 100, 7200, i * 2400, [](void *o, int32_t v) { auto *b = (lv_obj_t *) o; lv_obj_set_style_translate_y(b, -v * 11 / 20, 0); lv_obj_set_style_translate_x(b, v / 5 + (int) (4 * sinf(v / 14.0f)), 0); lv_obj_set_style_bg_opa(b, v < 12 ? v * 11 : (100 - v) * 3 / 2, 0); }); }
+            static const int RX[4] = { 60, 134, 205, 252 }, RY[4] = { 436, 452, 440, 470 };
+            for (int i = 0; i < 4; i++) { ref[i] = rond(RX[i], RY[i], 26, 2, 0xFFFFFF); anime(ref[i], 0, 200, 3600 + i * 700, i * 900, [](void *o, int32_t v) { lv_obj_set_style_bg_opa((lv_obj_t *) o, v < 100 ? v * 3 / 2 : (200 - v) * 3 / 2, 0); }); }
+            for (int i = 0; i < 9; i++) { gou[i] = rond(8 + i * 33, -20, 2, 14, 0xE4EEF8); lv_obj_set_style_bg_opa(gou[i], 150, 0); }
+          }
+          for (auto *o : fum) lv_obj_set_flag(o, LV_OBJ_FLAG_HIDDEN, !pret || temp <= -100 || temp > 13);
+          for (auto *o : ref) lv_obj_set_flag(o, LV_OBJ_FLAG_HIDDEN, !pret || neige);
+          static int tombe = 0;
+          const int k = !pret ? 0 : neige ? 2 : pluie ? 1 : 0;
+          if (k != tombe) {
+            tombe = k;
+            for (int i = 0; i < 9; i++) {
+              lv_anim_delete(gou[i], nullptr);
+              lv_obj_set_flag(gou[i], LV_OBJ_FLAG_HIDDEN, !k);
+              lv_obj_set_size(gou[i], k == 2 ? 5 : 2, k == 2 ? 5 : 14); lv_obj_set_style_bg_opa(gou[i], k == 2 ? 235 : 150, 0);
+              if (k) anime(gou[i], 0, 440, (k == 2 ? 9000 : 1100) + (i * 7 % 5) * (k == 2 ? 900 : 90), i * (k == 2 ? 1100 : 130), [](void *o, int32_t v) { lv_obj_set_style_translate_y((lv_obj_t *) o, v, 0); });
+            }
+          }
+
+  # petite carte d'un objet : son vrai état, ou « pas encore relié »
+  - id: carte_objet
+    mode: restart
+    parameters:
+      titre: string
+      texte: string
+    then:
+      - lambda: |-
+          lv_label_set_text(id(mc_t), titre.c_str()); lv_label_set_text(id(mc_x), texte.c_str());
+          lv_obj_remove_flag(id(m_carte), LV_OBJ_FLAG_HIDDEN);
+      - delay: 7s
+      - lambda: lv_obj_add_flag(id(m_carte), LV_OBJ_FLAG_HIDDEN);
 
   - id: enigme
     then:
@@ -1072,6 +1242,8 @@ script:
                   json::parse_json(body, [&](JsonObject r) -> bool {
                     JsonObject x = r["roxy"], w = r["week"];
                     const int m = x["mood"] | 50, ago = x["ago"] | -1;
+                    id(rx_mood) = m; id(rx_dehors) = x["dehors"] | false;
+                    id(tableau).execute();
                     lv_label_set_text(id(r_m), m >= 80 ? "Contente" : m >= 60 ? "Ça va" : m >= 35 ? "Elle attend…" : "Tu lui manques !");
                     lv_bar_set_value(id(r_b), m, LV_ANIM_OFF);
                     std::string s = "Pas encore sortie";
@@ -1138,7 +1310,8 @@ script:
             then:
               - lambda: |-
                   const int avant = id(ois).empty() ? -1 : id(ois)[0].first;
-                  id(ois).clear();
+                  id(ois).clear(); id(ois_min) = -1;
+                  if (response->status_code == 200) id(mac_ms) = millis();
                   lv_obj_t *N[6] = { id(o_n0), id(o_n1), id(o_n2), id(o_n3), id(o_n4), id(o_n5) }, *D[6] = { id(o_d0), id(o_d1), id(o_d2), id(o_d3), id(o_d4), id(o_d5) };
                   int k = 0;
                   auto t = id(horloge).now();
@@ -1151,6 +1324,8 @@ script:
                       std::string q = (j == auj ? "aujourd'hui" : j.size() == 10 ? "le " + j.substr(8, 2) + "/" + j.substr(5, 2) : j) + " à " + h.substr(0, 5);
                       lv_label_set_text(N[k], x["commonName"] | "?");
                       lv_label_set_text(D[k], (q + " · sûr à " + std::to_string((int) lroundf(x["confidence"].as<float>() * 100)) + " %").c_str());
+                      int hh, mm;
+                      if (!k && j == auj && sscanf(h.c_str(), "%d:%d", &hh, &mm) == 2) id(ois_min) = hh * 60 + mm;
                       id(ois).push_back({ x["id"] | 0, x["scientificName"] | "" });
                       k++;
                     }
@@ -1166,6 +1341,7 @@ script:
                   od = od.substr(0, od.find(" · "));
                   if (k && od.rfind(" à ") != std::string::npos) od[od.rfind(" à ")] = '\n';
                   lv_label_set_text(id(tu_ois_s), od.c_str());
+                  id(tableau).execute();
           on_error:
             - lambda: |-
                 lv_label_set_text(id(o_v), "Le Mac ne répond pas : il doit être allumé, sur le même Wi-Fi.");
@@ -1393,7 +1569,7 @@ font:
     id: ico22
     size: 24
     bpp: 4
-    glyphs: ["\U000F0599", "\U000F05DA", "\U000F0439", "\U000F001D", "\U000F03E9", "\U000F00ED", "\U000F00E7", "\U000F0570"]
+    glyphs: ["\U000F0599", "\U000F05DA", "\U000F0439", "\U000F001D", "\U000F03E9", "\U000F00ED", "\U000F00E7", "\U000F0570", "\U000F02DC"]
   - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
     id: ico40
     size: 44
@@ -1410,7 +1586,70 @@ font:
     bpp: 4
     glyphs: ["\U000F0590", "\U000F0591", "\U000F0593", "\U000F0595", "\U000F0596", "\U000F0597", "\U000F0598", "\U000F0599", "\U000F059D", "\U000F058C", "\U000F005D"]
 
+  - file: "gfonts://Caveat@700"
+    id: main76
+    size: 76
+    bpp: 4
+    glyphs: "0123456789:"
+  - file: "gfonts://Caveat@700"
+    id: main30
+    size: 30
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: ico26
+    size: 26
+    bpp: 4
+    glyphs: ["\U000F0594", "\U000F00E3"]
+
 image:
+  - { platform: file, file: "${petits}/roxy_heureuse1.png", id: roxy_heureuse1, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/roxy_heureuse2.png", id: roxy_heureuse2, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/roxy_attend.png", id: roxy_attend, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/roxy_veut.png", id: roxy_veut, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/roxy_balade.png", id: roxy_balade, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/roxy_dodo1.png", id: roxy_dodo1, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/roxy_dodo2.png", id: roxy_dodo2, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_pie.png", id: o_pie, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_tourterelle.png", id: o_tourterelle, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_ramier.png", id: o_ramier, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_rougegorge.png", id: o_rougegorge, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_merle.png", id: o_merle, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_merlette.png", id: o_merlette, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_mesangebleue.png", id: o_mesangebleue, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_mesange.png", id: o_mesange, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_moineau.png", id: o_moineau, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_corneille.png", id: o_corneille, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_geai.png", id: o_geai, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_etourneau.png", id: o_etourneau, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_pinson.png", id: o_pinson, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_verdier.png", id: o_verdier, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_chardonneret.png", id: o_chardonneret, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_perruche.png", id: o_perruche, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_picvert.png", id: o_picvert, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_epeiche.png", id: o_epeiche, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_troglodyte.png", id: o_troglodyte, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_faisan.png", id: o_faisan, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/o_oiseau.png", id: o_oiseau, type: RGB565, transparency: alpha_channel }
+  # le tableau du moment (site du dépôt, dossier esphome/tableau/fonds)
+  - platform: online_image
+    id: fond
+    url: ${tableau}/monet-jour-clair.jpg
+    format: JPEG
+    type: RGB565
+    resize: 800x480
+    double_buffer: true
+    buffer_size: 65536
+    on_download_finished:
+      - lvgl.image.update: { id: m_fond, src: fond }
+      - lambda: |-
+          id(fond_vu) = id(fond_voulu);
+          lv_obj_remove_flag(id(m_fond), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(m_attend), LV_OBJ_FLAG_HIDDEN);
+      - script.execute: tableau
+    on_error:
+      - lambda: |-
+          if (id(fond_vu).empty()) lv_label_set_text(id(m_attend), "Le tableau n'arrive pas : pas d'Internet ?\nTouche l'écran pour ouvrir les onglets.");
   - platform: file
     file: https://raw.githubusercontent.com/9wsv9ngdft-cmd/wouaf-balades/main/roxy.jpg
     id: roxy_photo
@@ -1469,7 +1708,253 @@ lvgl:
       radius: 16
       border_width: 0
       pad_all: 0
+    - id: zone
+      bg_opa: TRANSP
+      border_width: 0
+      radius: 0
+      pad_all: 0
   pages:
+    # 🏠 accueil : la maison en coupe
+    - id: p_maison
+      bg_color: 0x9FB6C8
+      scrollable: false
+      on_swipe_left:
+        - script.execute: {id: glisser, sens: 1}
+      on_swipe_right:
+        - script.execute: {id: glisser, sens: -1}
+      widgets:
+        - label:
+            id: m_attend
+            align: CENTER
+            text_font: main30
+            text_color: 0x1E2C46
+            text_align: center
+            text: "Le peintre arrive…"
+        - image: { id: m_fond, x: 0, y: 0, src: fond, hidden: true, clickable: false }
+        - obj:
+            id: m_mac
+            x: 448
+            y: 224
+            width: 46
+            height: 27
+            styles: zone
+            bg_color: 0xA9DCFF
+            bg_opa: 55%
+            radius: 2
+            hidden: true
+            clickable: false
+        - obj:
+            id: m_vie
+            x: 0
+            y: 0
+            width: 800
+            height: 480
+            styles: zone
+            scrollable: false
+            clickable: false
+        - image: { id: m_oiseau, x: 142, y: 207, src: o_pie, hidden: true, clickable: false }
+        - image: { id: m_roxy, x: 192, y: 308, src: roxy_heureuse1, hidden: true, clickable: false }
+        - image: { id: m_dodo, x: 470, y: 350, src: roxy_dodo1, hidden: true, clickable: false }
+        - label:
+            id: m_heure
+            x: 22
+            y: -4
+            text_font: main76
+            text_color: 0x1E2C46
+            text: ""
+        - label:
+            id: m_date
+            x: 22
+            y: 70
+            text_font: main30
+            text_color: 0x1E2C46
+            text: ""
+        - label:
+            id: m_temps
+            x: 22
+            y: 98
+            text_font: main30
+            text_color: 0x1E2C46
+            text: ""
+        # ce qu'on touche : ailleurs = les tuiles
+        - obj:
+            x: 0
+            y: 0
+            width: 800
+            height: 480
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute: {id: aller, n: 6}
+        - obj:
+            x: 0
+            y: 0
+            width: 300
+            height: 136
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute: {id: aller, n: 10}
+        - obj:
+            x: 100
+            y: 196
+            width: 130
+            height: 76
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute: {id: aller, n: 11}
+        - obj:
+            x: 188
+            y: 300
+            width: 130
+            height: 120
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute: {id: aller, n: 8}
+        - obj:
+            x: 410
+            y: 212
+            width: 112
+            height: 72
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute:
+                  id: carte_objet
+                  titre: "Mac mini"
+                  texte: !lambda |-
+                    return std::string(id(mac_ms) && millis() - id(mac_ms) < 200000 ? "Il répond. C'est lui qui reconnaît les oiseaux." : "Il ne répond pas pour l'instant.");
+        - obj:
+            x: 344
+            y: 304
+            width: 102
+            height: 90
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute:
+                  id: carte_objet
+                  titre: "La télé"
+                  texte: "Pas encore reliée à l'écran."
+        - obj:
+            x: 450
+            y: 330
+            width: 34
+            height: 64
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute:
+                  id: carte_objet
+                  titre: "HomePod"
+                  texte: "Pas encore relié à l'écran."
+        - obj:
+            x: 580
+            y: 328
+            width: 130
+            height: 66
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute:
+                  id: carte_objet
+                  titre: "La machine à laver"
+                  texte: "Sa prise est dans Home Assistant, pas encore reliée à l'écran."
+        - button:
+            x: 680
+            y: 10
+            width: 50
+            height: 50
+            radius: 25
+            bg_color: 0x141E38
+            bg_opa: 45%
+            border_width: 0
+            on_click:
+              - lambda: |-
+                  id(style_tableau) = !id(style_tableau);
+                  id(carte_objet).execute(id(style_tableau) ? "Livre illustré" : "Façon Monet", "Le tableau se repeint, quelques secondes…");
+                  id(tableau).execute();
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: ico26
+                  text_color: 0xFFF1D6
+                  text: "\U000F00E3"
+        - button:
+            x: 738
+            y: 10
+            width: 50
+            height: 50
+            radius: 25
+            bg_color: 0x141E38
+            bg_opa: 45%
+            border_width: 0
+            on_click:
+              - script.execute:
+                  id: carte_objet
+                  titre: "Bonne nuit"
+                  texte: "J'éteins l'écran. Un toucher le rallume."
+              - delay: 2s
+              - lambda: lv_obj_add_flag(id(m_carte), LV_OBJ_FLAG_HIDDEN);
+              - script.execute: eteindre
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: ico26
+                  text_color: 0xFFF1D6
+                  text: "\U000F0594"
+        - obj:
+            id: m_carte
+            x: 0
+            y: 0
+            width: 800
+            height: 480
+            styles: zone
+            scrollable: false
+            hidden: true
+            clickable: true
+            on_click:
+              - lambda: lv_obj_add_flag(id(m_carte), LV_OBJ_FLAG_HIDDEN);
+            widgets:
+              - obj:
+                  x: 180
+                  y: 352
+                  width: 440
+                  height: 108
+                  styles: carte
+                  radius: 24
+                  bg_color: 0x141E38
+                  bg_opa: 88%
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - label:
+                        id: mc_t
+                        x: 26
+                        y: 10
+                        width: 390
+                        text_font: main30
+                        text_color: 0xFFE2A8
+                        text: ""
+                    - label:
+                        id: mc_x
+                        x: 26
+                        y: 48
+                        width: 390
+                        text_font: f17
+                        text_color: 0xFFF8EC
+                        text: ""
+                        long_mode: WRAP
     - id: accueil
       bg_color: 0xD8E9D6
       scrollable: false
@@ -5248,9 +5733,11 @@ lvgl:
   top_layer:
     widgets:
         - button:
-            x: 12
+            id: b_info
+            hidden: true
+            x: 8
             y: 424
-            width: 206
+            width: 164
             height: 50
             radius: 25
             bg_color: 0xFFD21F
@@ -5262,12 +5749,41 @@ lvgl:
                   align: CENTER
                   text_font: f21
                   text_color: 0x1B1B1B
-                  text: "\U000F0502  franceinfo"
+                  text: "\U000F0502 franceinfo"
+        - button:
+            id: t_b7
+            hidden: true
+            x: 179
+            y: 424
+            width: 74
+            height: 50
+            radius: 14
+            bg_color: 0xF8FCF7
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: {id: aller, n: 12}
+            widgets:
+              - label:
+                  id: t_i7
+                  align: TOP_MID
+                  y: 5
+                  text_font: ico22
+                  text_color: 0x24543A
+                  text: "\U000F02DC"
+              - label:
+                  id: t_t7
+                  align: BOTTOM_MID
+                  y: -3
+                  text_font: f15
+                  text_color: 0x24543A
+                  text: "Maison"
         - button:
             id: t_b0
-            x: 230
+            hidden: true
+            x: 256
             y: 424
-            width: 76
+            width: 74
             height: 50
             radius: 14
             bg_color: 0x24543A
@@ -5292,9 +5808,10 @@ lvgl:
                   text: "Brief"
         - button:
             id: t_b1
-            x: 310
+            hidden: true
+            x: 333
             y: 424
-            width: 76
+            width: 74
             height: 50
             radius: 14
             bg_color: 0xF8FCF7
@@ -5319,9 +5836,10 @@ lvgl:
                   text: "Journée"
         - button:
             id: t_b2
-            x: 390
+            hidden: true
+            x: 410
             y: 424
-            width: 76
+            width: 74
             height: 50
             radius: 14
             bg_color: 0xF8FCF7
@@ -5346,9 +5864,10 @@ lvgl:
                   text: "Culture"
         - button:
             id: t_b3
-            x: 470
+            hidden: true
+            x: 487
             y: 424
-            width: 76
+            width: 74
             height: 50
             radius: 14
             bg_color: 0xF8FCF7
@@ -5373,9 +5892,10 @@ lvgl:
                   text: "Radio"
         - button:
             id: t_b4
-            x: 550
+            hidden: true
+            x: 564
             y: 424
-            width: 76
+            width: 74
             height: 50
             radius: 14
             bg_color: 0xF8FCF7
@@ -5400,9 +5920,10 @@ lvgl:
                   text: "Avions"
         - button:
             id: t_b5
-            x: 630
+            hidden: true
+            x: 641
             y: 424
-            width: 76
+            width: 74
             height: 50
             radius: 14
             bg_color: 0xF8FCF7
@@ -5427,9 +5948,10 @@ lvgl:
                   text: "Animaux"
         - button:
             id: t_b6
-            x: 710
+            hidden: true
+            x: 718
             y: 424
-            width: 76
+            width: 74
             height: 50
             radius: 14
             bg_color: 0xF8FCF7

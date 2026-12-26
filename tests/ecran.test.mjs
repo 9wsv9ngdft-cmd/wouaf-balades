@@ -34,6 +34,7 @@ test("/ecran.json : chiffres pour le grand écran", async () => {
   const j = await r.json();
   assert.equal(j.roxy.who, "Léonie");
   assert.equal(j.roxy.mood, 90);
+  assert.equal(j.roxy.dehors, undefined);    // personne ne se promène
   assert.equal(j.rank[0].w, "Léonie");
   assert.equal(j.week.days.length, 7);
   assert.equal(j.week.days[6], 35);
@@ -44,6 +45,18 @@ test("/ecran.json : chiffres pour le grand écran", async () => {
   assert.equal(j.dch.last.who, "Tom");
   assert.equal(j.dch.last.min, 10);
   assert.ok(!JSON.stringify(j).match(/lat|lon|line|cs/));
+});
+
+// 🏠 la maison dessinée : Roxy « dehors » pendant une balade, sans dire qui ; une balade oubliée (plus de 3 h) ne compte pas
+test("/ecran.json : Roxy dehors pendant une balade", async () => {
+  const worker = await loadWorker(), env = makeEnv(), s = Math.round(Date.now() / 1000);
+  const lire = async () => (await worker.fetch(new Request("https://x/ecran.json"), env, {})).json();
+  await env.WOUAF.put("live", JSON.stringify({ zoe: { w: "Zoé", s: s - 600, f: 0 } }));
+  const j = await lire();
+  assert.equal(j.roxy.dehors, true);
+  assert.ok(!JSON.stringify(j).includes("Zoé"));
+  await env.WOUAF.put("live", JSON.stringify({ zoe: { w: "Zoé", s: s - 4 * 3600, f: 0 } }));
+  assert.equal((await lire()).roxy.dehors, undefined);
 });
 
 // 🔑 22/12 : clé de la maison. Sans le secret HOUSE_KEY, rien n'est exigé ; avec : 401 sans la clé, ouvert avec « ?k= » ou l'en-tête X-Cle. Le badge des douches reste libre.

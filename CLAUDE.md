@@ -1149,6 +1149,11 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   « Réécouter » devient « Arrêter » pendant le chant (`chant`, `taire_oiseau`), et quitter la page le coupe ; fenêtre du QR code et caméra : toucher n'importe où ferme (Eric, 26/12 : « je peux pas annuler »).
   L'écran n'a pas de haut-parleur : le son sort du Mac mini en attendant une petite enceinte ESP32 près de la fenêtre (idée d'Eric ; `/oiseau.wav?id=` est prêt pour elle).
   Home Assistant facultatif (`api:` sans clé écrite, `reboot_timeout: 0s`) : seulement le thermomètre de dehors ; sans lui, la température d'Internet.
+- 🏠 **Accueil = « la maison en coupe »** (26/12 au soir, « Bon, vas-y, code » d'Eric à 21 h 10) : page 12 `p_maison`, tableau peint plein écran (images `esphome/tableau/`, voir LISEZMOI.md), affichée au démarrage et
+  après 5 min sans toucher ; les onglets sont cachés dessus, un toucher ouvre les tuiles, glisser vers la gauche ouvre le Brief ; 8e onglet « Maison ». Script `tableau` : heure, image selon le soleil et la météo
+  (`fond`, téléchargée du site), Roxy (en balade = `roxy.dehors` de `/ecran.json`, jamais qui ; panier de 22 h à 7 h ; sinon selon `mood`), oiseau de l'espèce reconnue depuis moins de 45 min (arrive en volant),
+  écran du Mac allumé s'il répond, fumée s'il fait ≤ 13°, pluie / neige au jardin seulement. 🖌 Monet ↔ livre illustré (`style_tableau`, retenu). 🌙 « Bonne nuit » = éteint l'écran, rien d'autre.
+  **Rien d'inventé** : télé, HomePod et machine à laver sont dessinés sans état et leur carte dit « pas encore relié ».
 - 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
   Le rétroéclairage de la carte n'a pas de réglage (CH422G : tout ou rien).
 - Test : `tests/brief.test.mjs`.

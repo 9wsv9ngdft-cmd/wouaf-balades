@@ -443,6 +443,9 @@ async function ecranJson(env, now){
     out.roxy = { who: nm(last.walker), ago, min: last.min || 0, at: String(local(last.t * 1000).h).padStart(2, "0") + " h " + String(local(last.t * 1000).min).padStart(2, "0"),
       mood: ago >= 24 * 60 ? 15 : ago >= 14 * 60 ? 40 : ago >= 8 * 60 ? 65 : 90 };
   } else out.roxy = { who: "", ago: -1, min: 0, at: "", mood: 30 };
+  // une balade est en cours (sans dire qui) : la maison dessinée montre la gamelle et les pattes de Roxy
+  const live = (await env.WOUAF.get("live", "json")) || {};
+  if (Object.values(live).some(x => x && now - x.s * 1000 < LIVE_MAX)) out.roxy.dehors = true;
   out.rank = c.rank.map(x => ({ w: nm(x.w), r: x.r }));
   out.crown = c.prev.length ? nm(c.prev[0].w) : "";
   out.tr = c.tr ? nm(c.tr) : "";
