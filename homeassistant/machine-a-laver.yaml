@@ -40,7 +40,8 @@ blueprint:
         number: { min: 0, max: 120, unit_of_measurement: min }
     trop_long:
       name: Anormal si elle tourne encore après
-      default: 8
+      description: Un séchage seul peut dépasser 5 heures, donc lavage et séchage bien plus.
+      default: 10
       selector:
         number: { min: 1, max: 24, unit_of_measurement: h }
     trop_fort:
