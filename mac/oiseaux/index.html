@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Oiseaux">
+<meta name="theme-color" content="#d8e9d6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c140f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<title>Oiseaux</title>
+<style>
+:root{--bg:#d8e9d6;--card:#f8fcf7;--ink:#183022;--muted:#4b6856;--main:#24543a;--on:#fff;--soft:#e3efe1;--line:#c5d9c3;--warn:#a85f0e}
+@media (prefers-color-scheme:dark){:root{--bg:#0c140f;--card:#16211a;--ink:#e6f0e8;--muted:#a0b5a7;--main:#7cc398;--on:#0c140f;--soft:#223128;--line:#2d3f34;--warn:#e0a75a}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:17px/1.4 ui-rounded,-apple-system,system-ui,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 92px) max(16px,env(safe-area-inset-left))}
+main{max-width:980px;margin:0 auto}
+h1{font-size:28px;margin:0 0 12px;line-height:1.15}
+h2{font-size:18px;margin:0 0 10px}
+p{margin:0}
+.muted{color:var(--muted);font-size:15px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px}
+button,.btn{font:600 17px/1.2 ui-rounded,-apple-system,system-ui,sans-serif;color:inherit;background:none;border:0;padding:0;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 18px;border-radius:14px;background:var(--main);color:var(--on);text-decoration:none}
+.btn.soft{background:var(--soft);color:var(--ink)}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+svg{width:22px;height:22px;fill:currentColor;flex:none}
+.photo{background:var(--soft);object-fit:cover;display:block}
+
+nav{position:fixed;z-index:2;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:var(--card);border-top:1px solid var(--line);
+  padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
+nav button{flex:1;max-width:200px;min-height:52px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-size:13px;color:var(--muted)}
+nav button[aria-selected=true]{background:var(--main);color:var(--on)}
+
+#alerte{background:var(--card);border-left:5px solid var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+
+.une{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:16px;align-items:center}
+.une .photo{width:100%;aspect-ratio:4/3;border-radius:14px}
+.une h2{font-size:23px;line-height:1.15;margin:0 0 6px;overflow-wrap:anywhere}
+.une .btn{margin-top:14px;width:100%;padding:0 8px}
+.credit{color:var(--muted);font-size:12.5px;margin-top:10px}
+.liste{list-style:none;margin:0;padding:0}
+.liste li{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)}
+.liste li:first-child{border-top:0}
+.ligne{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 0;text-align:left;font-weight:400}
+.ligne .photo{width:60px;height:46px;border-radius:9px;flex:none}
+.ligne b{display:block;font-size:17px;overflow-wrap:anywhere}
+.ligne span span{color:var(--muted);font-size:15px}
+.ligne[aria-pressed=true] b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.rond{width:46px;height:46px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}
+.rond.on{background:var(--main);color:var(--on)}
+
+.vue{position:relative;background:#0a0f0c;border-radius:20px;overflow:hidden;aspect-ratio:4/3;margin-bottom:14px;color:#dfe9e1;display:grid;place-items:center;text-align:center}
+.vue img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.vue div{padding:20px}
+.vue .btn{margin-top:12px;background:#f8fcf7;color:#183022}
+.boutons{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.boutons .btn{flex:1 1 150px}
+
+.jour{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.jour h2{margin:0;text-align:center;font-size:19px}
+.jour .rond{background:var(--card)}
+.jour .rond:disabled{opacity:.35}
+.chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.chiffres div{background:var(--card);border-radius:16px;padding:12px 8px;text-align:center}
+.chiffres b{display:block;font-size:26px;line-height:1.15}
+.chiffres span{color:var(--muted);font-size:14px}
+.tete{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.tete h2{margin:0}
+.tete output{color:var(--muted);font-size:15px;text-align:right}
+.barres{display:flex;align-items:stretch;height:120px;border-bottom:1px solid var(--line)}
+.barres button{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}
+.barres i{display:block;width:100%;max-width:24px;background:var(--main);border-radius:4px 4px 0 0}
+.barres button:hover,.barres button[aria-pressed=true]{background:var(--soft)}
+.axe{display:flex;color:var(--muted);font-size:13px;margin-top:5px}
+.axe span{flex:1;min-width:0;text-align:center;white-space:nowrap}
+.heures span{flex:3;text-align:left}
+.nouveau{display:inline-block;background:var(--soft);border-radius:7px;padding:1px 7px;font-size:13px;font-weight:600;margin-left:6px}
+.total{font-size:20px;font-weight:700;padding:0 6px}
+.large{width:100%}
+
+@media (min-width:820px){
+  body{padding-top:84px;padding-bottom:30px}
+  nav{bottom:auto;top:0;border-top:0;border-bottom:1px solid var(--line);padding:8px}
+  nav button{flex-direction:row;gap:9px;font-size:16px;min-height:48px}
+  .deux{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .vue{max-height:calc(100vh - 260px);width:100%}
+}
+</style>
+</head>
+<body>
+<svg hidden xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.6v14.8a1 1 0 0 0 1.5.9l12-7.4a1 1 0 0 0 0-1.8l-12-7.4A1 1 0 0 0 7 4.6z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5"/></symbol>
+  <symbol id="i-son" viewBox="0 0 24 24"><path d="M3 9.5v5a1 1 0 0 0 1 1h3.3l4.9 4.1a.8.8 0 0 0 1.3-.6V5a.8.8 0 0 0-1.3-.6L7.3 8.5H4a1 1 0 0 0-1 1zM16 8.3v7.4a4.2 4.2 0 0 0 0-7.4zm0-4.2v2.1a6.2 6.2 0 0 1 0 11.6v2.1a8.2 8.2 0 0 0 0-15.8z"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 4 7.4 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.4L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol>
+  <symbol id="i-oiseau" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M22.5 8.2 19.6 7A5 5 0 0 0 10 8.5L2 18.8c4 .6 6.5.2 8.6-.6l-1 3.3h1.8l1.2-4c4.3-1.2 7.4-4.4 7.4-8.3zM15.5 6.7a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z"/></symbol>
+  <symbol id="i-bilan" viewBox="0 0 24 24"><rect x="3" y="12" width="4.5" height="8" rx="1.2"/><rect x="9.75" y="4" width="4.5" height="16" rx="1.2"/><rect x="16.5" y="8.5" width="4.5" height="11.5" rx="1.2"/></symbol>
+  <symbol id="i-avant" viewBox="0 0 24 24"><path d="M15.7 4.3a1.2 1.2 0 0 1 0 1.7l-6 6 6 6a1.2 1.2 0 1 1-1.7 1.7l-6.8-6.8a1.2 1.2 0 0 1 0-1.8L14 4.3a1.2 1.2 0 0 1 1.7 0z"/></symbol>
+  <symbol id="i-apres" viewBox="0 0 24 24"><path d="M8.3 4.3a1.2 1.2 0 0 0 0 1.7l6 6-6 6a1.2 1.2 0 1 0 1.7 1.7l6.8-6.8a1.2 1.2 0 0 0 0-1.8L10 4.3a1.2 1.2 0 0 0-1.7 0z"/></symbol>
+</svg>
+
+<nav role="tablist" aria-label="Pages">
+  <button role="tab" data-page="oiseaux"><svg><use href="#i-oiseau"/></svg>Oiseaux</button>
+  <button role="tab" data-page="direct"><svg><use href="#i-photo"/></svg>En direct</button>
+  <button role="tab" data-page="bilan"><svg><use href="#i-bilan"/></svg>Tableau de bord</button>
+</nav>
+
+<main>
+  <p id="alerte" role="status" hidden></p>
+
+  <section id="oiseaux" role="tabpanel" hidden>
+    <h1>Oiseaux de la mangeoire</h1>
+    <p id="vide" class="card" hidden>Aucun oiseau reconnu pour l'instant. Le prochain s'affichera ici tout seul.</p>
+    <div class="deux">
+      <div class="card" id="une" hidden>
+        <div class="une">
+          <img class="photo" id="unePhoto" alt="">
+          <div>
+            <h2 id="uneNom"></h2>
+            <p class="muted" id="uneQuand"></p>
+            <button class="btn" id="uneSon"></button>
+          </div>
+        </div>
+        <p class="credit" id="credit"></p>
+      </div>
+      <div class="card" id="cartePassages" hidden>
+        <h2>Derniers passages</h2>
+        <ul class="liste" id="passages"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="direct" role="tabpanel" hidden>
+    <h1>En direct</h1>
+    <div class="vue">
+      <div><p id="vueTexte"></p><button class="btn" id="vueBouton"><svg><use href="#i-play"/></svg>Voir la caméra</button></div>
+      <img id="image" alt="Image de la caméra en direct" hidden>
+    </div>
+    <div class="boutons">
+      <button class="btn" id="son"></button>
+      <a class="btn soft" href="/camera/photo.jpg" target="_blank" rel="noopener"><svg><use href="#i-photo"/></svg>Photo</a>
+    </div>
+    <p class="muted" id="sonTexte" role="status"></p>
+  </section>
+
+  <section id="bilan" role="tabpanel" hidden>
+    <h1>Tableau de bord</h1>
+    <div class="jour">
+      <button class="rond" id="avant" aria-label="Jour d'avant"><svg><use href="#i-avant"/></svg></button>
+      <h2 id="jour"></h2>
+      <button class="rond" id="apres" aria-label="Jour d'après"><svg><use href="#i-apres"/></svg></button>
+    </div>
+    <div class="chiffres">
+      <div><b id="nPassages">–</b><span>passages</span></div>
+      <div><b id="nEspeces">–</b><span>espèces</span></div>
+      <div><b id="nHeure">–</b><span>le plus animé</span></div>
+    </div>
+    <div class="deux">
+      <div>
+        <div class="card">
+          <div class="tete"><h2>Heure par heure</h2><output id="heureTexte"></output></div>
+          <div class="barres" id="heures"></div>
+          <div class="axe heures"><span>0 h</span><span>3 h</span><span>6 h</span><span>9 h</span><span>12 h</span><span>15 h</span><span>18 h</span><span>21 h</span></div>
+        </div>
+        <div class="card">
+          <div class="tete"><h2>Sur 7 jours</h2><output id="semaineTexte"></output></div>
+          <div class="barres" id="semaine"></div>
+          <div class="axe" id="semaineAxe"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Espèces du jour</h2>
+        <p class="muted" id="sansEspece" hidden>Aucun oiseau reconnu ce jour-là.</p>
+        <ul class="liste" id="especes"></ul>
+      </div>
+    </div>
+    <a class="btn soft large" id="birdnet" target="_blank" rel="noopener">Tableau de bord complet (BirdNET-Go)</a>
+  </section>
+</main>
+
+<audio id="extrait"></audio>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const icone = (e, nom, texte) => { e.innerHTML = `<svg aria-hidden="true"><use href="#i-${nom}"/></svg>`; if (texte) e.append(texte); };
+const photo = sp => '/oiseau.jpg?sp=' + encodeURIComponent(sp);
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+let donnees = null, choisi = null, jour = null, page = '';
+
+// ---------- dates : « AAAA-MM-JJ », lues à midi pour ne jamais changer de jour ----------
+const lire = j => new Date(j + 'T12:00:00');
+const decaler = (j, n) => { const d = lire(j); d.setDate(d.getDate() + n); return new Intl.DateTimeFormat('sv-SE').format(d); };
+function nomJour(j) {
+  if (j === donnees.today) return "aujourd'hui";
+  if (j === decaler(donnees.today, -1)) return 'hier';
+  return lire(j).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+const heureDe = p => `${nomJour(p.date)} à ${p.time}`;
+const surA = p => Math.round(p.sure * 100) + '\u00a0%';
+
+// ---------- données ----------
+let demande = 0;
+async function charger() {
+  const moi = ++demande;
+  try {
+    const r = await fetch('donnees.json' + (jour ? '?jour=' + jour : ''), { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw r.status;
+    const d = await r.json();
+    if (moi !== demande) return;
+    donnees = d;
+    $('alerte').hidden = true;
+    montrerOiseaux();
+    montrerBilan();
+  } catch (e) {
+    if (moi !== demande) return;
+    $('alerte').textContent = e === 502
+      ? 'La reconnaissance des oiseaux (BirdNET-Go) ne répond pas sur le Mac.'
+      : 'Le Mac ne répond pas. Es-tu sur le Wi-Fi de la maison ?';
+    $('alerte').hidden = false;
+  }
+}
+setInterval(() => { if (!document.hidden) charger(); }, 30000);
+
+// ---------- réécouter un extrait ----------
+const extrait = $('extrait');
+let joue = null;
+function reecouter(id) {
+  if (joue === id) { extrait.pause(); joue = null; }
+  else {
+    joue = id;
+    extrait.src = '/oiseau.wav?id=' + id;
+    extrait.play().catch(e => { if (joue === id && e.name !== 'AbortError') rate(); });
+  }
+  montrerBoutons();
+}
+function rate() {
+  joue = null;
+  montrerBoutons();
+  $('alerte').textContent = "Cet extrait n'est plus disponible.";
+  $('alerte').hidden = false;
+}
+extrait.onended = () => { joue = null; montrerBoutons(); };
+function montrerBoutons() {
+  if (choisi) icone($('uneSon'), joue === choisi.id ? 'stop' : 'play', joue === choisi.id ? 'Arrêter' : 'Réécouter');
+  for (const b of document.querySelectorAll('[data-son]')) {
+    const on = joue === +b.dataset.son;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-label', (on ? 'Arrêter ' : 'Réécouter ') + b.dataset.nom);
+    icone(b, on ? 'stop' : 'play');
+  }
+}
+$('uneSon').onclick = () => reecouter(choisi.id);
+
+// ---------- page Oiseaux ----------
+let suivre = true; // le dernier oiseau reste en grand tant qu'on n'en a pas choisi un autre
+function montrerOiseaux() {
+  const l = donnees.recent;
+  $('vide').hidden = l.length > 0;
+  $('une').hidden = $('cartePassages').hidden = !l.length;
+  if (!l.length) return;
+  choisi = (!suivre && l.find(p => p.id === choisi.id)) || l[0];
+  $('passages').replaceChildren(...l.map(p => {
+    const ligne = el('button', { className: 'ligne' }, el('img', { className: 'photo', src: photo(p.sp), alt: '', loading: 'lazy' }),
+      el('span', {}, el('b', { textContent: p.name }), el('span', { textContent: `${heureDe(p)} · ${surA(p)}` })));
+    ligne.setAttribute('aria-pressed', p === choisi);
+    ligne.onclick = () => { choisi = p; suivre = p === l[0]; montrerOiseaux(); scrollTo({ top: 0, behavior: 'smooth' }); };
+    const son = el('button', { className: 'rond', onclick: () => reecouter(p.id) });
+    son.dataset.son = p.id;
+    son.dataset.nom = p.name;
+    return el('li', {}, ligne, son);
+  }));
+  $('uneNom').textContent = choisi.name;
+  $('uneQuand').replaceChildren(heureDe(choisi), el('br'), 'sûr à ' + surA(choisi));
+  if ($('unePhoto').dataset.sp !== choisi.sp) {
+    const sp = $('unePhoto').dataset.sp = choisi.sp;
+    $('unePhoto').src = photo(sp);
+    $('unePhoto').alt = 'Photo : ' + choisi.name;
+    $('credit').textContent = '';
+    fetch('/oiseau.json?sp=' + encodeURIComponent(sp)).then(r => r.json())
+      .then(c => { if ($('unePhoto').dataset.sp === sp) $('credit').textContent = c.credit || ''; }).catch(() => {});
+  }
+  montrerBoutons();
+}
+
+// ---------- image en direct ----------
+// La caméra peut être sur batterie et chauffe quand elle filme : l'image ne tourne que si on la regarde.
+const image = $('image');
+let fin = 0, essai = 0;
+function voir() {
+  clearTimeout(fin);
+  clearTimeout(essai);
+  $('vueTexte').textContent = 'Connexion à la caméra…';
+  $('vueBouton').hidden = true;
+  image.hidden = false;
+  image.src = '/camera/image?' + Date.now();
+  fin = setTimeout(() => cacher('Image arrêtée au bout de 10 minutes, pour ménager la batterie.'), 600000);
+}
+function cacher(texte) {
+  clearTimeout(fin);
+  clearTimeout(essai);
+  image.hidden = true;
+  image.removeAttribute('src');
+  $('vueTexte').textContent = texte || '';
+  $('vueBouton').hidden = false;
+}
+image.onerror = () => {
+  if (!image.hasAttribute('src')) return;
+  image.hidden = true;
+  $('vueTexte').textContent = 'La caméra ne répond pas. Est-elle branchée ? Nouvel essai dans 5 secondes…';
+  clearTimeout(essai);
+  essai = setTimeout(voir, 5000);
+};
+$('vueBouton').onclick = voir;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return cacher();
+  charger();
+  if (page === 'direct') voir();
+});
+
+// ---------- son en direct ----------
+let contexte = null, arret = null;
+function couper(texte) {
+  arret?.abort();
+  contexte?.close();
+  arret = contexte = null;
+  icone($('son'), 'son', 'Écouter');
+  $('sonTexte').textContent = texte || '';
+}
+$('son').onclick = async () => {
+  if (contexte) return couper();
+  try { navigator.audioSession.type = 'playback'; } catch {} // iPhone : s'entend même en mode silencieux
+  const c = contexte = new (window.AudioContext || window.webkitAudioContext)();
+  c.resume();
+  arret = new AbortController();
+  icone($('son'), 'stop', 'Couper');
+  $('sonTexte').textContent = 'Connexion au micro…';
+  // le micro est faible et le vent gronde : on coupe les graves et on monte le volume, sans jamais saturer
+  const graves = new BiquadFilterNode(c, { type: 'highpass', frequency: 300 });
+  graves.connect(new GainNode(c, { gain: 4 })).connect(new DynamicsCompressorNode(c, { threshold: -12, ratio: 12 })).connect(c.destination);
+  try {
+    const r = await fetch('/camera/son', { signal: arret.signal });
+    if (!r.ok) throw r.status;
+    const lecteur = r.body.getReader();
+    let reste = new Uint8Array(0), freq = 0, prochain = 0;
+    for (;;) {
+      const { done, value } = await lecteur.read();
+      if (contexte !== c) return;
+      if (done) throw 'fin';
+      let d = new Uint8Array(reste.length + value.length);
+      d.set(reste);
+      d.set(value, reste.length);
+      if (!freq) { // en-tête du son : 44 octets, la fréquence est au 24e
+        if (d.length < 44) { reste = d; continue; }
+        freq = new DataView(d.buffer).getUint32(24, true);
+        d = d.slice(44);
+      }
+      const n = d.length >> 1;
+      if (n < freq / 20) { reste = d; continue; }
+      reste = d.slice(n * 2);
+      const v = new DataView(d.buffer), morceau = c.createBuffer(1, n, freq), x = morceau.getChannelData(0);
+      for (let k = 0; k < n; k++) x[k] = v.getInt16(k * 2, true) / 32768;
+      const t = c.currentTime;
+      if (prochain > t + 1.5) continue;             // trop de retard : on saute un morceau
+      if (prochain < t + .05) prochain = t + .35;   // petite avance contre les coupures
+      const s = new AudioBufferSourceNode(c, { buffer: morceau });
+      s.connect(graves);
+      s.start(prochain);
+      prochain += morceau.duration;
+      $('sonTexte').textContent = 'Son en direct. Tu peux changer de page, il continue.';
+    }
+  } catch {
+    if (contexte === c) couper('Son coupé. Touche « Écouter » pour réessayer.');
+  }
+};
+couper();
+
+// ---------- tableau de bord ----------
+function barres(boite, valeurs, texte, choisir, actif) {
+  const haut = Math.max(1, ...valeurs);
+  boite.replaceChildren(...valeurs.map((n, i) => {
+    const barre = el('i');
+    barre.style.height = n ? Math.max(4, n / haut * 100) + '%' : '0';
+    const b = el('button', { onclick: () => choisir(i) }, barre);
+    b.setAttribute('aria-label', texte(i));
+    b.setAttribute('aria-pressed', i === actif);
+    return b;
+  }));
+}
+let heure = null;
+function montrerBilan() {
+  const { species, week, day, today } = donnees;
+  $('jour').textContent = nomJour(day).replace(/^./, c => c.toUpperCase());
+  $('apres').disabled = day >= today;
+  const heures = Array.from({ length: 24 }, (_, h) => species.reduce((s, e) => s + (e.hours[h] || 0), 0));
+  const total = heures.reduce((a, b) => a + b, 0), haut = Math.max(...heures);
+  $('nPassages').textContent = total;
+  $('nEspeces').textContent = species.length;
+  $('nHeure').textContent = total ? heures.indexOf(haut) + ' h' : '–';
+  const texteHeure = h => `${h} h à ${h + 1} h : ${pluriel(heures[h], 'passage')}`;
+  barres($('heures'), heures, texteHeure, h => { heure = heure === h ? null : h; montrerBilan(); }, heure);
+  $('heureTexte').textContent = heure === null ? '' : texteHeure(heure);
+
+  const texteJour = i => `${nomJour(week[i].date)} : ${pluriel(week[i].n, 'passage')}`;
+  barres($('semaine'), week.map(d => d.n), texteJour, i => aller(week[i].date), week.length - 1);
+  $('semaineTexte').textContent = pluriel(week.reduce((s, d) => s + d.n, 0), 'passage');
+  $('semaineAxe').replaceChildren(...week.map(d => el('span', { textContent: lire(d.date).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') })));
+
+  $('sansEspece').hidden = species.length > 0;
+  $('especes').replaceChildren(...species.map(e => {
+    const nom = el('b', { textContent: e.name });
+    if (e.new) nom.append(el('span', { className: 'nouveau', textContent: 'Nouveau' }));
+    const heures = e.first === e.last ? `à ${e.last}` : `de ${e.first} à ${e.last}`;
+    return el('li', {}, el('div', { className: 'ligne' }, el('img', { className: 'photo', src: photo(e.sp), alt: '', loading: 'lazy' }),
+      el('span', {}, nom, el('span', { textContent: heures }))), el('span', { className: 'total', textContent: e.n }));
+  }));
+}
+function aller(j) {
+  jour = j === donnees.today ? null : j; // « aujourd'hui » reste vrai après minuit
+  heure = null;
+  charger();
+}
+$('avant').onclick = () => donnees && aller(decaler(donnees.day, -1));
+$('apres').onclick = () => donnees && aller(decaler(donnees.day, 1));
+$('birdnet').href = `http://${location.hostname}:8080/`;
+
+// ---------- pages ----------
+function ouvrir(p) {
+  if (!['oiseaux', 'direct', 'bilan'].includes(p)) p = 'oiseaux';
+  if (p === page) return;
+  page = p;
+  for (const b of document.querySelectorAll('nav button')) {
+    b.setAttribute('aria-selected', b.dataset.page === p);
+    $(b.dataset.page).hidden = b.dataset.page !== p;
+  }
+  if (donnees) $('alerte').hidden = true;
+  history.replaceState(null, '', '#' + p);
+  scrollTo(0, 0);
+  if (p === 'direct') voir(); else cacher();
+}
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => ouvrir(b.dataset.page);
+addEventListener('hashchange', () => ouvrir(location.hash.slice(1)));
+ouvrir(location.hash.slice(1));
+charger();
+</script>
+</body>
+</html>

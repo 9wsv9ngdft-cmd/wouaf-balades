@@ -13,6 +13,12 @@ Oiseaux (BirdNET-Go, sur ce même Mac ; ffmpeg, déjà installé pour lui) :
   GET  /oiseau.json?sp=Turdus%20merula  auteur et licence de cette photo
   GET  /oiseau.wav?id=123               extrait enregistré, volume remonté (pour une enceinte à part)
   POST /oiseau/ecouter?id=123           joue l'extrait sur les haut-parleurs du Mac ; /oiseau/taire l'arrête
+
+Web app Oiseaux (dossier oiseaux/, à côté de ce fichier), sur l'iPhone ou l'ordinateur, Wi-Fi de la maison :
+  GET  /oiseaux/                        la page : derniers oiseaux, caméra en direct avec le son, tableau de bord
+  GET  /oiseaux/donnees.json?jour=…     ce que BirdNET-Go a reconnu (derniers, espèces du jour, 7 jours)
+  GET  /camera/image, /camera/son       l'image et le son en direct, relayés sans rien garder
+  GET  /camera/photo.jpg                une photo entière
 """
 
 import ipaddress
@@ -26,7 +32,8 @@ import sys
 import tempfile
 import threading
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit, urlunsplit
 
@@ -38,12 +45,24 @@ CAMERA = os.environ.get("HUB_CAMERA", "http://oiseaux.local/photo.jpg")
 PHOTOS = os.path.join(os.path.dirname(FILE), "photos")
 PHOTO_SIZE = "320:240"  # la place sur l'écran, et la taille des photos de BirdNET-Go
 CAMERA_SIZE = "528:396"
+LIVE = {  # relais en direct : une page peut ainsi tout lire à la même adresse
+    "/camera/image": os.environ.get("HUB_CAMERA_IMAGE", "http://oiseaux.local:81/"),
+    "/camera/son": os.environ.get("HUB_CAMERA_SON", "http://oiseaux.local:82/son.wav"),
+}
+APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oiseaux")
+APP_FILES = {
+    "/oiseaux/": ("index.html", "text/html; charset=utf-8"),
+    "/oiseaux/manifest.json": ("manifest.json", "application/manifest+json"),
+    "/oiseaux/icone.png": ("icone.png", "image/png"),
+}
 # lancé par le Mac, ce programme ne connaît pas le dossier de Homebrew
 PATHS = os.pathsep.join([os.environ.get("PATH", ""), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"])
 FFMPEG = shutil.which("ffmpeg", path=PATHS) or "ffmpeg"
 # la sortie normale du Mac peut être la télé : on vise ses propres haut-parleurs, par leur nom
 SPEAKER = os.environ.get("HUB_SPEAKER", "BuiltInSpeakerDevice")
 CLIP = re.compile(r"[0-9]{1,12}")
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+RANGE = re.compile(r"bytes=(\d*)-(\d*)")
 SPECIES = re.compile(r"[A-Za-z][A-Za-z .-]{2,60}")
 HOUR = re.compile(r"^(\d{1,2})\s*[:hH]\s*(\d{2})?\s*[-–:,]?\s*")
 
@@ -144,10 +163,42 @@ def species_credit(name):
     return cached(name, ".json", make)
 
 
+@lru_cache(maxsize=8)  # Safari demande le même extrait en plusieurs morceaux
 def clip_sound(clip):
     # le micro est loin de la mangeoire : on remonte le volume de l'extrait
     level = "highpass=f=250,loudnorm=I=-16:TP=-1.5"
-    return ffmpeg(download(f"{BIRDNET}/audio/{clip}"), "-t", "20", "-af", level, "-ar", "44100", "-ac", "1", "-f", "wav")
+    raw = ffmpeg(
+        download(f"{BIRDNET}/audio/{clip}"),
+        "-t", "20", "-af", level, "-ar", "44100", "-ac", "1", "-fflags", "+bitexact", "-f", "wav",
+    )
+    # ffmpeg écrit au fil de l'eau et laisse les longueurs vides : sans elles, Safari ne connaît pas la durée
+    data = raw.index(b"data") + 8
+    return raw[:4] + (len(raw) - 8).to_bytes(4, "little") + raw[8:data - 4] + (len(raw) - data).to_bytes(4, "little") + raw[data:]
+
+
+def birds(day):
+    """Ce que montre la web app : derniers oiseaux, espèces du jour choisi, passages des 7 jours qui finissent ce jour-là."""
+    def ask(path):
+        return json.loads(download(f"{BIRDNET}/{path}")) or []
+
+    week = ask(f"analytics/time/daily?start_date={day - timedelta(6)}&end_date={day}")
+    counts = {d["date"]: d["count"] for d in week["data"] or []}
+    return {
+        "today": date.today().isoformat(),
+        "day": day.isoformat(),
+        "recent": [
+            {"id": d["id"], "name": d["commonName"], "sp": d["scientificName"], "date": d["date"], "time": d["time"][:5], "sure": d["confidence"]}
+            for d in ask("detections/recent?limit=30")
+        ],
+        "species": [
+            {
+                "name": s["common_name"], "sp": s["scientific_name"], "n": s["count"], "hours": s["hourly_counts"],
+                "first": s.get("first_heard", "")[:5], "last": s.get("latest_heard", "")[:5], "new": s.get("is_new_species", False),
+            }
+            for s in ask(f"analytics/species/daily?date={day}")
+        ],
+        "week": [{"date": d, "n": counts.get(d, 0)} for d in ((day - timedelta(i)).isoformat() for i in range(6, -1, -1))],
+    }
 
 
 def speaker():
@@ -211,6 +262,40 @@ class Hub(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def send_part(self, kind, raw):
+        """Safari ne lit un son que si on accepte de l'envoyer par morceaux (en-tête « Range »)."""
+        m = RANGE.fullmatch(self.headers.get("Range") or "")
+        if not m or not (m[1] or m[2]):
+            return self.send(200, kind, raw)
+        total = len(raw)
+        first = int(m[1]) if m[1] else max(0, total - int(m[2]))
+        last = min(int(m[2]), total - 1) if m[1] and m[2] else total - 1
+        if first > last:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{total}")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        self.send_response(206)
+        self.send_header("Content-Type", kind)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Range", f"bytes {first}-{last}/{total}")
+        self.send_header("Content-Length", str(last - first + 1))
+        self.end_headers()
+        self.wfile.write(raw[first:last + 1])
+
+    def relay(self, url):
+        """Passe le direct de la caméra jusqu'à ce que l'un des deux raccroche."""
+        with urllib.request.urlopen(ipv4(url), timeout=8) as r:
+            self.send_response(200)
+            self.send_header("Content-Type", r.headers["Content-Type"])
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                while part := r.read1(16384):
+                    self.wfile.write(part)
+            except OSError:
+                pass  # page fermée ou caméra partie : la réponse est déjà commencée
+
     def home(self):
         ip = ipaddress.ip_address(self.client_address[0])
         return ip.is_private or ip.is_loopback
@@ -221,14 +306,32 @@ class Hub(BaseHTTPRequestHandler):
         if self.path == "/agenda.json":
             return self.reply(200, read())
         url = urlsplit(self.path)
+        if url.path in ("/", "/oiseaux"):
+            self.send_response(302)
+            self.send_header("Location", "/oiseaux/")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
         try:
+            if url.path in APP_FILES:
+                name, kind = APP_FILES[url.path]
+                with open(os.path.join(APP, name), "rb") as f:
+                    return self.send(200, kind, f.read())
+            if url.path in LIVE:
+                return self.relay(LIVE[url.path])
+            if url.path == "/camera/photo.jpg":
+                return self.send(200, "image/jpeg", download(ipv4(CAMERA)))
+            if url.path == "/oiseaux/donnees.json":
+                day = parse_qs(url.query).get("jour", [date.today().isoformat()])[0]
+                if not DAY.fullmatch(day):
+                    return self.reply(400, {"error": "jour"})
+                return self.reply(200, birds(date.fromisoformat(day)))
             if url.path == "/camera.jpg":
                 return self.send(200, "image/jpeg", frame(download(ipv4(CAMERA)), CAMERA_SIZE))
             if url.path == "/oiseau.wav":
                 clip = parse_qs(url.query).get("id", [""])[0]
                 if not CLIP.fullmatch(clip):
                     return self.reply(400, {"error": "id"})
-                return self.send(200, "audio/wav", clip_sound(clip))
+                return self.send_part("audio/wav", clip_sound(clip))
             if url.path in ("/oiseau.jpg", "/oiseau.json"):
                 name = parse_qs(url.query).get("sp", [""])[0]
                 if not SPECIES.fullmatch(name):
@@ -236,7 +339,7 @@ class Hub(BaseHTTPRequestHandler):
                 if url.path == "/oiseau.json":
                     return self.send(200, "application/json; charset=utf-8", species_credit(name))
                 return self.send(200, "image/jpeg", species_photo(name))
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except (OSError, ValueError, KeyError, OverflowError, subprocess.SubprocessError):
             return self.reply(502, {"error": "indisponible"})
         return self.reply(404, {"error": "?"})
 

@@ -1152,3 +1152,12 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
   Le rétroéclairage de la carte n'a pas de réglage (CH422G : tout ou rien).
 - Test : `tests/brief.test.mjs`.
+
+## 🐦 Web app Oiseaux sur le Mac (26/12, demandé par Éric : iPhone et ordinateur)
+- Rien de commun avec Wouaf. `mac/oiseaux/index.html` servi par `mac/hub.py` : `http://<nom du Mac>.local:8095/oiseaux/`, sur le Wi-Fi de la maison seulement. Pas sur GitHub Pages :
+  une page https ne peut pas lire la caméra (http).
+- 3 pages : **Oiseaux** (photo, « Réécouter » sur l'appareil, derniers passages), **En direct** (image et son), **Tableau de bord** (par jour : passages, espèces, heures, 7 jours ; lien vers celui de
+  BirdNET-Go, qui refuse d'être affiché dans une autre page).
+- L'image ne tourne que si on la regarde (page ouverte, 10 min au plus) : caméra sur batterie. Le son continue quand on change de page.
+- `/oiseau.wav` répond aussi par morceaux (`Range`) et avec les vraies longueurs, sinon Safari ne le lit pas.
+- Test : `tests/oiseaux.test.mjs` (Playwright + ffmpeg, faux BirdNET-Go et fausse caméra).

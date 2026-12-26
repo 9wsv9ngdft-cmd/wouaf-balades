@@ -6,9 +6,10 @@ ICI=$(cd "$(dirname "$0")" && pwd)
 NOM=fr.maison.ecran-hub
 PLIST="$HOME/Library/LaunchAgents/$NOM.plist"
 PY=$(command -v python3) || { echo "Python 3 manque sur ce Mac."; exit 1; }
-mkdir -p "$HOME/.ecran-hub" "$HOME/Library/LaunchAgents"
+mkdir -p "$HOME/.ecran-hub/oiseaux" "$HOME/Library/LaunchAgents"
 chmod 700 "$HOME/.ecran-hub"
 cp "$ICI/hub.py" "$HOME/.ecran-hub/hub.py"
+cp "$ICI"/oiseaux/* "$HOME/.ecran-hub/oiseaux/"
 cat > "$PLIST" <<FIN
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -22,4 +23,4 @@ FIN
 launchctl bootout "gui/$(id -u)/$NOM" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
 sleep 2
-curl -fsS http://127.0.0.1:8095/agenda.json && echo && echo "Le hub marche."
+curl -fsS http://127.0.0.1:8095/agenda.json && echo && echo "Le hub marche. Web app Oiseaux : http://$(scutil --get LocalHostName).local:8095/oiseaux/"

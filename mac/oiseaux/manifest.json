@@ -1,0 +1,11 @@
+{
+  "name": "Oiseaux",
+  "short_name": "Oiseaux",
+  "lang": "fr",
+  "start_url": "/oiseaux/",
+  "scope": "/oiseaux/",
+  "display": "standalone",
+  "background_color": "#d8e9d6",
+  "theme_color": "#d8e9d6",
+  "icons": [{ "src": "icone.png", "sizes": "512x512", "type": "image/png" }]
+}
