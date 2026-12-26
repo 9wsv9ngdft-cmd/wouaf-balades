@@ -188,8 +188,23 @@ globals:
     type: std::string
     restore_value: false
     initial_value: '""'
-  - id: page            # onglet ouvert : 0 Brief, 1 Journée, 2 Culture, 3 Radio, 4 Avions, 5 Roxy et oiseaux, 6 Tuiles (7 Douches, 8 Balades, 9 Ondes, 10 Météo)
+  - id: page            # onglet ouvert : 0 Brief, 1 Journée, 2 Culture, 3 Radio, 4 Avions, 5 Roxy et oiseaux, 6 Tuiles (7 Douches, 8 Balades, 9 Ondes, 10 Météo, 11 Oiseaux)
     type: int
+    restore_value: false
+    initial_value: "0"
+  - id: retour          # onglet d'où l'on a ouvert la page Oiseaux
+    type: int
+    restore_value: false
+    initial_value: "6"
+  - id: ois             # derniers oiseaux : numéro de l'extrait, puis nom latin (pour la photo)
+    type: std::vector<std::pair<int, std::string>>
+    restore_value: false
+  - id: ois_i           # celui qu'on regarde
+    type: int
+    restore_value: false
+    initial_value: "0"
+  - id: cam_debut       # image de la caméra ouverte depuis (ms ; 0 = fermée)
+    type: uint32_t
     restore_value: false
     initial_value: "0"
   - id: d_i             # « ce jour-là » affiché dans Culture
@@ -242,7 +257,8 @@ interval:
           if (id(page) == 1) { id(bus).execute(); if (tour % 3 == 0) id(agenda).execute(); }
           if (id(page) == 4) id(avions).execute();
           if (id(page) == 5 && tour % 3 == 0) { id(roxy).execute(); id(oiseaux).execute(); }
-          if (id(page) >= 7 && tour % 3 == 0) { id(roxy).execute(); id(maj_ondes).execute(); }
+          if (id(page) == 11) { if (tour % 3 == 0 && !id(cam_debut)) id(oiseaux).execute(); }
+          else if (id(page) >= 7 && tour % 3 == 0) { id(roxy).execute(); id(maj_ondes).execute(); }
           // tuiles : une seule demande à la fois, pour ne pas gêner le mouvement
           if (id(page) == 6) switch (tour % 5) {
             case 0: id(roxy).execute(); break;
@@ -370,7 +386,7 @@ script:
             if (lv_obj_check_type(o, &lv_label_class) && autre(lv_obj_get_style_text_color(o, LV_PART_MAIN), &c)) lv_obj_set_style_text_color(o, c, LV_PART_MAIN);
             if (lv_obj_check_type(o, &lv_line_class) && autre(lv_obj_get_style_line_color(o, LV_PART_MAIN), &c)) lv_obj_set_style_line_color(o, c, LV_PART_MAIN);
           };
-          for (auto *p : { id(accueil)->obj, id(p_jour)->obj, id(p_culture)->obj, id(p_radio)->obj, id(p_avions)->obj, id(p_nature)->obj, id(p_tuiles)->obj, id(p_dou)->obj, id(p_bal)->obj, id(p_ond)->obj, id(p_met)->obj, lv_layer_top() }) peindre(p);
+          for (auto *p : { id(accueil)->obj, id(p_jour)->obj, id(p_culture)->obj, id(p_radio)->obj, id(p_avions)->obj, id(p_nature)->obj, id(p_tuiles)->obj, id(p_dou)->obj, id(p_bal)->obj, id(p_ond)->obj, id(p_met)->obj, id(p_ois)->obj, lv_layer_top() }) peindre(p);
 
   # en bas à droite : heure du brief, ou ce qui manque
   - id: maj_etat
@@ -494,10 +510,14 @@ script:
       n: int
     then:
       - lambda: |-
+          if (n == 11 && id(page) != 11) id(retour) = id(page) == 5 ? 5 : 6;
+          id(cam_debut) = 0;
+          lv_obj_add_flag(id(oc_vue), LV_OBJ_FLAG_HIDDEN);
           id(page) = n;
+          const int onglet = n == 11 ? id(retour) : std::min(n, 6);
           lv_obj_t *B[7] = { id(t_b0), id(t_b1), id(t_b2), id(t_b3), id(t_b4), id(t_b5), id(t_b6) }, *I[7] = { id(t_i0), id(t_i1), id(t_i2), id(t_i3), id(t_i4), id(t_i5), id(t_i6) }, *T[7] = { id(t_t0), id(t_t1), id(t_t2), id(t_t3), id(t_t4), id(t_t5), id(t_t6) };
           for (int i = 0; i < 7; i++) {
-            const bool o = i == std::min(n, 6);
+            const bool o = i == onglet;
             lv_obj_set_style_bg_color(B[i], lv_color_hex(o ? 0x24543A : 0xF8FCF7), 0);
             for (auto *l : { I[i], T[i] }) lv_obj_set_style_text_color(l, lv_color_hex(o ? 0xF8FCF7 : 0x24543A), 0);
           }
@@ -513,6 +533,7 @@ script:
       - if: { condition: { lambda: "return n == 8;" }, then: [ { lvgl.page.show: p_bal } ] }
       - if: { condition: { lambda: "return n == 9;" }, then: [ { lvgl.page.show: p_ond }, { script.execute: maj_ondes } ] }
       - if: { condition: { lambda: "return n == 10;" }, then: [ { lvgl.page.show: p_met }, { script.execute: dessiner_meteo }, { delay: 50ms }, { script.execute: charger_meteo } ] }
+      - if: { condition: { lambda: "return n == 11;" }, then: [ { lvgl.page.show: p_ois }, { lambda: "id(ois_i) = 0; id(ecouter_oiseau).stop(); lv_label_set_text(id(op_e), \"\"); id(montrer_oiseau).execute();" }, { delay: 50ms }, { script.execute: oiseaux } ] }
   - id: glisser
     parameters:
       sens: int
@@ -521,7 +542,8 @@ script:
           // le doigt qui glisse n'appuie pas en plus sur ce qu'il y a dessous
           if (lv_indev_active() != nullptr) lv_indev_wait_release(lv_indev_active());
           const int n = id(page) + sens;
-          if (id(page) > 6) id(aller).execute(6);          // page d'une tuile : glisser ramène aux tuiles
+          if (id(cam_debut)) id(fermer_camera).execute();
+          else if (id(page) > 6) id(aller).execute(id(page) == 11 ? id(retour) : 6);          // page d'une tuile : glisser ramène aux tuiles
           else if (n >= 0 && n <= 6) id(aller).execute(n);
 
   - id: enigme
@@ -1109,6 +1131,8 @@ script:
           on_response:
             then:
               - lambda: |-
+                  const int avant = id(ois).empty() ? -1 : id(ois)[0].first;
+                  id(ois).clear();
                   lv_obj_t *N[6] = { id(o_n0), id(o_n1), id(o_n2), id(o_n3), id(o_n4), id(o_n5) }, *D[6] = { id(o_d0), id(o_d1), id(o_d2), id(o_d3), id(o_d4), id(o_d5) };
                   int k = 0;
                   auto t = id(horloge).now();
@@ -1121,10 +1145,14 @@ script:
                       std::string q = (j == auj ? "aujourd'hui" : j.size() == 10 ? "le " + j.substr(8, 2) + "/" + j.substr(5, 2) : j) + " à " + h.substr(0, 5);
                       lv_label_set_text(N[k], x["commonName"] | "?");
                       lv_label_set_text(D[k], (q + " · sûr à " + std::to_string((int) lroundf(x["confidence"].as<float>() * 100)) + " %").c_str());
+                      id(ois).push_back({ x["id"] | 0, x["scientificName"] | "" });
                       k++;
                     }
                     return true;
                   });
+                  // un nouvel oiseau est arrivé : on garde sous les yeux celui qu'on regardait
+                  if (k && avant >= 0 && id(ois)[0].first != avant && id(ois_i) > 0) id(ois_i) = std::min(id(ois_i) + 1, k - 1);
+                  if (id(page) == 11) id(montrer_oiseau).execute();
                   lv_label_set_text(id(o_v), k ? "" : response->status_code == 200 ? "Aucun oiseau reconnu pour l'instant. Ils viennent surtout au lever du jour." : "La reconnaissance ne répond pas.");
                   for (int i = k; i < 6; i++) { lv_label_set_text(N[i], ""); lv_label_set_text(D[i], ""); }
                   lv_label_set_text(id(tu_ois_b), k ? lv_label_get_text(N[0]) : "On écoute");
@@ -1136,6 +1164,105 @@ script:
             - lambda: |-
                 lv_label_set_text(id(o_v), "Le Mac ne répond pas : il doit être allumé, sur le même Wi-Fi.");
                 for (auto *l : { id(o_n0), id(o_n1), id(o_n2), id(o_n3), id(o_n4), id(o_n5), id(o_d0), id(o_d1), id(o_d2), id(o_d3), id(o_d4), id(o_d5) }) lv_label_set_text(l, "");
+
+  # 🐦 page Oiseaux : la photo de l'espèce (préparée par le Mac), et la liste à droite
+  - id: montrer_oiseau
+    mode: restart
+    then:
+      - lambda: |-
+          lv_obj_t *N[6] = { id(o_n0), id(o_n1), id(o_n2), id(o_n3), id(o_n4), id(o_n5) }, *D[6] = { id(o_d0), id(o_d1), id(o_d2), id(o_d3), id(o_d4), id(o_d5) };
+          lv_obj_t *L[4] = { id(ol_0), id(ol_1), id(ol_2), id(ol_3) };
+          const int k = id(ois).size();
+          if (id(ois_i) >= k) id(ois_i) = 0;
+          for (int i = 0; i < 4; i++) {
+            lv_obj_set_flag(L[i], LV_OBJ_FLAG_HIDDEN, i >= k);
+            if (i >= k) continue;
+            const bool o = i == id(ois_i);
+            lv_label_set_text(lv_obj_get_child(L[i], 0), lv_label_get_text(N[i]));
+            lv_label_set_text(lv_obj_get_child(L[i], 1), lv_label_get_text(D[i]));
+            lv_obj_set_style_bg_color(L[i], lv_color_hex(o ? 0x24543A : 0xD8E9D6), 0);
+            lv_obj_set_style_text_color(lv_obj_get_child(L[i], 0), lv_color_hex(o ? 0xF8FCF7 : 0x183022), 0);
+            lv_obj_set_style_text_color(lv_obj_get_child(L[i], 1), lv_color_hex(o ? 0xF8FCF7 : 0x4B6856), 0);
+          }
+          lv_label_set_text(id(op_n), k ? lv_label_get_text(N[id(ois_i)]) : "On écoute");
+          lv_label_set_text(id(op_d), k ? lv_label_get_text(D[id(ois_i)]) : "Aucun oiseau reconnu pour l'instant.");
+          id(couleurs).execute();
+      # la photo change seulement avec l'espèce
+      - lambda: |-
+          static std::string vue;
+          static uint32_t essai = 0;
+          const std::string sp = id(ois).empty() ? std::string("") : id(ois)[id(ois_i)].second;
+          if (sp == vue && (sp.empty() || !lv_obj_has_flag(id(op_img), LV_OBJ_FLAG_HIDDEN) || millis() - essai < 30000)) return;
+          vue = sp; essai = millis();
+          lv_obj_add_flag(id(op_img), LV_OBJ_FLAG_HIDDEN);
+          lv_label_set_text(id(op_c), "");
+          lv_label_set_text(id(op_v), sp.empty() ? "" : "Je cherche sa photo…");
+          if (sp.empty()) return;
+          std::string q;
+          for (char c : sp) q += c == ' ' ? std::string("%20") : std::string(1, c);
+          id(oiseau_photo).set_url("http://${mac}:8095/oiseau.jpg?sp=" + q);
+          id(oiseau_photo).update();
+          id(oiseau_credit).execute(q);
+
+  # l'auteur de la photo : sa licence demande de le nommer
+  - id: oiseau_credit
+    mode: restart
+    parameters:
+      q: string
+    then:
+      - delay: 1500ms
+      - http_request.get:
+          url: !lambda return "http://${mac}:8095/oiseau.json?sp=" + q;
+          capture_response: true
+          max_response_buffer_size: 512
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code == 200) json::parse_json(body, [&](JsonObject r) -> bool { lv_label_set_text(id(op_c), r["credit"] | ""); return true; });
+
+  # 🔊 l'écran n'a pas de haut-parleur : c'est le Mac qui joue l'extrait
+  - id: ecouter_oiseau
+    mode: restart
+    then:
+      - if:
+          condition: { lambda: "return !id(ois).empty();" }
+          then:
+            - lambda: lv_label_set_text(id(op_e), "Je lance le chant…");
+            - delay: 50ms
+            - http_request.post:
+                url: !lambda return "http://${mac}:8095/oiseau/ecouter?id=" + std::to_string(id(ois)[id(ois_i)].first);
+                on_response:
+                  then:
+                    - lambda: |-
+                        lv_label_set_text(id(op_e), response->status_code == 200 ? "Le chant passe sur les haut-parleurs du Mac." : "Le Mac n'a pas pu jouer ce chant.");
+                on_error:
+                  - lambda: lv_label_set_text(id(op_e), "Le Mac ne répond pas.");
+            - delay: 16s
+            - lambda: lv_label_set_text(id(op_e), "");
+
+  # 📷 la caméra, une image toutes les 2 s environ, fermée toute seule après 2 min
+  - id: ouvrir_camera
+    then:
+      - lambda: |-
+          id(cam_debut) = std::max<uint32_t>(millis(), 1);
+          lv_label_set_text(id(oc_v), "J'appelle la caméra…");
+          lv_obj_add_flag(id(oc_img), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_remove_flag(id(oc_vue), LV_OBJ_FLAG_HIDDEN);
+      - delay: 50ms
+      - component.update: camera_photo
+  - id: camera_suite
+    mode: restart
+    then:
+      - delay: 1500ms
+      - lambda: |-
+          if (!id(cam_debut)) return;
+          if (millis() - id(cam_debut) > 120000 || !id(retroeclairage).current_values.is_on()) id(fermer_camera).execute();
+          else id(camera_photo).update();
+  - id: fermer_camera
+    then:
+      - lambda: |-
+          id(cam_debut) = 0;
+          lv_obj_add_flag(id(oc_vue), LV_OBJ_FLAG_HIDDEN);
 
   # 📺 📻 prévient tous les téléphones abonnés (q : tv, une station, ou « ondes »), et montre le QR code pour les autres
   - id: envoyer_direct
@@ -1208,7 +1335,7 @@ font:
     glyphsets: [GF_Latin_Core]
     extras:
       - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
-        glyphs: ["\U000F0502"]
+        glyphs: ["\U000F0502", "\U000F057E", "\U000F0100"]
   - file: "gfonts://Nunito@700"
     id: f17
     size: 17
@@ -1261,6 +1388,36 @@ image:
     id: roxy_tuile
     resize: 104x104
     type: RGB565
+  # préparées par le Mac (mac/hub.py), déjà à la bonne taille
+  - platform: online_image
+    id: oiseau_photo
+    url: http://${mac}:8095/oiseau.jpg
+    format: JPEG
+    type: RGB565
+    resize: 320x240
+    on_download_finished:
+      - lvgl.image.update: { id: op_img, src: oiseau_photo }
+      - lambda: |-
+          lv_obj_remove_flag(id(op_img), LV_OBJ_FLAG_HIDDEN);
+          lv_label_set_text(id(op_v), "");
+    on_error:
+      - lambda: lv_label_set_text(id(op_v), "Pas de photo pour l'instant.");
+  - platform: online_image
+    id: camera_photo
+    url: http://${mac}:8095/camera.jpg
+    format: JPEG
+    type: RGB565
+    resize: 528x396
+    double_buffer: true
+    on_download_finished:
+      - lvgl.image.update: { id: oc_img, src: camera_photo }
+      - lambda: |-
+          lv_obj_remove_flag(id(oc_img), LV_OBJ_FLAG_HIDDEN);
+          lv_label_set_text(id(oc_v), "En direct de la mangeoire");
+      - script.execute: camera_suite
+    on_error:
+      - lambda: lv_label_set_text(id(oc_v), "La caméra ne répond pas.\nElle est peut-être éteinte.");
+      - script.execute: camera_suite
 
 lvgl:
   displays:
@@ -2771,6 +2928,9 @@ lvgl:
             height: 404
             styles: carte
             scrollable: false
+            clickable: true
+            on_click:
+              - script.execute: {id: aller, n: 11}
             widgets:
               - label:
                   id: o_h
@@ -2779,7 +2939,7 @@ lvgl:
                   width: 350
                   text_font: f17
                   text_color: 0x257A4B
-                  text: "Oiseaux reconnus par la caméra"
+                  text: "Oiseaux reconnus · touche pour les voir"
               - label:
                   id: o_v
                   x: 18
@@ -3451,7 +3611,7 @@ lvgl:
             scrollable: false
             hidden: true
             on_click:
-              - script.execute: {id: aller, n: 5}
+              - script.execute: {id: aller, n: 11}
             widgets:
               - label:
                   x: 14
@@ -4723,6 +4883,330 @@ lvgl:
                   text: ""
                   long_mode: DOT
                   height: 19
+    - id: p_ois
+      bg_color: 0xD8E9D6
+      scrollable: false
+      on_swipe_left:
+        - script.execute: {id: glisser, sens: 1}
+      on_swipe_right:
+        - script.execute: {id: glisser, sens: -1}
+      widgets:
+        - button:
+            x: 12
+            y: 12
+            width: 130
+            height: 44
+            radius: 14
+            bg_color: 0xF8FCF7
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - lambda: id(aller).execute(id(retour));
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f17
+                  text_color: 0x24543A
+                  text: "‹ Retour"
+        - label:
+            x: 160
+            y: 14
+            width: 400
+            text_font: f24
+            text_color: 0x183022
+            text: "Oiseaux de la mangeoire"
+        - obj:
+            x: 12
+            y: 68
+            width: 344
+            height: 348
+            styles: carte
+            scrollable: false
+            widgets:
+              - label:
+                  id: op_v
+                  x: 12
+                  y: 116
+                  width: 320
+                  text_font: f17
+                  text_color: 0x4B6856
+                  text: ""
+                  text_align: center
+              - image:
+                  id: op_img
+                  x: 12
+                  y: 12
+                  src: oiseau_photo
+                  radius: 14
+                  clip_corner: true
+                  hidden: true
+              - label:
+                  id: op_c
+                  x: 14
+                  y: 254
+                  width: 316
+                  height: 19
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+              - label:
+                  id: op_n
+                  x: 14
+                  y: 276
+                  width: 316
+                  height: 36
+                  text_font: f24
+                  text_color: 0x183022
+                  text: "On écoute"
+                  long_mode: DOT
+              - label:
+                  id: op_d
+                  x: 14
+                  y: 314
+                  width: 316
+                  height: 22
+                  text_font: f17
+                  text_color: 0x257A4B
+                  text: ""
+                  long_mode: DOT
+        - obj:
+            x: 364
+            y: 68
+            width: 424
+            height: 348
+            styles: carte
+            scrollable: false
+            widgets:
+              - button:
+                  x: 12
+                  y: 12
+                  width: 196
+                  height: 60
+                  radius: 16
+                  bg_color: 0x24543A
+                  border_width: 0
+                  pad_all: 0
+                  on_click:
+                    - script.execute: ecouter_oiseau
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f21
+                        text_color: 0xF8FCF7
+                        text: "\U000F057E  Réécouter"
+              - button:
+                  x: 216
+                  y: 12
+                  width: 196
+                  height: 60
+                  radius: 16
+                  bg_color: 0x24543A
+                  border_width: 0
+                  pad_all: 0
+                  on_click:
+                    - script.execute: ouvrir_camera
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f21
+                        text_color: 0xF8FCF7
+                        text: "\U000F0100  Voir en vrai"
+              - label:
+                  id: op_e
+                  x: 14
+                  y: 78
+                  width: 396
+                  height: 19
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+              - obj:
+                  id: ol_0
+                  x: 12
+                  y: 104
+                  width: 400
+                  height: 54
+                  radius: 14
+                  bg_color: 0xD8E9D6
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: true
+                  hidden: true
+                  on_click:
+                    - lambda: id(ois_i) = 0; id(montrer_oiseau).execute();
+                  widgets:
+                    - label:
+                        x: 14
+                        y: 3
+                        width: 372
+                        height: 27
+                        text_font: f21
+                        text_color: 0x183022
+                        text: ""
+                        long_mode: DOT
+                    - label:
+                        x: 14
+                        y: 31
+                        width: 372
+                        height: 19
+                        text_font: f15
+                        text_color: 0x4B6856
+                        text: ""
+                        long_mode: DOT
+              - obj:
+                  id: ol_1
+                  x: 12
+                  y: 163
+                  width: 400
+                  height: 54
+                  radius: 14
+                  bg_color: 0xD8E9D6
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: true
+                  hidden: true
+                  on_click:
+                    - lambda: id(ois_i) = 1; id(montrer_oiseau).execute();
+                  widgets:
+                    - label:
+                        x: 14
+                        y: 3
+                        width: 372
+                        height: 27
+                        text_font: f21
+                        text_color: 0x183022
+                        text: ""
+                        long_mode: DOT
+                    - label:
+                        x: 14
+                        y: 31
+                        width: 372
+                        height: 19
+                        text_font: f15
+                        text_color: 0x4B6856
+                        text: ""
+                        long_mode: DOT
+              - obj:
+                  id: ol_2
+                  x: 12
+                  y: 222
+                  width: 400
+                  height: 54
+                  radius: 14
+                  bg_color: 0xD8E9D6
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: true
+                  hidden: true
+                  on_click:
+                    - lambda: id(ois_i) = 2; id(montrer_oiseau).execute();
+                  widgets:
+                    - label:
+                        x: 14
+                        y: 3
+                        width: 372
+                        height: 27
+                        text_font: f21
+                        text_color: 0x183022
+                        text: ""
+                        long_mode: DOT
+                    - label:
+                        x: 14
+                        y: 31
+                        width: 372
+                        height: 19
+                        text_font: f15
+                        text_color: 0x4B6856
+                        text: ""
+                        long_mode: DOT
+              - obj:
+                  id: ol_3
+                  x: 12
+                  y: 281
+                  width: 400
+                  height: 54
+                  radius: 14
+                  bg_color: 0xD8E9D6
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: true
+                  hidden: true
+                  on_click:
+                    - lambda: id(ois_i) = 3; id(montrer_oiseau).execute();
+                  widgets:
+                    - label:
+                        x: 14
+                        y: 3
+                        width: 372
+                        height: 27
+                        text_font: f21
+                        text_color: 0x183022
+                        text: ""
+                        long_mode: DOT
+                    - label:
+                        x: 14
+                        y: 31
+                        width: 372
+                        height: 19
+                        text_font: f15
+                        text_color: 0x4B6856
+                        text: ""
+                        long_mode: DOT
+        # la caméra, par-dessus toute la page
+        - obj:
+            id: oc_vue
+            x: 0
+            y: 0
+            width: 800
+            height: 420
+            radius: 0
+            bg_color: 0xD8E9D6
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            clickable: true
+            hidden: true
+            widgets:
+              - label:
+                  id: oc_v
+                  x: 560
+                  y: 16
+                  width: 226
+                  text_font: f21
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: WRAP
+              - image:
+                  id: oc_img
+                  x: 12
+                  y: 12
+                  src: camera_photo
+                  radius: 18
+                  clip_corner: true
+                  hidden: true
+              - button:
+                  x: 560
+                  y: 348
+                  width: 228
+                  height: 60
+                  radius: 16
+                  bg_color: 0x24543A
+                  border_width: 0
+                  pad_all: 0
+                  on_click:
+                    - script.execute: fermer_camera
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f21
+                        text_color: 0xF8FCF7
+                        text: "Fermer"
   top_layer:
     widgets:
         - button:
