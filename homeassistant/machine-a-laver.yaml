@@ -1,0 +1,129 @@
+# Alerte « machine finie » à partir des watts d'une prise connectée (Home Assistant).
+# Prévient seulement : ne coupe jamais la prise.
+blueprint:
+  name: Machine finie ou bloquée
+  description: >-
+    Prévient sur le téléphone quand la machine a fini, et quand quelque chose
+    semble anormal. Ne coupe jamais la prise.
+  domain: automation
+  homeassistant:
+    min_version: 2025.6.0
+  input:
+    puissance:
+      name: Les watts de la prise
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: power
+    telephone:
+      name: Le téléphone à prévenir
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    seuil:
+      name: En marche au-dessus de
+      default: 10
+      selector:
+        number: { min: 1, max: 100, unit_of_measurement: W }
+    calme:
+      name: Finie après ce temps sans consommer
+      description: Assez long pour ne pas confondre une pause du programme avec la fin.
+      default: 10
+      selector:
+        number: { min: 2, max: 60, unit_of_measurement: min }
+    trop_court:
+      name: Anormal si elle s'arrête avant
+      default: 15
+      selector:
+        number: { min: 0, max: 120, unit_of_measurement: min }
+    trop_long:
+      name: Anormal si elle tourne encore après
+      default: 8
+      selector:
+        number: { min: 1, max: 24, unit_of_measurement: h }
+    trop_fort:
+      name: Anormal si elle dépasse, pendant 2 minutes
+      default: 2200
+      selector:
+        number: { min: 500, max: 3600, step: 50, unit_of_measurement: W }
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input puissance
+    above: !input seuil
+    for: "00:03:00"
+
+actions:
+  - variables:
+      capteur: !input puissance
+      seuil: !input seuil
+      calme: !input calme
+      trop_court: !input trop_court
+      trop_long: !input trop_long
+      trop_fort: !input trop_fort
+      # La machine tournait déjà depuis 3 minutes quand l'alerte démarre.
+      debut: "{{ as_timestamp(now()) - 180 }}"
+      # Nombre de relevés de suite (un toutes les 30 secondes).
+      bas: 0
+      fort: 0
+      perdu: 0
+      dit_long: false
+      dit_fort: false
+      dit_perdu: false
+  - repeat:
+      until: "{{ bas >= calme * 2 }}"
+      sequence:
+        - delay: "00:00:30"
+        - variables:
+            w: "{{ states(capteur) | float(-1) }}"
+        # Prise injoignable : on ne sait rien, donc ce n'est pas « finie ».
+        - variables:
+            bas: "{{ bas if w < 0 else (bas + 1 if w <= seuil else 0) }}"
+            fort: "{{ fort + 1 if w > trop_fort else 0 }}"
+            perdu: "{{ perdu + 1 if w < 0 else 0 }}"
+            minutes: "{{ ((as_timestamp(now()) - debut) / 60) | int }}"
+        - if: "{{ fort >= 4 and not dit_fort }}"
+          then:
+            - variables: { dit_fort: true }
+            - domain: mobile_app
+              type: notify
+              device_id: !input telephone
+              title: ⚠️ La machine consomme trop
+              message: "{{ w | int }} W depuis 2 minutes. Va voir, et arrête-la si ça chauffe ou si ça sent."
+        - if: "{{ perdu >= 20 and not dit_perdu }}"
+          then:
+            - variables: { dit_perdu: true }
+            - domain: mobile_app
+              type: notify
+              device_id: !input telephone
+              title: ⚠️ Prise de la machine injoignable
+              message: Depuis 10 minutes, je ne vois plus si la machine tourne.
+        - if: "{{ minutes >= trop_long * 60 and bas == 0 and not dit_long }}"
+          then:
+            - variables: { dit_long: true }
+            - domain: mobile_app
+              type: notify
+              device_id: !input telephone
+              title: ⚠️ La machine tourne encore
+              message: "Elle est en marche depuis {{ minutes // 60 }} h. Va voir si elle est bloquée."
+  - variables:
+      duree: "{{ ((as_timestamp(now()) - debut) / 60 - calme) | round | int }}"
+      texte: "{{ (duree // 60) ~ ' h ' ~ '%02d' % (duree % 60) if duree >= 60 else duree ~ ' min' }}"
+  - if: "{{ duree < trop_court }}"
+    then:
+      - domain: mobile_app
+        type: notify
+        device_id: !input telephone
+        title: ⚠️ La machine s'est arrêtée très tôt
+        message: "Elle n'a tourné que {{ texte }}. Va voir si elle est bloquée ou en pause."
+    else:
+      - domain: mobile_app
+        type: notify
+        device_id: !input telephone
+        title: ✅ La machine a fini
+        message: "Elle a tourné {{ texte }}."

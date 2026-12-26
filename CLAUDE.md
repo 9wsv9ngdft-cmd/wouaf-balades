@@ -1148,3 +1148,8 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
   Le rétroéclairage de la carte n'a pas de réglage (CH422G : tout ou rien).
 - Test : `tests/brief.test.mjs`.
+
+## 🧺 Machine finie (26/12, demandé par Eric)
+- Rien de commun avec Wouaf. `homeassistant/machine-a-laver.yaml` : modèle d'automatisation (blueprint) importé dans Home Assistant par son adresse GitHub ; prise Tapo P110 sur la lavante-séchante Candy (étiquette 1600 W).
+  Démarre à > 10 W pendant 3 min, relevé toutes les 30 s ; finie = 10 min sans consommer. Anomalies : arrêt avant 15 min, plus de 8 h de marche, plus de 2 200 W pendant 2 min, prise injoignable 10 min.
+  **Ne coupe jamais la prise** sans l'accord d'Eric. Après une modification, il faut réimporter le modèle dans Home Assistant.
