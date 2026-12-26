@@ -1,5 +1,6 @@
 # ☕ Brief du matin sur l'écran Waveshare ESP32-S3-Touch-LCD-7 (800 × 480, tactile), avec ESPHome et SANS Home Assistant.
-# Heure, saint du jour, météo 6 h, Seine / air / pollens / vacances, actualités qui défilent, et un bouton « franceinfo en direct »
+# Cinq onglets (toucher en bas, ou glisser du doigt) : Brief (heure, météo 6 h, pastilles, actualités), Culture (mot rare, énigme, ce jour-là),
+# Radio (envoyée sur les téléphones), Avions (radar autour d'Issy), Roxy et oiseaux. Toujours en bas : le bouton « franceinfo en direct »
 # qui prévient tous les téléphones abonnés (notification de la page du briefing) : on touche la notification, la vidéo s'ouvre. Un QR code fait pareil sans rien installer.
 # Données : https://wouaf-notifs.6fgbcr2vtp.workers.dev/brief.json (rien de personnel).
 #
@@ -7,7 +8,12 @@
 # on le rejoint avec le téléphone et on choisit le Wi-Fi de la maison. Il le retient.
 # Téléphones : chacun s'abonne sur https://9wsv9ngdft-cmd.github.io/briefing-matinal/ (« Activer »).
 # Toucher l'heure = éteindre l'écran ; toucher l'écran éteint = le rallumer. Toucher l'actualité = la suivante.
+# Le soir (du coucher au lever du soleil) : fond noir et textes doux. La nuit, l'écran s'éteint et se rallume seul (heures ci-dessous) ;
+# un toucher le rallume, puis il s'éteint au bout de 2 minutes. La lumière de cette carte n'a pas de réglage : allumée ou éteinte.
 substitutions:
+  mac: "192.168.1.101:8080"            # le Mac mini (BirdNET-Go), pour les oiseaux ; à changer si son adresse change
+  eteint_a: "23 * 60 + 0"              # s'éteint à 23 h 00
+  allume_a: "6 * 60 + 30"              # se rallume à 6 h 30
   code_wifi_secours: "bonjour-brief"   # affiché sur l'écran, sert seulement au réseau de réglage
   cle: ""                              # seulement si le secret HOUSE_KEY existe un jour dans Cloudflare : la même clé
 
@@ -102,6 +108,7 @@ touchscreen:
     mode: OUTPUT
   # au lâcher (pas au toucher) : le doigt qui rallume l'écran n'appuie sur aucun bouton
   on_release:
+    - lambda: id(touche) = millis();
     - if:
         condition:
           light.is_off: retroeclairage
@@ -128,6 +135,22 @@ http_request:
   timeout: 15s
 
 globals:
+  - id: page            # onglet ouvert : 0 Brief, 1 Culture, 2 Radio, 3 Avions, 4 Roxy et oiseaux
+    type: int
+    restore_value: false
+    initial_value: "0"
+  - id: d_i             # « ce jour-là » affiché dans Culture
+    type: int
+    restore_value: false
+    initial_value: "0"
+  - id: touche          # dernier toucher (ms depuis le démarrage)
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+  - id: heures_eteintes # on est entre 23 h et 6 h 30
+    type: bool
+    restore_value: false
+    initial_value: "false"
   - id: donnees
     type: std::string
     restore_value: false
@@ -156,6 +179,15 @@ interval:
           then:
             - script.execute: telecharger
       - script.execute: maj_etat
+  # page ouverte : avions toutes les 20 s, Roxy et oiseaux toutes les minutes ; retour au brief après 5 min sans toucher
+  - interval: 20s
+    then:
+      - lambda: |-
+          static int tour = 0; tour++;
+          if (!id(retroeclairage).current_values.is_on()) return;
+          if (id(page) && millis() - id(touche) >= 300000) { id(aller).execute(0); return; }
+          if (id(page) == 3) id(avions).execute();
+          if (id(page) == 4 && tour % 3 == 0) { id(roxy).execute(); id(oiseaux).execute(); }
   - interval: 12s
     then:
       - script.execute: news_suivante
@@ -175,7 +207,7 @@ script:
             - http_request.get:
                 url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/brief.json
                 capture_response: true
-                max_response_buffer_size: 12288
+                max_response_buffer_size: 20480
                 on_response:
                   then:
                     - lambda: |-
@@ -197,6 +229,57 @@ script:
           lv_label_set_text(id(l_heure), h);
           std::string d = std::string(J[t.day_of_week - 1]) + " " + (t.day_of_month == 1 ? std::string("1er") : std::to_string(t.day_of_month)) + " " + M[t.month - 1];
           lv_label_set_text(id(l_date), d.c_str());
+      - script.execute: couleurs
+      - script.execute: horaires
+
+  # éteint la nuit (2 min après le dernier toucher), rallumé une seule fois le matin : éteint à la main en journée, il le reste
+  - id: horaires
+    then:
+      - lambda: |-
+          auto t = id(horloge).now();
+          if (!t.is_valid()) return;
+          const int m = t.hour * 60 + t.minute, de = ${eteint_a}, a = ${allume_a};
+          const bool nuit = de > a ? (m >= de || m < a) : (m >= de && m < a), avant = id(heures_eteintes), allume = id(retroeclairage).current_values.is_on();
+          id(heures_eteintes) = nuit;
+          if (nuit && allume && millis() - id(touche) >= 120000) id(eteindre).execute();
+          if (!nuit && avant && !allume) id(rallumer).execute();
+  - id: rallumer
+    then:
+      - light.turn_on: retroeclairage
+      - lvgl.resume:
+
+  # jour ou soir : chaque couleur du jour a sa couleur du soir (la fenêtre du QR code, déjà sombre, ne change pas)
+  - id: couleurs
+    then:
+      - lambda: |-
+          auto t = id(horloge).now();
+          if (!t.is_valid()) return;
+          int leve = 8 * 60, couche = 18 * 60;
+          json::parse_json(id(donnees).empty() ? std::string("{}") : id(donnees), [&](JsonObject r) -> bool {
+            int h, m;
+            if (sscanf(r["wx"]["up"] | "", "%d%*[^0-9]%d", &h, &m) == 2) leve = h * 60 + m;
+            if (sscanf(r["wx"]["dn"] | "", "%d%*[^0-9]%d", &h, &m) == 2) couche = h * 60 + m;
+            return true;
+          });
+          const int n = t.hour * 60 + t.minute;
+          const bool soir = n < leve || n >= couche;
+          static const uint32_t C[][2] = {
+            { 0xD8E9D6, 0x000000 }, { 0xF8FCF7, 0x0B120E }, { 0x183022, 0x9DB3A4 }, { 0x4B6856, 0x6F8477 }, { 0x24543A, 0x7FA88E },
+            { 0x257A4B, 0x5E9A76 }, { 0xC0392B, 0xCB7363 }, { 0xA85F0E, 0xB98A4A }, { 0xFFD21F, 0x332B0C }, { 0x1B1B1B, 0xCDB45A } };
+          auto autre = [&](lv_color_t c, lv_color_t *o) -> bool {
+            const uint32_t v = lv_color_to_u32(c) & 0xFFFFFF;
+            for (auto &x : C) if (v == x[soir ? 0 : 1]) { *o = lv_color_hex(x[soir ? 1 : 0]); return true; }
+            return false;
+          };
+          std::function<void(lv_obj_t *)> peindre = [&](lv_obj_t *o) {
+            if (o == id(fen)) return;
+            // les enfants d'abord : le texte hérite de la couleur du parent
+            for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) peindre(lv_obj_get_child(o, i));
+            lv_color_t c;
+            if (lv_obj_get_style_bg_opa(o, LV_PART_MAIN) > 0 && autre(lv_obj_get_style_bg_color(o, LV_PART_MAIN), &c)) lv_obj_set_style_bg_color(o, c, LV_PART_MAIN);
+            if (lv_obj_check_type(o, &lv_label_class) && autre(lv_obj_get_style_text_color(o, LV_PART_MAIN), &c)) lv_obj_set_style_text_color(o, c, LV_PART_MAIN);
+          };
+          for (auto *p : { id(accueil)->obj, id(p_culture)->obj, id(p_radio)->obj, id(p_avions)->obj, id(p_nature)->obj, lv_layer_top() }) peindre(p);
 
   # en bas à droite : heure du brief, ou ce qui manque
   - id: maj_etat
@@ -216,7 +299,11 @@ script:
                 lv_label_set_text(id(l_etat), s.c_str());
           else:
             - lambda: |-
-                lv_label_set_text(id(l_etat), "Wi-Fi à régler : rejoins « Ecran-Brief »\navec ton téléphone, code ${code_wifi_secours}");
+                lv_label_set_text(id(l_etat), "Wi-Fi à régler");
+                if (id(donnees).empty()) {
+                  lv_label_set_text(id(n_titre), "Avec ton téléphone, rejoins le Wi-Fi « Ecran-Brief »");
+                  lv_label_set_text(id(n_res), "Code : ${code_wifi_secours}. Choisis ensuite le Wi-Fi de la maison.");
+                }
 
   - id: dessiner
     then:
@@ -258,6 +345,12 @@ script:
             }
             lv_label_set_text(id(l_saint), s.c_str());
             lv_obj_t *B[5] = { id(p_b0), id(p_b1), id(p_b2), id(p_b3), id(p_b4) }, *K[5] = { id(p_k0), id(p_k1), id(p_k2), id(p_k3), id(p_k4) }, *V[5] = { id(p_v0), id(p_v1), id(p_v2), id(p_v3), id(p_v4) };
+            JsonObject mo = r["word"], q = r["quiz"];
+            if (!mo.isNull()) {
+              lv_label_set_text(id(w_mot), mo["w"] | ""); lv_label_set_text(id(w_pos), mo["p"] | ""); lv_label_set_text(id(w_def), mo["d"] | "");
+              lv_label_set_text(id(w_ex), (std::string("« ") + (mo["e"] | "") + " »").c_str());
+            }
+            if (!q.isNull() && strcmp(lv_label_get_text(id(q_q)), q["q"] | "")) { lv_label_set_text(id(q_q), q["q"] | ""); lv_label_set_text(id(q_a), "Toucher pour la réponse"); }
             JsonArray ps = r["pills"];
             for (int i = 0; i < 5; i++) {
               if (i >= (int) ps.size()) { lv_obj_add_flag(B[i], LV_OBJ_FLAG_HIDDEN); continue; }
@@ -269,7 +362,9 @@ script:
             }
             return true;
           });
-          id(n_i) = -1;
+          id(n_i) = -1; id(d_i) = -1;
+      - script.execute: jour_suivant
+      - script.execute: couleurs
       - script.execute: news_suivante
 
   # actualité suivante (toutes les 12 s, ou en touchant la carte) ; « Ce jour-là » passe en dernier
@@ -301,19 +396,171 @@ script:
             return true;
           });
 
-  # 📺 un seul bouton : prévient tous les téléphones abonnés, et montre le QR code du direct (pour ceux qui ne le sont pas)
+  # onglets : toucher en bas, ou glisser du doigt (sens +1 / -1)
+  - id: aller
+    parameters:
+      n: int
+    then:
+      - lambda: |-
+          id(page) = n;
+          lv_obj_t *B[5] = { id(t_b0), id(t_b1), id(t_b2), id(t_b3), id(t_b4) }, *I[5] = { id(t_i0), id(t_i1), id(t_i2), id(t_i3), id(t_i4) }, *T[5] = { id(t_t0), id(t_t1), id(t_t2), id(t_t3), id(t_t4) };
+          for (int i = 0; i < 5; i++) {
+            const bool o = i == n;
+            lv_obj_set_style_bg_color(B[i], lv_color_hex(o ? 0x24543A : 0xF8FCF7), 0);
+            for (auto *l : { I[i], T[i] }) lv_obj_set_style_text_color(l, lv_color_hex(o ? 0xF8FCF7 : 0x24543A), 0);
+          }
+      - script.execute: couleurs
+      - if: { condition: { lambda: "return n == 0;" }, then: [ { lvgl.page.show: accueil } ] }
+      - if: { condition: { lambda: "return n == 1;" }, then: [ { lvgl.page.show: p_culture } ] }
+      - if: { condition: { lambda: "return n == 2;" }, then: [ { lvgl.page.show: p_radio } ] }
+      - if: { condition: { lambda: "return n == 3;" }, then: [ { lvgl.page.show: p_avions }, { delay: 50ms }, { script.execute: avions } ] }
+      - if: { condition: { lambda: "return n == 4;" }, then: [ { lvgl.page.show: p_nature }, { delay: 50ms }, { script.execute: roxy }, { script.execute: oiseaux } ] }
+  - id: glisser
+    parameters:
+      sens: int
+    then:
+      - lambda: |-
+          // le doigt qui glisse n'appuie pas en plus sur ce qu'il y a dessous
+          if (lv_indev_active() != nullptr) lv_indev_wait_release(lv_indev_active());
+          const int n = id(page) + sens;
+          if (n >= 0 && n < 5) id(aller).execute(n);
+
+  - id: enigme
+    then:
+      - lambda: |-
+          json::parse_json(id(donnees).empty() ? std::string("{}") : id(donnees), [&](JsonObject r) -> bool { if (!r["quiz"].isNull()) lv_label_set_text(id(q_a), r["quiz"]["a"] | ""); return true; });
+  - id: jour_suivant
+    then:
+      - lambda: |-
+          json::parse_json(id(donnees).empty() ? std::string("{}") : id(donnees), [&](JsonObject r) -> bool {
+            JsonArray h = r["hist"];
+            if (!h.size()) { lv_label_set_text(id(d_an), "Ce jour-là"); lv_label_set_text(id(d_t), "Pas d'événement trouvé pour l'instant."); return true; }
+            id(d_i) = (id(d_i) + 1) % (int) h.size();
+            lv_label_set_text(id(d_an), (std::string("Ce jour-là, en ") + (h[id(d_i)]["y"] | "")).c_str());
+            lv_label_set_text(id(d_t), h[id(d_i)]["t"] | "");
+            return true;
+          });
+
+  # ✈️ les 6 avions les plus proches d'Issy (radar : 60 km au bord)
+  - id: avions
+    mode: single
+    then:
+      - http_request.get:
+          url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/brief/avions.json
+          capture_response: true
+          max_response_buffer_size: 4096
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code != 200) { lv_label_set_text(id(a_titre), "Le radar ne répond pas, je réessaie…"); return; }
+                  json::parse_json(body, [&](JsonObject r) -> bool {
+                    lv_obj_t *P[6] = { id(a_p0), id(a_p1), id(a_p2), id(a_p3), id(a_p4), id(a_p5) }, *N[6] = { id(a_n0), id(a_n1), id(a_n2), id(a_n3), id(a_n4), id(a_n5) }, *D[6] = { id(a_d0), id(a_d1), id(a_d2), id(a_d3), id(a_d4), id(a_d5) };
+                    JsonArray a = r["ac"];
+                    const int tot = r["n"].as<int>();
+                    lv_label_set_text(id(a_titre), tot == 0 ? "Aucun avion en vol à moins de 60 km" : tot == 1 ? "1 avion autour d'Issy" : (std::to_string(tot) + " avions autour d'Issy").c_str());
+                    for (int i = 0; i < 6; i++) {
+                      if (i >= (int) a.size()) { lv_obj_add_flag(P[i], LV_OBJ_FLAG_HIDDEN); lv_label_set_text(N[i], ""); lv_label_set_text(D[i], ""); continue; }
+                      JsonObject x = a[i];
+                      lv_obj_set_pos(P[i], 202 - 13 + (int) lroundf(x["x"].as<float>() * 190 / 60), 202 - 13 - (int) lroundf(x["y"].as<float>() * 190 / 60));
+                      lv_obj_clear_flag(P[i], LV_OBJ_FLAG_HIDDEN);
+                      std::string c = x["c"] | "", t = x["t"] | "";
+                      lv_label_set_text(N[i], (std::to_string(i + 1) + ".  " + (x["f"] | "") + (c.empty() ? "" : " · " + c)).c_str());
+                      std::string d = (t.empty() ? "" : t + " · ") + std::to_string(x["a"].as<int>()) + " m · " + std::to_string((int) lroundf(x["d"].as<float>())) + " km " + (x["o"] | "");
+                      const int m = x["m"].as<int>(); if (m) d += m > 0 ? ", monte" : ", descend";
+                      lv_label_set_text(D[i], d.c_str());
+                    }
+                    return true;
+                  });
+          on_error:
+            - lambda: lv_label_set_text(id(a_titre), "Pas d'Internet pour l'instant");
+
+  # 🐶 dernière sortie de Roxy et semaine de la famille (les mêmes chiffres que l'ancien écran)
+  - id: roxy
+    mode: single
+    then:
+      - http_request.get:
+          url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/ecran.json
+          request_headers:
+            X-Cle: ${cle}
+          capture_response: true
+          max_response_buffer_size: 4096
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code != 200) { lv_label_set_text(id(r_s), "Wouaf Balades ne répond pas."); return; }
+                  json::parse_json(body, [&](JsonObject r) -> bool {
+                    JsonObject x = r["roxy"], w = r["week"];
+                    const int m = x["mood"] | 50, ago = x["ago"] | -1;
+                    lv_label_set_text(id(r_m), m >= 80 ? "Contente" : m >= 60 ? "Ça va" : m >= 35 ? "Elle attend…" : "Tu lui manques !");
+                    lv_bar_set_value(id(r_b), m, LV_ANIM_OFF);
+                    std::string s = "Pas encore sortie";
+                    if (ago >= 0) s = std::string("Sortie par ") + (x["who"] | "") + ", " + (ago < 60 ? "il y a " + std::to_string(ago) + " min" : ago < 1440 ? "il y a " + std::to_string(ago / 60) + " h" : "il y a " + std::to_string(ago / 1440) + " j") + ", pendant " + std::to_string(x["min"] | 0) + " min";
+                    lv_label_set_text(id(r_s), s.c_str());
+                    char b[90]; snprintf(b, sizeof b, "Cette semaine : %d balades, %.1f km\nSérie : %d jours", w["n"] | 0, w["km"] | 0.0f, w["streak"] | 0);
+                    for (char *c = b; *c; c++) if (*c == '.') *c = ',';
+                    lv_label_set_text(id(r_w), b);
+                    s = "";
+                    int k = 0;
+                    for (JsonObject p : r["rank"].as<JsonArray>()) if (k++ < 3) s += (s.empty() ? "" : "\n") + std::to_string(p["r"] | k) + ".  " + (p["w"] | "");
+                    lv_label_set_text(id(r_p), s.c_str());
+                    return true;
+                  });
+          on_error:
+            - lambda: lv_label_set_text(id(r_s), "Pas d'Internet pour l'instant");
+
+  # 🐦 derniers oiseaux reconnus : lus directement sur le Mac (BirdNET-Go), sans passer par Internet
+  - id: oiseaux
+    mode: single
+    then:
+      - http_request.get:
+          url: http://${mac}/api/v2/detections/recent?limit=6
+          capture_response: true
+          max_response_buffer_size: 12288
+          on_response:
+            then:
+              - lambda: |-
+                  lv_obj_t *N[6] = { id(o_n0), id(o_n1), id(o_n2), id(o_n3), id(o_n4), id(o_n5) }, *D[6] = { id(o_d0), id(o_d1), id(o_d2), id(o_d3), id(o_d4), id(o_d5) };
+                  int k = 0;
+                  auto t = id(horloge).now();
+                  char auj[12]; snprintf(auj, sizeof auj, "%04d-%02d-%02d", t.year, t.month, t.day_of_month);
+                  // la réponse est une liste : on l'emballe pour le lecteur JSON
+                  if (response->status_code == 200) json::parse_json("{\"l\":" + body + "}", [&](JsonObject r) -> bool {
+                    for (JsonObject x : r["l"].as<JsonArray>()) {
+                      if (k >= 6) break;
+                      std::string j = x["date"] | "", h = x["time"] | "";
+                      std::string q = (j == auj ? "aujourd'hui" : j.size() == 10 ? "le " + j.substr(8, 2) + "/" + j.substr(5, 2) : j) + " à " + h.substr(0, 5);
+                      lv_label_set_text(N[k], x["commonName"] | "?");
+                      lv_label_set_text(D[k], (q + " · sûr à " + std::to_string((int) lroundf(x["confidence"].as<float>() * 100)) + " %").c_str());
+                      k++;
+                    }
+                    return true;
+                  });
+                  lv_label_set_text(id(o_v), k ? "" : response->status_code == 200 ? "Aucun oiseau reconnu pour l'instant. Ils viennent surtout au lever du jour." : "La reconnaissance ne répond pas.");
+                  for (int i = k; i < 6; i++) { lv_label_set_text(N[i], ""); lv_label_set_text(D[i], ""); }
+          on_error:
+            - lambda: |-
+                lv_label_set_text(id(o_v), "Le Mac ne répond pas : il doit être allumé, sur le même Wi-Fi.");
+                for (auto *l : { id(o_n0), id(o_n1), id(o_n2), id(o_n3), id(o_n4), id(o_n5), id(o_d0), id(o_d1), id(o_d2), id(o_d3), id(o_d4), id(o_d5) }) lv_label_set_text(l, "");
+
+  # 📺 📻 prévient tous les téléphones abonnés (q : tv, une station, ou « ondes »), et montre le QR code pour les autres
   - id: envoyer_direct
     mode: single
+    parameters:
+      q: string
     then:
       - lambda: |-
           lv_label_set_text(id(f_titre), "J'envoie…");
           lv_label_set_text(id(f_txt), "");
+          const std::string u = q == "tv" ? "https://www.francetvinfo.fr/en-direct/tv.html" : q == "ondes" ? "https://9wsv9ngdft-cmd.github.io/kiwi-ecoute/" : "https://9wsv9ngdft-cmd.github.io/briefing-matinal/radio.html?s=" + q;
+          lv_qrcode_update(id(f_qr), u.c_str(), u.size());
           lv_obj_clear_flag(id(fen), LV_OBJ_FLAG_HIDDEN);
       - script.execute: fermeture
       - http_request.post:
           url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/brief/direct
           request_headers:
             X-Cle: ${cle}
+          json:
+            q: !lambda return q;
           capture_response: true
           max_response_buffer_size: 512
           on_response:
@@ -322,9 +569,9 @@ script:
                   const char *t = "Pas envoyé", *m = "Le serveur ne répond pas. Vise le code en attendant.";
                   int n = -1;
                   if (response->status_code == 200) json::parse_json(body, [&](JsonObject r) -> bool { if (r["ok"].as<bool>()) n = r["n"].as<int>(); return true; });
-                  if (n > 0) { t = "C'est envoyé !"; m = "Touche la notification sur ton téléphone : franceinfo s'ouvre."; }
+                  if (n > 0) { t = "C'est envoyé !"; m = n == 1 ? "1 téléphone prévenu. Touche la notification. Rien ? Regarde s'il est en mode Sommeil." : "Plusieurs téléphones prévenus. Touche la notification. Rien ? Regarde s'il est en mode Sommeil."; }
                   else if (n == 0) { t = "Vise le code"; m = "Aucun téléphone n'est encore abonné. Ouvre la page du briefing sur le tien et touche « Activer »."; }
-                  else if (response->status_code == 429) { t = "Déjà envoyé"; m = "La notification est partie il y a moins d'une minute. Regarde ton téléphone."; }
+                  else if (response->status_code == 429) { t = "Déjà envoyé"; m = "La notification vient de partir. Regarde ton téléphone."; }
                   lv_label_set_text(id(f_titre), t);
                   lv_label_set_text(id(f_txt), m);
           on_error:
@@ -387,6 +634,17 @@ font:
     size: 32
     bpp: 4
     glyphs: *icones
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: ico22
+    size: 24
+    bpp: 4
+    glyphs: ["\U000F0599", "\U000F05DA", "\U000F0439", "\U000F001D", "\U000F03E9"]
+
+image:
+  - file: https://raw.githubusercontent.com/9wsv9ngdft-cmd/wouaf-balades/main/roxy.jpg
+    id: roxy_photo
+    resize: 132x132
+    type: RGB565
 
 lvgl:
   displays:
@@ -409,6 +667,10 @@ lvgl:
     - id: accueil
       bg_color: 0xD8E9D6
       scrollable: false
+      on_swipe_left:
+        - script.execute: {id: glisser, sens: 1}
+      on_swipe_right:
+        - script.execute: {id: glisser, sens: -1}
       widgets:
         - obj:
             id: zone_heure
@@ -814,7 +1076,9 @@ lvgl:
                   id: n_src
                   x: 18
                   y: 10
-                  width: 600
+                  width: 400
+                  height: 22
+                  long_mode: DOT
                   text_font: f17
                   text_color: 0x257A4B
                   text: "Je cherche les nouvelles…"
@@ -826,6 +1090,18 @@ lvgl:
                   text_color: 0x4B6856
                   text: ""
                   align: TOP_RIGHT
+              - label:
+                  id: l_etat
+                  x: -86
+                  y: 10
+                  width: 250
+                  height: 20
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: "Démarrage…"
+                  text_align: right
+                  align: TOP_RIGHT
+                  long_mode: DOT
               - label:
                   id: n_titre
                   x: 18
@@ -846,34 +1122,1081 @@ lvgl:
                   text: ""
                   height: 48
                   long_mode: DOT
-        - button:
-            id: b_direct
+    - id: p_culture
+      bg_color: 0xD8E9D6
+      scrollable: false
+      on_swipe_left:
+        - script.execute: {id: glisser, sens: 1}
+      on_swipe_right:
+        - script.execute: {id: glisser, sens: -1}
+      widgets:
+        - obj:
             x: 12
-            y: 420
-            width: 470
-            height: 52
-            radius: 26
+            y: 12
+            width: 384
+            height: 404
+            styles: carte
+            scrollable: false
+            widgets:
+              - label:
+                  x: 18
+                  y: 12
+                  width: 340
+                  text_font: f17
+                  text_color: 0x257A4B
+                  text: "Mot rare du jour"
+              - label:
+                  id: w_mot
+                  x: 18
+                  y: 40
+                  width: 350
+                  text_font: f34
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 48
+              - label:
+                  id: w_pos
+                  x: 18
+                  y: 88
+                  width: 350
+                  text_font: f17
+                  text_color: 0x4B6856
+                  text: ""
+              - label:
+                  id: w_def
+                  x: 18
+                  y: 124
+                  width: 350
+                  text_font: f21
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: WRAP
+              - label:
+                  id: w_ex
+                  x: 18
+                  y: -18
+                  width: 350
+                  text_font: f17
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: WRAP
+                  align: BOTTOM_LEFT
+        - obj:
+            x: 404
+            y: 12
+            width: 384
+            height: 198
+            styles: carte
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute: enigme
+            widgets:
+              - label:
+                  x: 18
+                  y: 12
+                  width: 340
+                  text_font: f17
+                  text_color: 0x257A4B
+                  text: "Énigme"
+              - label:
+                  id: q_q
+                  x: 18
+                  y: 38
+                  width: 350
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: WRAP
+              - label:
+                  id: q_a
+                  x: 18
+                  y: -14
+                  width: 350
+                  text_font: f21
+                  text_color: 0x257A4B
+                  text: "Toucher pour la réponse"
+                  long_mode: WRAP
+                  align: BOTTOM_LEFT
+        - obj:
+            x: 404
+            y: 218
+            width: 384
+            height: 198
+            styles: carte
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute: jour_suivant
+            widgets:
+              - label:
+                  id: d_an
+                  x: 18
+                  y: 12
+                  width: 340
+                  text_font: f24
+                  text_color: 0x257A4B
+                  text: ""
+              - label:
+                  id: d_t
+                  x: 18
+                  y: 50
+                  width: 350
+                  text_font: f17
+                  text_color: 0x183022
+                  text: "Je cherche…"
+                  long_mode: WRAP
+                  max_height: 138
+    - id: p_radio
+      bg_color: 0xD8E9D6
+      scrollable: false
+      on_swipe_left:
+        - script.execute: {id: glisser, sens: 1}
+      on_swipe_right:
+        - script.execute: {id: glisser, sens: -1}
+      widgets:
+        - label:
+            x: 16
+            y: 12
+            width: 768
+            text_font: f17
+            text_color: 0x4B6856
+            text: "Touche une station : elle arrive sur les téléphones, comme franceinfo"
+        - button:
+            x: 12
+            y: 44
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "inter"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "France Inter"
+        - button:
+            x: 208
+            y: 44
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "info"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "franceinfo"
+        - button:
+            x: 404
+            y: 44
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "culture"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "France Culture"
+        - button:
+            x: 600
+            y: 44
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "fip"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "FIP"
+        - button:
+            x: 12
+            y: 148
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "musique"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "France Musique"
+        - button:
+            x: 208
+            y: 148
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "ici"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "Ici Paris"
+        - button:
+            x: 404
+            y: 148
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "rtl"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "RTL"
+        - button:
+            x: 600
+            y: 148
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "europe1"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "Europe 1"
+        - button:
+            x: 12
+            y: 252
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "rmc"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "RMC"
+        - button:
+            x: 208
+            y: 252
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "nova"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "Radio Nova"
+        - button:
+            x: 404
+            y: 252
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "tsf"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "TSF Jazz"
+        - button:
+            x: 600
+            y: 252
+            width: 188
+            height: 96
+            radius: 16
+            bg_color: 0xF8FCF7
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "classique"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "Radio Classique"
+        - button:
+            x: 12
+            y: 358
+            width: 776
+            height: 56
+            radius: 16
+            bg_color: 0x24543A
+            border_width: 0
+            on_click:
+              - script.execute: {id: envoyer_direct, q: "ondes"}
+            widgets:
+              - label:
+                  align: CENTER
+                  text_font: f21
+                  text_color: 0xF8FCF7
+                  text: "Ondes courtes, radioamateurs, pilotes : toute ma radio"
+    - id: p_avions
+      bg_color: 0xD8E9D6
+      scrollable: false
+      on_swipe_left:
+        - script.execute: {id: glisser, sens: 1}
+      on_swipe_right:
+        - script.execute: {id: glisser, sens: -1}
+      widgets:
+        - obj:
+            id: radar
+            x: 12
+            y: 12
+            width: 404
+            height: 404
+            styles: carte
+            scrollable: false
+            bg_color: 0x0E1F16
+            widgets:
+              - obj:
+                  align: CENTER
+                  width: 380
+                  height: 380
+                  radius: 190
+                  bg_opa: TRANSP
+                  border_width: 1
+                  border_color: 0x2F5240
+                  scrollable: false
+              - obj:
+                  align: CENTER
+                  width: 252
+                  height: 252
+                  radius: 126
+                  bg_opa: TRANSP
+                  border_width: 1
+                  border_color: 0x2F5240
+                  scrollable: false
+              - obj:
+                  align: CENTER
+                  width: 126
+                  height: 126
+                  radius: 63
+                  bg_opa: TRANSP
+                  border_width: 1
+                  border_color: 0x2F5240
+                  scrollable: false
+              - obj:
+                  align: CENTER
+                  width: 10
+                  height: 10
+                  radius: 5
+                  bg_color: 0x7FE3A8
+                  bg_opa: COVER
+                  border_width: 0
+              - label:
+                  align: TOP_MID
+                  x: 0
+                  y: 14
+                  text_font: f15
+                  text_color: 0x8FB5A0
+                  text: "N"
+              - label:
+                  align: RIGHT_MID
+                  x: -14
+                  y: 0
+                  text_font: f15
+                  text_color: 0x8FB5A0
+                  text: "E"
+              - label:
+                  align: BOTTOM_MID
+                  x: 0
+                  y: -14
+                  text_font: f15
+                  text_color: 0x8FB5A0
+                  text: "S"
+              - label:
+                  align: LEFT_MID
+                  x: 14
+                  y: 0
+                  text_font: f15
+                  text_color: 0x8FB5A0
+                  text: "O"
+              - label:
+                  align: CENTER
+                  x: 0
+                  y: -72
+                  text_font: f15
+                  text_color: 0x8FB5A0
+                  text: "20 km"
+              - label:
+                  align: CENTER
+                  x: 0
+                  y: -135
+                  text_font: f15
+                  text_color: 0x8FB5A0
+                  text: "40"
+              - obj:
+                  id: a_p0
+                  x: 0
+                  y: 0
+                  width: 26
+                  height: 26
+                  radius: 13
+                  bg_color: 0xFFC400
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  hidden: true
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f15
+                        text_color: 0x101010
+                        text: "1"
+              - obj:
+                  id: a_p1
+                  x: 0
+                  y: 0
+                  width: 26
+                  height: 26
+                  radius: 13
+                  bg_color: 0xFFC400
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  hidden: true
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f15
+                        text_color: 0x101010
+                        text: "2"
+              - obj:
+                  id: a_p2
+                  x: 0
+                  y: 0
+                  width: 26
+                  height: 26
+                  radius: 13
+                  bg_color: 0xFFC400
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  hidden: true
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f15
+                        text_color: 0x101010
+                        text: "3"
+              - obj:
+                  id: a_p3
+                  x: 0
+                  y: 0
+                  width: 26
+                  height: 26
+                  radius: 13
+                  bg_color: 0xFFC400
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  hidden: true
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f15
+                        text_color: 0x101010
+                        text: "4"
+              - obj:
+                  id: a_p4
+                  x: 0
+                  y: 0
+                  width: 26
+                  height: 26
+                  radius: 13
+                  bg_color: 0xFFC400
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  hidden: true
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f15
+                        text_color: 0x101010
+                        text: "5"
+              - obj:
+                  id: a_p5
+                  x: 0
+                  y: 0
+                  width: 26
+                  height: 26
+                  radius: 13
+                  bg_color: 0xFFC400
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  hidden: true
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: f15
+                        text_color: 0x101010
+                        text: "6"
+        - obj:
+            x: 424
+            y: 12
+            width: 364
+            height: 404
+            styles: carte
+            scrollable: false
+            widgets:
+              - label:
+                  id: a_titre
+                  x: 16
+                  y: 12
+                  width: 332
+                  text_font: f17
+                  text_color: 0x257A4B
+                  text: "Je regarde le ciel…"
+                  long_mode: DOT
+                  height: 22
+              - label:
+                  id: a_n0
+                  x: 16
+                  y: 42
+                  width: 336
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 22
+              - label:
+                  id: a_d0
+                  x: 16
+                  y: 64
+                  width: 336
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: a_n1
+                  x: 16
+                  y: 101
+                  width: 336
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 22
+              - label:
+                  id: a_d1
+                  x: 16
+                  y: 123
+                  width: 336
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: a_n2
+                  x: 16
+                  y: 160
+                  width: 336
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 22
+              - label:
+                  id: a_d2
+                  x: 16
+                  y: 182
+                  width: 336
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: a_n3
+                  x: 16
+                  y: 219
+                  width: 336
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 22
+              - label:
+                  id: a_d3
+                  x: 16
+                  y: 241
+                  width: 336
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: a_n4
+                  x: 16
+                  y: 278
+                  width: 336
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 22
+              - label:
+                  id: a_d4
+                  x: 16
+                  y: 300
+                  width: 336
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: a_n5
+                  x: 16
+                  y: 337
+                  width: 336
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 22
+              - label:
+                  id: a_d5
+                  x: 16
+                  y: 359
+                  width: 336
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+    - id: p_nature
+      bg_color: 0xD8E9D6
+      scrollable: false
+      on_swipe_left:
+        - script.execute: {id: glisser, sens: 1}
+      on_swipe_right:
+        - script.execute: {id: glisser, sens: -1}
+      widgets:
+        - obj:
+            x: 12
+            y: 12
+            width: 384
+            height: 404
+            styles: carte
+            scrollable: false
+            widgets:
+              - image:
+                  x: 16
+                  y: 16
+                  src: roxy_photo
+                  radius: 20
+                  clip_corner: true
+              - label:
+                  id: r_h
+                  x: 164
+                  y: 20
+                  width: 205
+                  text_font: f34
+                  text_color: 0x183022
+                  text: "Roxy"
+              - label:
+                  id: r_m
+                  x: 164
+                  y: 66
+                  width: 205
+                  text_font: f21
+                  text_color: 0x257A4B
+                  text: ""
+                  long_mode: DOT
+                  height: 28
+              - bar:
+                  id: r_b
+                  x: 164
+                  y: 108
+                  width: 200
+                  height: 14
+                  min_value: 0
+                  max_value: 100
+                  value: 0
+                  bg_color: 0xD8E9D6
+                  bg_opa: COVER
+                  indicator:
+                    bg_color: 0x2E9E6B
+              - label:
+                  id: r_s
+                  x: 18
+                  y: 166
+                  width: 350
+                  text_font: f21
+                  text_color: 0x183022
+                  text: "Je cherche Roxy…"
+                  long_mode: WRAP
+              - label:
+                  id: r_w
+                  x: 18
+                  y: 250
+                  width: 350
+                  text_font: f17
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: WRAP
+              - label:
+                  id: r_p
+                  x: 18
+                  y: -16
+                  width: 350
+                  text_font: f17
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: WRAP
+                  align: BOTTOM_LEFT
+        - obj:
+            x: 404
+            y: 12
+            width: 384
+            height: 404
+            styles: carte
+            scrollable: false
+            widgets:
+              - label:
+                  id: o_h
+                  x: 18
+                  y: 12
+                  width: 350
+                  text_font: f17
+                  text_color: 0x257A4B
+                  text: "Oiseaux reconnus par la caméra"
+              - label:
+                  id: o_v
+                  x: 18
+                  y: 44
+                  width: 350
+                  text_font: f21
+                  text_color: 0x4B6856
+                  text: "J’écoute…"
+                  long_mode: WRAP
+              - label:
+                  id: o_n0
+                  x: 18
+                  y: 46
+                  width: 350
+                  text_font: f21
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 28
+              - label:
+                  id: o_d0
+                  x: 18
+                  y: 73
+                  width: 350
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: o_n1
+                  x: 18
+                  y: 104
+                  width: 350
+                  text_font: f21
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 28
+              - label:
+                  id: o_d1
+                  x: 18
+                  y: 131
+                  width: 350
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: o_n2
+                  x: 18
+                  y: 162
+                  width: 350
+                  text_font: f21
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 28
+              - label:
+                  id: o_d2
+                  x: 18
+                  y: 189
+                  width: 350
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: o_n3
+                  x: 18
+                  y: 220
+                  width: 350
+                  text_font: f21
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 28
+              - label:
+                  id: o_d3
+                  x: 18
+                  y: 247
+                  width: 350
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: o_n4
+                  x: 18
+                  y: 278
+                  width: 350
+                  text_font: f21
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 28
+              - label:
+                  id: o_d4
+                  x: 18
+                  y: 305
+                  width: 350
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+              - label:
+                  id: o_n5
+                  x: 18
+                  y: 336
+                  width: 350
+                  text_font: f21
+                  text_color: 0x183022
+                  text: ""
+                  long_mode: DOT
+                  height: 28
+              - label:
+                  id: o_d5
+                  x: 18
+                  y: 363
+                  width: 350
+                  text_font: f15
+                  text_color: 0x4B6856
+                  text: ""
+                  long_mode: DOT
+                  height: 19
+  top_layer:
+    widgets:
+        - button:
+            x: 12
+            y: 424
+            width: 290
+            height: 50
+            radius: 25
             bg_color: 0xFFD21F
             border_width: 0
             on_click:
-              - script.execute: envoyer_direct
+              - script.execute: {id: envoyer_direct, q: "tv"}
             widgets:
               - label:
                   align: CENTER
                   text_font: f21
                   text_color: 0x1B1B1B
-                  text: "\U000F0502  franceinfo en direct sur mon téléphone"
-        - label:
-            id: l_etat
-            x: 496
+                  text: "\U000F0502  franceinfo en direct"
+        - button:
+            id: t_b0
+            x: 310
             y: 424
-            width: 292
-            text_font: f15
-            text_color: 0x4B6856
-            text: "Démarrage…"
-            height: 44
-            long_mode: DOT
-            text_align: right
+            width: 92
+            height: 50
+            radius: 14
+            bg_color: 0x24543A
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: {id: aller, n: 0}
+            widgets:
+              - label:
+                  id: t_i0
+                  align: TOP_MID
+                  y: 5
+                  text_font: ico22
+                  text_color: 0xF8FCF7
+                  text: "\U000F0599"
+              - label:
+                  id: t_t0
+                  align: BOTTOM_MID
+                  y: -3
+                  text_font: f15
+                  text_color: 0xF8FCF7
+                  text: "Brief"
+        - button:
+            id: t_b1
+            x: 406
+            y: 424
+            width: 92
+            height: 50
+            radius: 14
+            bg_color: 0xF8FCF7
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: {id: aller, n: 1}
+            widgets:
+              - label:
+                  id: t_i1
+                  align: TOP_MID
+                  y: 5
+                  text_font: ico22
+                  text_color: 0x24543A
+                  text: "\U000F05DA"
+              - label:
+                  id: t_t1
+                  align: BOTTOM_MID
+                  y: -3
+                  text_font: f15
+                  text_color: 0x24543A
+                  text: "Culture"
+        - button:
+            id: t_b2
+            x: 502
+            y: 424
+            width: 92
+            height: 50
+            radius: 14
+            bg_color: 0xF8FCF7
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: {id: aller, n: 2}
+            widgets:
+              - label:
+                  id: t_i2
+                  align: TOP_MID
+                  y: 5
+                  text_font: ico22
+                  text_color: 0x24543A
+                  text: "\U000F0439"
+              - label:
+                  id: t_t2
+                  align: BOTTOM_MID
+                  y: -3
+                  text_font: f15
+                  text_color: 0x24543A
+                  text: "Radio"
+        - button:
+            id: t_b3
+            x: 598
+            y: 424
+            width: 92
+            height: 50
+            radius: 14
+            bg_color: 0xF8FCF7
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: {id: aller, n: 3}
+            widgets:
+              - label:
+                  id: t_i3
+                  align: TOP_MID
+                  y: 5
+                  text_font: ico22
+                  text_color: 0x24543A
+                  text: "\U000F001D"
+              - label:
+                  id: t_t3
+                  align: BOTTOM_MID
+                  y: -3
+                  text_font: f15
+                  text_color: 0x24543A
+                  text: "Avions"
+        - button:
+            id: t_b4
+            x: 694
+            y: 424
+            width: 92
+            height: 50
+            radius: 14
+            bg_color: 0xF8FCF7
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: {id: aller, n: 4}
+            widgets:
+              - label:
+                  id: t_i4
+                  align: TOP_MID
+                  y: 5
+                  text_font: ico22
+                  text_color: 0x24543A
+                  text: "\U000F03E9"
+              - label:
+                  id: t_t4
+                  align: BOTTOM_MID
+                  y: -3
+                  text_font: f15
+                  text_color: 0x24543A
+                  text: "Animaux"
         - obj:
             id: fen
             x: 0
@@ -948,4 +2271,3 @@ lvgl:
                   text: "Ou vise ce code avec\nl'appareil photo du téléphone"
                   text_align: center
                   long_mode: WRAP
-

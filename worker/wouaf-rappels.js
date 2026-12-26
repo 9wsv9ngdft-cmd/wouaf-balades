@@ -90,11 +90,11 @@ async function encrypt(sub, text){
   const head = new Uint8Array(21); head.set(salt); new DataView(head.buffer).setUint32(16, 4096); head[20] = 65;
   return concat(head, asPub, ct);
 }
-async function push(env, v, sub, msg){
+async function push(env, v, sub, msg, urgency){
   const body = await encrypt(sub, JSON.stringify(msg));
   const r = await fetch(sub.endpoint, { method:"POST", body, headers:{
     "Authorization": await vapidHeader(v, sub.endpoint), "Content-Encoding":"aes128gcm",
-    "Content-Type":"application/octet-stream", "TTL":"3600", "Urgency":"normal" } });
+    "Content-Type":"application/octet-stream", "TTL":"3600", "Urgency": urgency || "normal" } });
   return r.status;
 }
 
@@ -963,7 +963,7 @@ function briefVac(o, today){   // les dates de l'Éducation nationale sont des m
 async function briefMake(now){
   const l = local(now), z = n => String(n).padStart(2, "0"), today = l.y + "-" + z(l.m) + "-" + z(l.d);
   const vacQ = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?where=" + encodeURIComponent('zones="Zone C" AND location="Paris" AND end_date>="' + today + '"') + "&order_by=" + encodeURIComponent("start_date ASC") + "&limit=5";
-  const [wx, air, seine, vac, f1, f2, hist, saints, ...rss] = await Promise.all([
+  const [wx, air, seine, vac, f1, f2, hist, saints, cult, ...rss] = await Promise.all([
     briefGet("https://api.open-meteo.com/v1/forecast?" + BRIEF_POS + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&forecast_hours=6&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis&forecast_days=2"),
     briefGet("https://air-quality-api.open-meteo.com/v1/air-quality?" + BRIEF_POS + "&current=european_aqi&hourly=" + BRIEF_POL.map(p => p[0]).join(",") + "&timezone=Europe%2FParis&forecast_days=1"),
     briefGet("https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=F700000103&grandeur_hydro=H&size=96"),
@@ -972,6 +972,7 @@ async function briefMake(now){
     briefGet("https://calendrier.api.gouv.fr/jours-feries/metropole/" + (l.y + 1) + ".json"),
     briefGet("https://fr.wikipedia.org/api/rest_v1/feed/onthisday/selected/" + z(l.m) + "/" + z(l.d)),
     briefGet(BRIEF_SITE + "js/saints.js", "text"),
+    briefGet(BRIEF_SITE + "js/culture-data.js", "text"),
     ...BRIEF_RSS.map(f => briefGet(f[1], "text"))]);
   let news = rss.flatMap((x, i) => x ? briefRss(x, BRIEF_RSS[i][0], now) : []).sort((a, b) => b.at - a.at).slice(0, 12);
   if (!news.length){   // aucun journal ne répond : les derniers titres rangés par le briefing lui-même (sans heure)
@@ -984,7 +985,37 @@ async function briefMake(now){
   return { v: 1, at: Math.round(now / 1000), saint: st ? briefTxt(st[1], 40) : "", wx: briefWx(wx),
     pills: [briefSeine(seine), briefAir(air), briefPollen(air), briefVac(vac, today), fer ? { k: briefTxt(fer[1], 22), v: briefIn(briefDays(fer[0], today)), s: 0 } : null].filter(Boolean),
     news: news.map(n => ({ s: n.s, t: n.t, r: n.r === n.t ? "" : n.r, at: Math.round(n.at / 1000) })),
-    day: ev ? { y: String(ev.year), t: briefTxt(ev.text, 170) } : null };
+    day: ev ? { y: String(ev.year), t: briefTxt(ev.text, 170) } : null,
+    hist: ((hist && hist.selected) || []).filter(e => e.year && e.text).slice(0, 3).map(e => ({ y: String(e.year), t: briefTxt(e.text, 210) })),
+    ...briefCulture(cult, l) };
+}
+// mot rare et énigme du jour : les mêmes que sur la page du briefing (js/culture-data.js, tirage par numéro du jour dans l'année)
+function briefCulture(src, l){
+  const day = Math.round((Date.UTC(l.y, l.m - 1, l.d) - Date.UTC(l.y, 0, 0)) / 86400000), str = '"((?:[^"\\\\]|\\\\.)*)"';
+  const all = keys => [...String(src || "").matchAll(new RegExp(keys.map(k => k + ":\\s*" + str).join(",\\s*"), "g"))].map(m => m.slice(1).map(x => JSON.parse('"' + x + '"')));
+  const w = all(["word", "pos", "definition", "example"]), q = all(["question", "answer"]), a = w[day % w.length], b = q[day % q.length];
+  return { word: a ? { w: briefTxt(a[0], 30), p: briefTxt(a[1], 30), d: briefTxt(a[2], 170), e: briefTxt(a[3], 150) } : null, quiz: b ? { q: briefTxt(b[0], 190), a: briefTxt(b[1], 70) } : null };
+}
+// ✈️ GET /brief/avions.json : les avions en vol les plus proches d'Issy (8 au plus), demandés par l'écran seulement quand sa page « Avions » est ouverte. Rien n'est gardé.
+const BRIEF_CIE = { AFR:"Air France", TVF:"Transavia", TRA:"Transavia", HOP:"Air France Hop", EZY:"easyJet", EJU:"easyJet", EZS:"easyJet", RYR:"Ryanair", VLG:"Vueling", BAW:"British Airways", DLH:"Lufthansa", KLM:"KLM", IBE:"Iberia", IBS:"Iberia Express", TAP:"TAP Portugal", SWR:"Swiss", ITY:"ITA Airways", UAE:"Emirates", QTR:"Qatar Airways", ETD:"Etihad", THY:"Turkish Airlines", PGT:"Pegasus", RAM:"Royal Air Maroc", DAH:"Air Algérie", TAR:"Tunisair", DAL:"Delta", UAL:"United", AAL:"American Airlines", ACA:"Air Canada", TSC:"Air Transat", FDX:"FedEx", FPO:"La Poste", UPS:"UPS", DHK:"DHL", BCS:"DHL", SAS:"SAS", FIN:"Finnair", LOT:"LOT", AEE:"Aegean", EIN:"Aer Lingus", WZZ:"Wizz Air", WMT:"Wizz Air", CRL:"Corsair", FBU:"French bee", CCM:"Air Corsica", NJE:"NetJets", SAMU:"Samu", FAF:"Armée de l'air", CTM:"Armée de l'air", CFC:"Armée canadienne" };
+const BRIEF_VENTS = ["au nord", "au nord-est", "à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest"];
+function briefAvions(o){
+  const la = 48.8245, lo = 2.2734, k = Math.cos(la * Math.PI / 180), out = [];
+  for (const a of (o && o.ac) || []){
+    if (typeof a.lat !== "number" || typeof a.lon !== "number" || a.alt_baro === "ground" || (a.seen_pos || 0) > 60) continue;
+    const x = (a.lon - lo) * 111.32 * k, y = (a.lat - la) * 111.32, d = Math.hypot(x, y), b = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360, f = briefTxt(a.flight, 10), alt = +a.alt_baro || +a.alt_geom || 0;
+    if (d > 60) continue;
+    out.push({ f: f || briefTxt(a.r, 10) || "?", c: BRIEF_CIE[f.slice(0, 3)] || "", t: briefTxt(a.t, 6), a: Math.round(alt * 0.03048) * 10, v: Math.round((a.gs || 0) * 1.852), d: Math.round(d * 10) / 10, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10,
+      o: BRIEF_VENTS[Math.round(b / 45) % 8], m: (a.baro_rate || 0) > 400 ? 1 : (a.baro_rate || 0) < -400 ? -1 : 0 });
+  }
+  out.sort((p, q) => p.d - q.d);
+  return { n: out.length, ac: out.slice(0, 8) };
+}
+async function briefCiel(){
+  for (const u of ["https://api.airplanes.live/v2/point/48.82/2.27/33", "https://api.adsb.lol/v2/point/48.82/2.27/33"]){
+    try{ const r = await fetch(u, { signal: AbortSignal.timeout(5000), headers: { "User-Agent": "BriefingMatinal/1.0" }, cf: { cacheTtl: 10, cacheEverything: true } }); if (r.ok) return json(briefAvions(await r.json())); }catch(e){}
+  }
+  return json({ error: "indisponible" }, 502);
 }
 async function briefJson(env, now){
   const c = await env.WOUAF.get("brief", "json");
@@ -996,7 +1027,9 @@ async function briefJson(env, now){
 }
 
 // 📺 bouton « franceinfo en direct » de l'écran : notification à tous les téléphones abonnés depuis la page du briefing (sans autre appli).
-// KV « brfsub » = { <abonnement>: { sub, at } }, 20 au plus ; ni nom ni position. Message toujours le même, 1 envoi par minute et 30 par jour au plus.
+// 📻 { q: "<station>" } : pareil avec une radio (page radio.html du briefing), { q: "ondes" } : l'appli Radio (dépôt kiwi-ecoute). Toute autre valeur est refusée.
+// KV « brfsub » = { <abonnement>: { sub, at } }, 20 au plus ; ni nom ni position. Même message : 1 par minute ; 5 s entre deux ; 60 par jour au plus.
+const BRIEF_RADIO = { inter:"France Inter", info:"franceinfo", culture:"France Culture", musique:"France Musique", fip:"FIP", ici:"Ici Paris", rtl:"RTL", europe1:"Europe 1", rmc:"RMC", nova:"Radio Nova", tsf:"TSF Jazz", classique:"Radio Classique" };   // mêmes noms courts que radio.html
 const BRIEF_TV = "https://www.francetvinfo.fr/en-direct/tv.html", BRIEF_SUBS = 20;
 const briefId = async e => b64u(await crypto.subtle.digest("SHA-256", enc.encode(e))).slice(0, 22);
 async function briefAbo(env, b){
@@ -1010,16 +1043,19 @@ async function briefAbo(env, b){
   await env.WOUAF.put("brfsub", JSON.stringify(l));
   return json({ ok: true });
 }
-async function briefDirect(env, now){
+async function briefDirect(env, now, q){
+  q = q || "tv"; if (q !== "tv" && q !== "ondes" && !Object.hasOwn(BRIEF_RADIO, q)) return json({ error: "bad" }, 400);
+  const msg = q === "tv" ? { title: "📺 franceinfo en direct", body: "Touche ici pour regarder.", url: BRIEF_TV }
+    : q === "ondes" ? { title: "📻 La radio, toutes les ondes", body: "Touche ici pour écouter.", url: "https://9wsv9ngdft-cmd.github.io/kiwi-ecoute/" } : { title: "📻 " + BRIEF_RADIO[q], body: "Touche ici pour écouter.", url: BRIEF_SITE + "radio.html?s=" + q };
   const day = isoDay(now), last = (await env.WOUAF.get("brfdir", "json")) || {}, n = last.day === day ? last.n : 0;
-  if (now - (last.at || 0) < 60000 || n >= 30) return json({ error: "wait" }, 429);
+  if (now - (last.at || 0) < ((last.q || "tv") === q ? 60000 : 5000) || n >= 60) return json({ error: "wait" }, 429);
   const l = (await env.WOUAF.get("brfsub", "json")) || {}, ids = Object.keys(l);
   if (!ids.length) return json({ ok: true, n: 0 });
-  await env.WOUAF.put("brfdir", JSON.stringify({ day, n: n + 1, at: now }));
+  await env.WOUAF.put("brfdir", JSON.stringify({ day, n: n + 1, at: now, q }));
   const v = await vapid(env, true), gone = []; let sent = 0;
   await Promise.all(ids.map(async id => {
     try{
-      const st = await push(env, v, l[id].sub, { title: "📺 franceinfo en direct", body: "Touche ici pour regarder.", url: BRIEF_TV, tag: "brief-direct" });
+      const st = await push(env, v, l[id].sub, Object.assign({ tag: "brief-direct-" + now }, msg), "high");   // tag différent à chaque appui : sinon la nouvelle remplace l'ancienne sans sonner
       if (st >= 200 && st < 300) sent++; else if (st === 404 || st === 410) gone.push(id);
     }catch(e){}
   }));
@@ -1090,8 +1126,9 @@ export default {
     // 📟 écran ESP32 (OLED 128×64) : texte déjà mis en page, 3 écrans (« #Titre » = nouvel écran). Chiffres seulement, ni trajet ni position ni argent.
     if ((path === "/ecran" || path === "/ecran.json" || path === "/meteo" || path === "/meteo.json") && !cleOk(req, env)) return noCle();   // 🔑 écrans de la maison
     if (req.method === "GET" && path === "/ecran.json") return new Response(JSON.stringify(await ecranJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
-    if (req.method === "POST" && path === "/brief/direct") return cleOk(req, env) ? await briefDirect(env, Date.now()) : noCle();   // 📺 bouton de l'écran
+    if (req.method === "POST" && path === "/brief/direct") { if (!cleOk(req, env)) return noCle(); let b; try{ b = await req.json(); }catch(e){} return await briefDirect(env, Date.now(), b && b.q); }   // 📺 bouton de l'écran
     if (req.method === "POST" && path === "/brief/abo"){ let b; try{ b = await req.json(); }catch(e){ b = null; } return b ? await briefAbo(env, b) : json({ error: "bad" }, 400); }
+    if (req.method === "GET" && path === "/brief/avions.json") return await briefCiel();   // ✈️ page « Avions » de l'écran
     if (req.method === "GET" && path === "/brief.json") return new Response(JSON.stringify(await briefJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });   // ☕ brief du matin
     if (req.method === "GET" && path === "/meteo.json") return new Response(JSON.stringify(await metJson(env, new URL(req.url).searchParams.get("r") || "jour", Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
     if (req.method === "GET" && path === "/ecran") return new Response(await ecranTxt(env, Date.now()), { headers: Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, CORS) });

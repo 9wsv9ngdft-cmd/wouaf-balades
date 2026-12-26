@@ -1133,4 +1133,10 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 📺 Bouton « franceinfo en direct » : `POST /brief/direct` (clé de la maison si `HOUSE_KEY` existe ; 1 par minute, 30 par jour ; KV `brfdir`) → notification web à tous les abonnés ;
   `POST /brief/abo` (`{ sub, off? }`, KV `brfsub`, 20 au plus, ni nom ni position). Abonnement depuis la page du dépôt `briefing-matinal` (`js/notif.js`, `sw.js`), sans autre appli.
 - Écran : `esphome/ecran-brief.yaml` (ESPHome **sans Home Assistant**, aucun secret : Wi-Fi choisi depuis le téléphone par le réseau « Ecran-Brief »). Remplace `ecran-maison.yaml` sur la carte.
+- 26/12, 1 h 30 (demandé par Éric) : **cinq onglets** en bas de l'écran ou en glissant (`aller`, `glisser`) : Brief · Culture (mot rare, énigme, ce jour-là) · Radio · Avions (radar) · Animaux (Roxy + oiseaux).
+  `brief.json` : `word`, `quiz` (mêmes tirages que la page, `js/culture-data.js`), `hist`. `GET /brief/avions.json` : 8 avions en vol les plus proches (airplanes.live, rien n'est gardé).
+  `POST /brief/direct` `{ q }` : `tv` (défaut), une station de `BRIEF_RADIO` (→ `radio.html?s=` du briefing) ou `ondes` (appli Radio). Une étiquette par envoi : sinon la nouvelle notification remplace l'ancienne sans sonner.
+  Oiseaux : lus par l'écran directement sur le Mac (BirdNET-Go, `mac:` en haut du YAML), jamais par le Worker.
+- 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
+  Le rétroéclairage de la carte n'a pas de réglage (CH422G : tout ou rien).
 - Test : `tests/brief.test.mjs`.
