@@ -203,6 +203,10 @@ globals:
     type: int
     restore_value: false
     initial_value: "0"
+  - id: chant           # un chant passe sur le Mac : le bouton « Réécouter » devient « Arrêter »
+    type: bool
+    restore_value: false
+    initial_value: "false"
   - id: cam_debut       # image de la caméra ouverte depuis (ms ; 0 = fermée)
     type: uint32_t
     restore_value: false
@@ -513,6 +517,7 @@ script:
           if (n == 11 && id(page) != 11) id(retour) = id(page) == 5 ? 5 : 6;
           id(cam_debut) = 0;
           lv_obj_add_flag(id(oc_vue), LV_OBJ_FLAG_HIDDEN);
+          const bool taire = id(chant);          // on quitte la page : le chant s'arrête aussi
           id(page) = n;
           const int onglet = n == 11 ? id(retour) : std::min(n, 6);
           lv_obj_t *B[7] = { id(t_b0), id(t_b1), id(t_b2), id(t_b3), id(t_b4), id(t_b5), id(t_b6) }, *I[7] = { id(t_i0), id(t_i1), id(t_i2), id(t_i3), id(t_i4), id(t_i5), id(t_i6) }, *T[7] = { id(t_t0), id(t_t1), id(t_t2), id(t_t3), id(t_t4), id(t_t5), id(t_t6) };
@@ -521,6 +526,7 @@ script:
             lv_obj_set_style_bg_color(B[i], lv_color_hex(o ? 0x24543A : 0xF8FCF7), 0);
             for (auto *l : { I[i], T[i] }) lv_obj_set_style_text_color(l, lv_color_hex(o ? 0xF8FCF7 : 0x24543A), 0);
           }
+          if (taire) id(taire_oiseau).execute();
       - script.execute: couleurs
       - if: { condition: { lambda: "return n == 0;" }, then: [ { lvgl.page.show: accueil } ] }
       - if: { condition: { lambda: "return n == 1;" }, then: [ { lvgl.page.show: p_jour }, { delay: 50ms }, { script.execute: bus }, { script.execute: agenda } ] }
@@ -533,7 +539,7 @@ script:
       - if: { condition: { lambda: "return n == 8;" }, then: [ { lvgl.page.show: p_bal } ] }
       - if: { condition: { lambda: "return n == 9;" }, then: [ { lvgl.page.show: p_ond }, { script.execute: maj_ondes } ] }
       - if: { condition: { lambda: "return n == 10;" }, then: [ { lvgl.page.show: p_met }, { script.execute: dessiner_meteo }, { delay: 50ms }, { script.execute: charger_meteo } ] }
-      - if: { condition: { lambda: "return n == 11;" }, then: [ { lvgl.page.show: p_ois }, { lambda: "id(ois_i) = 0; id(ecouter_oiseau).stop(); lv_label_set_text(id(op_e), \"\"); id(montrer_oiseau).execute();" }, { delay: 50ms }, { script.execute: oiseaux } ] }
+      - if: { condition: { lambda: "return n == 11;" }, then: [ { lvgl.page.show: p_ois }, { lambda: "id(ois_i) = 0; lv_label_set_text(id(op_e), \"\"); id(montrer_oiseau).execute();" }, { delay: 50ms }, { script.execute: oiseaux } ] }
   - id: glisser
     parameters:
       sens: int
@@ -1227,18 +1233,40 @@ script:
       - if:
           condition: { lambda: "return !id(ois).empty();" }
           then:
-            - lambda: lv_label_set_text(id(op_e), "Je lance le chant…");
+            - lambda: |-
+                id(chant) = true;
+                lv_label_set_text(id(op_b), "\U000F04DB  Arrêter");
+                lv_label_set_text(id(op_e), "Je lance le chant…");
             - delay: 50ms
             - http_request.post:
                 url: !lambda return "http://${mac}:8095/oiseau/ecouter?id=" + std::to_string(id(ois)[id(ois_i)].first);
                 on_response:
                   then:
                     - lambda: |-
-                        lv_label_set_text(id(op_e), response->status_code == 200 ? "Le chant passe sur les haut-parleurs du Mac." : "Le Mac n'a pas pu jouer ce chant.");
+                        const bool ok = response->status_code == 200;
+                        lv_label_set_text(id(op_e), ok ? "Le chant passe sur les haut-parleurs du Mac." : "Le Mac n'a pas pu jouer ce chant.");
+                        if (!ok) { id(chant) = false; lv_label_set_text(id(op_b), "\U000F057E  Réécouter"); }
                 on_error:
-                  - lambda: lv_label_set_text(id(op_e), "Le Mac ne répond pas.");
+                  - lambda: |-
+                      id(chant) = false;
+                      lv_label_set_text(id(op_b), "\U000F057E  Réécouter");
+                      lv_label_set_text(id(op_e), "Le Mac ne répond pas.");
             - delay: 16s
-            - lambda: lv_label_set_text(id(op_e), "");
+            - lambda: |-
+                id(chant) = false;
+                lv_label_set_text(id(op_b), "\U000F057E  Réécouter");
+                lv_label_set_text(id(op_e), "");
+  - id: taire_oiseau
+    mode: restart
+    then:
+      - lambda: |-
+          id(ecouter_oiseau).stop();
+          id(chant) = false;
+          lv_label_set_text(id(op_b), "\U000F057E  Réécouter");
+          lv_label_set_text(id(op_e), "");
+      - delay: 50ms
+      - http_request.post:
+          url: http://${mac}:8095/oiseau/taire
 
   # 📷 la caméra, une image toutes les 2 s environ, fermée toute seule après 2 min
   - id: ouvrir_camera
@@ -1277,6 +1305,7 @@ script:
           lv_qrcode_update(id(f_qr), u.c_str(), u.size());
           lv_obj_clear_flag(id(fen), LV_OBJ_FLAG_HIDDEN);
       - script.execute: fermeture
+      - delay: 50ms          # la fenêtre s'affiche avant l'envoi, qui fige l'image un instant
       - http_request.post:
           url: https://wouaf-notifs.6fgbcr2vtp.workers.dev/brief/direct
           request_headers:
@@ -1305,6 +1334,10 @@ script:
     mode: restart
     then:
       - delay: 60s
+      - lvgl.widget.hide: fen
+  - id: fermer_fenetre
+    then:
+      - script.stop: fermeture
       - lvgl.widget.hide: fen
 
 font:
@@ -1335,7 +1368,7 @@ font:
     glyphsets: [GF_Latin_Core]
     extras:
       - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
-        glyphs: ["\U000F0502", "\U000F057E", "\U000F0100"]
+        glyphs: ["\U000F0502", "\U000F057E", "\U000F0100", "\U000F04DB"]
   - file: "gfonts://Nunito@700"
     id: f17
     size: 17
@@ -4988,9 +5021,12 @@ lvgl:
                   border_width: 0
                   pad_all: 0
                   on_click:
-                    - script.execute: ecouter_oiseau
+                    - lambda: |-
+                        if (id(chant)) id(taire_oiseau).execute();
+                        else id(ecouter_oiseau).execute();
                   widgets:
                     - label:
+                        id: op_b
                         align: CENTER
                         text_font: f21
                         text_color: 0xF8FCF7
@@ -5171,6 +5207,8 @@ lvgl:
             pad_all: 0
             scrollable: false
             clickable: true
+            on_click:          # toucher n'importe où ferme la caméra
+              - script.execute: fermer_camera
             hidden: true
             widgets:
               - label:
@@ -5426,6 +5464,8 @@ lvgl:
             clickable: true
             bg_color: 0x112018
             radius: 0
+            on_click:          # toucher n'importe où ferme la fenêtre
+              - script.execute: fermer_fenetre
             widgets:
               - label:
                   id: f_titre
@@ -5454,8 +5494,7 @@ lvgl:
                   bg_color: 0x24543A
                   border_width: 0
                   on_click:
-                    - script.stop: fermeture
-                    - lvgl.widget.hide: fen
+                    - script.execute: fermer_fenetre
                   widgets:
                     - label:
                         align: CENTER
@@ -5470,9 +5509,11 @@ lvgl:
                   styles: carte
                   bg_color: 0xFFFFFF
                   scrollable: false
+                  clickable: false
                   widgets:
                     - qrcode:
                         id: f_qr
+                        clickable: false
                         align: CENTER
                         size: 220
                         dark_color: 0x000000

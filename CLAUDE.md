@@ -1146,6 +1146,7 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   rappel (`rappels`, 1 bit par tuile : rendez-vous < 60 min, bus < 12 min, douche occupée) = contour orange, sans bouger. Pages 7 à 10 (Douches, Balades, Ondes, Météo) : ouvertes par leur tuile. Sur la page Tuiles, une seule requête toutes les 20 s (une requête fige l'image).
   🐦 Page 11 **Oiseaux** (26/12 à 15 h, demandé par Eric ; ouverte par la tuile Oiseaux ou la carte de l'onglet Animaux) : photo de l'espèce avec son auteur, « Réécouter » (extrait de 15 s gardé par BirdNET-Go),
   « Voir en vrai » (caméra, une image toutes les 2 s environ, fermée après 2 min). Tout passe par `mac/hub.py` (`/oiseau.jpg`, `/oiseau.json`, `/oiseau/ecouter`, `/camera.jpg`), qui met les images à la taille de l'écran avec ffmpeg ; rien sur Internet.
+  « Réécouter » devient « Arrêter » pendant le chant (`chant`, `taire_oiseau`), et quitter la page le coupe ; fenêtre du QR code et caméra : toucher n'importe où ferme (Eric, 26/12 : « je peux pas annuler »).
   L'écran n'a pas de haut-parleur : le son sort du Mac mini en attendant une petite enceinte ESP32 près de la fenêtre (idée d'Eric ; `/oiseau.wav?id=` est prêt pour elle).
   Home Assistant facultatif (`api:` sans clé écrite, `reboot_timeout: 0s`) : seulement le thermomètre de dehors ; sans lui, la température d'Internet.
 - 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
