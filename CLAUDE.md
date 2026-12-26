@@ -1140,9 +1140,10 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - Onglet **Journée** (26/12, 1 h 45) : 🚌 TUVIM Épinettes aux arrêts Émile Duployé et Parc Henri Barbusse, vers Mairie d'Issy (choix d'Éric) : `GET /brief/bus.json` = horaires `data/bus.json` du briefing
   (`scripts/update_bus.py`, refait par son Action) + direct Zenbus (GTFS-RT). 📅 agenda : `mac/hub.py` sur le Mac (port 8095, `mac/installer-hub.sh`), rempli par un raccourci iPhone (`POST /agenda`), lu par l'écran sur le Wi-Fi ;
   **jamais par le Worker** (brief.json est public). Le Mac est le hub de la maison ; un autre ordinateur le remplacera peut-être : garder ce qui y tourne dans `mac/`.
-- Onglet **Tuiles** (26/12 au matin ; Eric : l'ancien accueil était « un peu morne », Roxy « beaucoup trop gros ») : celles de `ecran-maison.yaml` + Bus, Oiseaux, Avions ; 2 rangées de 4, **une grande par rangée,
-  qui change toutes les 5 s en grossissant doucement** (script `vitrine`, tableau `P` : matin avant 10 h / journée / soir dès 18 h). Rappels (`rappels`, 1 bit par tuile) = en grand une fois sur deux : rendez-vous < 60 min,
-  bus < 12 min, douche occupée, Roxy pas sortie depuis 8 h. Pages 7 à 10 (Douches, Balades, Ondes, Météo) : ouvertes par leur tuile. Sur la page Tuiles, une seule requête toutes les 20 s (une requête fige l'image).
+- Onglet **Tuiles** (26/12 au matin ; Eric : l'ancien accueil était « un peu morne », Roxy « beaucoup trop gros ») : celles de `ecran-maison.yaml` + Bus, Oiseaux, Avions ; 2 rangées de 4.
+  **Seule la rangée du haut bouge** (retour d'Eric, 26/12 à 9 h 15) : une tuile à la fois grossit doucement, toutes les 5 s ; Roxy et Oiseaux toujours dedans, les deux autres selon l'heure
+  (script `vitrine`, tableau `H` : matin avant 10 h / journée / soir dès 18 h) ; Roxy pas sortie depuis 8 h = en grand une fois sur deux. **La rangée du bas est fixe** (`B` : agenda, bus, météo, douches) ;
+  rappel (`rappels`, 1 bit par tuile : rendez-vous < 60 min, bus < 12 min, douche occupée) = contour orange, sans bouger. Pages 7 à 10 (Douches, Balades, Ondes, Météo) : ouvertes par leur tuile. Sur la page Tuiles, une seule requête toutes les 20 s (une requête fige l'image).
   Home Assistant facultatif (`api:` sans clé écrite, `reboot_timeout: 0s`) : seulement le thermomètre de dehors ; sans lui, la température d'Internet.
 - 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
   Le rétroéclairage de la carte n'a pas de réglage (CH422G : tout ou rien).
