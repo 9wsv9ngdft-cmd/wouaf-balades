@@ -18,6 +18,7 @@
 #include <ESPmDNS.h>
 #include <WebServer.h>
 #include <ESP_I2S.h>
+#include <Preferences.h>
 #include "esp_camera.h"
 #include "lwip/sockets.h"
 
@@ -34,7 +35,6 @@ const char *WIFI_MOT_DE_PASSE = "MOT_DE_PASSE";
 const framesize_t TAILLE = FRAMESIZE_SVGA;       // 800x600 ; si ça saccade : FRAMESIZE_VGA
 const int QUALITE = 12;                          // 10 = plus beau et plus lourd, 20 = plus léger
 const int IMAGES_PAR_SECONDE = 5;                // 10 = plus fluide, mais la carte chauffe plus
-const bool RETOURNER = false;                    // true si l'image est à l'envers
 const int VOLUME = 8;                            // son trop faible : 16 ; son qui sature : 4
 
 // ---------- Broches de la XIAO ESP32S3 Sense ----------
@@ -58,6 +58,7 @@ struct Auditeur {
 Auditeur aud[MAX_AUDITEURS];
 
 bool cameraOk = false, microOk = false;
+bool retournee = false;                          // image tournée de 180° : bouton de la page, gardé en mémoire
 
 // ==================== Page web ====================
 const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang="fr"><head><meta charset="utf-8">
@@ -68,15 +69,20 @@ body{margin:0;background:#10160f;color:#f2f4ec;font:17px -apple-system,system-ui
 img{display:block;width:100%;max-width:900px;min-height:200px;margin:0 auto;background:#000}
 main{padding:16px}button,a{display:inline-block;margin:6px;padding:14px 22px;border:0;border-radius:14px;
 background:#3d7a3a;color:#fff;font:600 17px -apple-system,system-ui,sans-serif;text-decoration:none}
-a{background:#33402f}p{color:#c3ccba;min-height:1.4em}</style></head><body>
+a,#r{background:#33402f}p{color:#c3ccba;min-height:1.4em}</style></head><body>
 <img id="i" alt="Image de la caméra en direct"><main>
 <button id="b">🔊 Écouter</button><a href="/photo.jpg" target="_blank">📷 Photo</a>
+<button id="r">🔄 Retourner l'image</button>
 <p id="t" role="status"></p></main><script>
 const h=location.hostname,i=document.getElementById('i'),b=document.getElementById('b'),t=document.getElementById('t');
 const voir=()=>{i.src='http://'+h+':81/?'+Date.now()};
 i.onerror=()=>{t.textContent='Image coupée, nouvel essai…';setTimeout(voir,3000)};
 i.onload=()=>{if(t.textContent.startsWith('Image'))t.textContent=''};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)i.removeAttribute('src');else voir()});voir();
+document.getElementById('r').onclick=async()=>{
+  try{const r=await fetch('/retourner',{method:'POST'});if(!r.ok)throw 0;t.textContent='C\'est retourné, la caméra s\'en souviendra.'}
+  catch(e){t.textContent='La caméra ne répond pas. Réessaie.'}
+};
 let c=null,stop=null;
 function fin(m){if(stop)stop.abort();stop=null;if(c)c.close();c=null;b.textContent='🔊 Écouter';t.textContent=m||''}
 b.onclick=async()=>{
@@ -287,6 +293,24 @@ void tacheSon(void *) {
 }
 
 // ==================== Démarrage ====================
+void orienterImage() {
+  sensor_t *k = esp_camera_sensor_get();
+  bool base = k->id.PID == OV3660_PID;           // ce modèle est monté tête en bas
+  k->set_vflip(k, base != retournee);
+  k->set_hmirror(k, retournee);
+}
+
+void retournerImage() {
+  if (!cameraOk) return page.send(503, "text/plain; charset=utf-8", "Caméra indisponible");
+  retournee = !retournee;
+  orienterImage();
+  Preferences m;
+  m.begin("oiseaux", false);
+  m.putBool("retournee", retournee);
+  m.end();
+  page.send(200, "text/plain", retournee ? "1" : "0");
+}
+
 bool demarrerCamera() {
   camera_config_t c = {};
   c.ledc_channel = LEDC_CHANNEL_0;
@@ -319,11 +343,8 @@ bool demarrerCamera() {
     Serial.printf("Caméra : erreur 0x%x. Nappe et module bien clipsés ?\n", e);
     return false;
   }
-  sensor_t *k = esp_camera_sensor_get();
-  bool base = k->id.PID == OV3660_PID;           // ce modèle est monté tête en bas
-  k->set_vflip(k, base != RETOURNER);
-  k->set_hmirror(k, RETOURNER);
-  Serial.printf("Caméra prête (modèle 0x%x)\n", k->id.PID);
+  orienterImage();
+  Serial.printf("Caméra prête (modèle 0x%x)\n", esp_camera_sensor_get()->id.PID);
   return true;
 }
 
@@ -351,6 +372,10 @@ void setup() {
   Serial.println("\nCaméra à oiseaux");
   if (!psramFound()) Serial.println("PSRAM absente : Outils > PSRAM > OPI PSRAM, puis téléverser à nouveau");
   else {
+    Preferences m;
+    m.begin("oiseaux", false);
+    retournee = m.getBool("retournee", false);
+    m.end();
     cameraOk = demarrerCamera();
     for (auto &a : aud) a.reserve = (uint8_t *)ps_malloc(RESERVE);
   }
@@ -375,6 +400,7 @@ void setup() {
   page.on("/", envoyerPage);
   page.on("/photo.jpg", envoyerPhoto);
   page.on("/etat", envoyerEtat);
+  page.on("/retourner", HTTP_POST, retournerImage);
   page.begin();
   serveurImage.begin();
   serveurSon.begin();
