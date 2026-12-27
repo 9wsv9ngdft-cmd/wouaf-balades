@@ -10,6 +10,7 @@
 # on le rejoint avec le téléphone et on choisit le Wi-Fi de la maison. Il le retient.
 # Téléphones : chacun s'abonne sur https://9wsv9ngdft-cmd.github.io/briefing-matinal/ (« Activer »).
 # 🪞 Dans Safari, sur le Wi-Fi de la maison : http://ecran-brief.local:8000 montre l'écran en direct et accepte les gestes (miroir.h, à garder à côté de ce fichier).
+# 📱 Copie indépendante pour l'iPhone, sur le Mac : dossier iphone/, fabriquée à partir de CE fichier (iphone/fabriquer.py).
 # Toucher l'heure = éteindre l'écran ; toucher l'écran éteint = le rallumer. Toucher l'actualité = la suivante.
 # Le soir (du coucher au lever du soleil) : fond noir et textes doux. La nuit, l'écran s'éteint et se rallume seul (heures ci-dessous) ;
 # un toucher le rallume, puis il s'éteint au bout de 2 minutes. La lumière de cette carte n'a pas de réglage : allumée ou éteinte.
@@ -376,6 +377,9 @@ interval:
   - interval: 15s
     then:
       - script.execute: machine
+      # #<capteurs> pour la copie de l'iPhone, sur le Mac (http://ecran-brief.local:8000/capteurs)
+      - lambda: miroir::noter(id(t_dehors), (millis() - id(t_dehors_ms)) / 1000, id(hum_abri).state, id(lav_w).state, id(lav_kwh).state, id(ha).is_connected(), id(lav_etat), id(lav_debut), id(lav_fin), id(lav_e0), id(lav_e1));
+      # #</capteurs>
   - interval: 15min
     startup_delay: 20s
     then:

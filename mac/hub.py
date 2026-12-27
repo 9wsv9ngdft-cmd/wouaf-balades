@@ -12,6 +12,7 @@ Oiseaux (BirdNET-Go, sur ce même Mac ; ffmpeg, déjà installé pour lui) :
   GET  /oiseaux.json?r=jour&o=0         vue d'ensemble : jour, semaine, mois ou annee ; o=1 : la période d'avant
   GET  /oiseau/bilan.json?sp=…          tout ce qu'on sait d'une espèce depuis le début
   GET  /oiseau.jpg?sp=Turdus%20merula   photo de l'espèce, à la taille de l'écran (gardée dans ~/.ecran-hub/photos)
+  GET  /capteurs                        thermomètre et machine à laver, tels que l'écran les connaît (pour sa copie sur l'iPhone)
   GET  /camera.jpg                      image de la caméra en ce moment, à la taille de l'écran (jamais gardée)
   GET  /oiseau.json?sp=Turdus%20merula  auteur et licence de cette photo
   GET  /oiseau.wav?id=123               extrait enregistré, volume remonté (pour une enceinte à part)
@@ -41,6 +42,7 @@ FILE = os.path.expanduser(os.environ.get("HUB_FILE", "~/.ecran-hub/agenda.json")
 MAX = 60_000
 DAYS = 31
 BIRDNET = os.environ.get("HUB_BIRDNET", "http://127.0.0.1:8080/api/v2")
+ECRAN = os.environ.get("HUB_ECRAN", "http://ecran-brief.local:8000/capteurs")
 CAMERA = os.environ.get("HUB_CAMERA", "http://oiseaux.local/photo.jpg")
 GUETTEUR = os.environ.get("HUB_GUETTEUR", "http://127.0.0.1:8097/ecran.json")
 PHOTOS = os.path.join(os.path.dirname(FILE), "photos")
@@ -146,6 +148,26 @@ def frame(raw, size, before=""):
     """Remplit le cadre de l'écran sans déformer ; coupe plutôt le bas (la tête de l'oiseau est en haut)."""
     crop = f"{before}scale={size}:force_original_aspect_ratio=increase,crop={size}:(iw-ow)/2:(ih-oh)/3"
     return ffmpeg(raw, "-frames:v", "1", "-vf", crop, "-pix_fmt", "yuvj420p", "-q:v", "4", "-f", "mjpeg")
+
+
+class Sensors:
+    """Thermomètre de dehors et machine à laver, lus sur l'écran (lui seul est relié à Home Assistant), pour sa copie sur l'iPhone."""
+
+    raw, again, lock = b"", 0, threading.Lock()
+
+    @classmethod
+    def read(cls):
+        with cls.lock:
+            if time.monotonic() >= cls.again:
+                try:
+                    with urllib.request.urlopen(ipv4(ECRAN), timeout=3) as r:
+                        cls.raw = r.read(500)
+                    cls.again = time.monotonic() + 10
+                except OSError:  # écran débranché : on ne fait pas attendre l'iPhone à chaque fois
+                    cls.raw, cls.again = b"", time.monotonic() + 60
+            if not cls.raw:
+                raise OSError("l'écran ne répond pas")
+            return cls.raw
 
 
 def camera():
@@ -427,6 +449,8 @@ class Hub(BaseHTTPRequestHandler):
                 if not SPECIES.fullmatch(name):
                     return self.reply(400, {"error": "sp"})
                 return self.reply(200, species_story(name))
+            if url.path == "/capteurs":
+                return self.send(200, "text/plain", Sensors.read())
             if url.path == "/camera.jpg":
                 return self.send(200, "image/jpeg", camera())
             if url.path == "/oiseau.wav":
