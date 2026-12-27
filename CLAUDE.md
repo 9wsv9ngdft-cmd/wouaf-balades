@@ -1162,4 +1162,9 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   Toucher une ligne = fiche (photo, première et dernière fois, heures, « Réécouter »). « En direct » = l'ancienne page 11. Calculs sur le Mac : `mac/hub.py` (`/oiseaux.json?r=&o=`, `/oiseau/bilan.json?sp=`), à partir de BirdNET-Go. Test : `python3 tests/hub_test.py`.
 - 🧺 **Machine à laver** (27/12) : watts de la prise Tapo lus dans Home Assistant (`sensor.kessapeutfoot_kessapeutfoot_consommation_actuelle`), jamais commandée. Script `machine` : mêmes seuils que l'alerte (10 W ; 3 min = tourne,
   10 min = arrêtée) ; repart dans l'heure = même cycle. Dessin : linge qui tourne + voyant orange, puis linge posé + voyant vert (6 h au plus) ; toucher = fiche (watts, durée, énergie si le compteur du mois répond).
+- 📷 **Caméra de dehors** (27/12, « Vas-y et colis et autre animaux ou autre » d'Eric) : `mac/guetteur.py` (port 8097, LaunchAgent `fr.maison.guetteur`, `sh mac/installer-guetteur.sh`) regarde `oiseaux.local/photo.jpg`
+  toutes les 1,5 s (moins si le Wi-Fi peine : le son des oiseaux passe avant), YOLOX-tiny seulement si l'image bouge : personne, chat, chien, oiseau, autre animal ; **« objet déposé » = quelque chose de nouveau et d'immobile
+  après le départ d'une personne** (« colis » n'est pas reconnu en tant que tel), « repris » s'il disparaît. Page `http://192.168.1.101:8097` (Wi-Fi de la maison) : photos 7 jours, alertes par sorte, pause, zones masquées (noircies avant l'analyse).
+  Alerte ntfy = une phrase, **jamais la photo** ; adresse lue dans les réglages de BirdNET-Go sur le Mac, jamais dans le dépôt. Pas de reconnaissance de visage. Écran : `/ecran.json`, scripts `dehors` et `devant` (personnage 10 min, chat ou traces 15 min,
+  objet posé jusqu'à minuit) ; toucher l'allée = fiche. Test : `tests/guetteur_test.py` (numpy, pillow).
 - Test : `tests/brief.test.mjs`.

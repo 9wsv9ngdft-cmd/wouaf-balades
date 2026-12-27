@@ -227,6 +227,12 @@ globals:
     restore_value: false
     initial_value: "12"
   # 🏠 la maison en coupe
+  - { id: deh_p, type: bool, initial_value: "false" }   # caméra de dehors : personne, chat, autre animal, objet posé
+  - { id: deh_c, type: bool, initial_value: "false" }
+  - { id: deh_a, type: bool, initial_value: "false" }
+  - { id: deh_o, type: bool, initial_value: "false" }
+  - { id: deh_ms, type: uint32_t, initial_value: "0" }
+  - { id: deh_txt, type: std::string, initial_value: "\"Personne n'est passé aujourd'hui.\"" }
   - id: style_tableau   # 0 Monet, 1 livre illustré (retenu)
     type: int
     restore_value: true
@@ -370,7 +376,7 @@ interval:
           static int tour = 0; tour++;
           if (!id(retroeclairage).current_values.is_on()) return;
           if (id(page) != 12 && millis() - id(touche) >= 300000) { id(aller).execute(12); return; }
-          if (id(page) == 12) { if (tour % 3 == 1) id(roxy).execute(); if (tour % 3 == 2) id(oiseaux).execute(); return; }
+          if (id(page) == 12) { if (tour % 3 == 1) id(roxy).execute(); if (tour % 3 == 2) id(oiseaux).execute(); id(dehors).execute(); return; }
           if (id(page) == 1) { id(bus).execute(); if (tour % 3 == 0) id(agenda).execute(); }
           if (id(page) == 4) id(avions).execute();
           if (id(page) == 5 && tour % 3 == 0) { id(roxy).execute(); id(oiseaux).execute(); }
@@ -676,7 +682,7 @@ script:
       - if: { condition: { lambda: "return n == 10;" }, then: [ { lvgl.page.show: p_met }, { script.execute: dessiner_meteo }, { delay: 50ms }, { script.execute: charger_meteo } ] }
       - if: { condition: { lambda: "return n == 11;" }, then: [ { lvgl.page.show: p_ois }, { lambda: "id(ois_i) = 0; lv_label_set_text(id(op_e), \"\"); id(montrer_oiseau).execute();" }, { delay: 50ms }, { script.execute: oiseaux } ] }
       - if: { condition: { lambda: "return n == 13;" }, then: [ { lvgl.page.show: p_vue }, { delay: 50ms }, { script.execute: charger_vue } ] }
-      - if: { condition: { lambda: "return n == 12;" }, then: [ { lvgl.page.show: p_maison }, { script.execute: tableau }, { delay: 50ms }, { script.execute: roxy }, { script.execute: oiseaux } ] }
+      - if: { condition: { lambda: "return n == 12;" }, then: [ { lvgl.page.show: p_maison }, { script.execute: tableau }, { delay: 50ms }, { script.execute: roxy }, { script.execute: oiseaux }, { script.execute: dehors } ] }
   - id: glisser
     parameters:
       sens: int
@@ -755,7 +761,7 @@ script:
           } else pose = 0;
           lv_obj_set_flag(id(m_oiseau), LV_OBJ_FLAG_HIDDEN, !la);
           // le soir et la nuit, les petits dessins prennent la lumière du tableau
-          for (auto *o : { id(m_roxy), id(m_oiseau), id(m_dodo) }) {
+          for (auto *o : { id(m_roxy), id(m_oiseau), id(m_dodo), id(m_personne), id(m_colis), id(m_chat), id(m_traces) }) {
             lv_obj_set_style_image_recolor(o, lv_color_hex(o == id(m_dodo) ? 0x5A4030 : nuit ? 0x16264A : 0x8A4A58), 0);
             lv_obj_set_style_image_recolor_opa(o, o == id(m_dodo) ? (nuit ? 70 : 0) : nuit ? 120 : soir ? 46 : 0, 0);
           }
@@ -794,6 +800,59 @@ script:
               if (k) anime(gou[i], 0, 440, (k == 2 ? 9000 : 1100) + (i * 7 % 5) * (k == 2 ? 900 : 90), i * (k == 2 ? 1100 : 130), [](void *o, int32_t v) { lv_obj_set_style_translate_y((lv_obj_t *) o, v, 0); });
             }
           }
+
+  # 📷 devant la caméra de dehors (mac/guetteur.py) : quelqu'un, un chat ou des traces d'animal quelques minutes, un objet posé tant qu'il est là.
+  # Les chiens ne sont pas dessinés : c'est le plus souvent Roxy, déjà dans le jardin.
+  - id: dehors
+    mode: single
+    then:
+      - http_request.get:
+          url: http://${mac}:8097/ecran.json
+          capture_response: true
+          max_response_buffer_size: 1024
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code != 200) return;
+                  json::parse_json(body, [&](JsonObject r) -> bool {
+                    auto age = [&](const char *k) -> int { return r[k]["age"] | -1; };
+                    const int p = age("personne"), c = age("chat"), a = age("animal"), n = r["n"] | 0;
+                    const std::string co = r["colis"] | "";
+                    id(deh_p) = p >= 0 && p < 600; id(deh_c) = c >= 0 && c < 900; id(deh_a) = a >= 0 && a < 900; id(deh_o) = !co.empty();
+                    id(deh_ms) = millis();
+                    // la fiche a deux lignes
+                    std::string x = n ? "Dernier passage à " + std::string(r["personne"]["h"] | "") + (n > 1 ? ", " + std::to_string(n) + " aujourd'hui." : ".") : "Personne n'est passé aujourd'hui.";
+                    if (id(deh_o)) x += "\nQuelque chose a été posé à " + co + ".";
+                    else if (id(deh_c)) x += "\nUn chat à " + std::string(r["chat"]["h"] | "") + ".";
+                    else if (id(deh_a)) x += "\nUn animal à " + std::string(r["animal"]["h"] | "") + ".";
+                    id(deh_txt) = x;
+                    return true;
+                  });
+                  id(devant).execute();
+          on_error:
+            - script.execute: devant
+
+  # les pose sur l'allée ; un nouveau venu arrive en marchant
+  - id: devant
+    then:
+      - lambda: |-
+          const bool sait = !id(fond_vu).empty() && id(deh_ms) && millis() - id(deh_ms) < 180000;
+          auto montre = [&](lv_obj_t *o, bool la, int de) {
+            la = la && sait;
+            const bool avant = !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN);
+            if (la == avant) return;
+            lv_obj_set_flag(o, LV_OBJ_FLAG_HIDDEN, !la);
+            lv_anim_delete(o, nullptr);
+            lv_obj_set_style_translate_x(o, 0, 0); lv_obj_set_style_translate_y(o, 0, 0);
+            if (!la || !de) return;
+            lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, o); lv_anim_set_values(&a, de, 0); lv_anim_set_duration(&a, 4200);
+            lv_anim_set_exec_cb(&a, [](void *q, int32_t v) { lv_obj_set_style_translate_x((lv_obj_t *) q, v, 0); lv_obj_set_style_translate_y((lv_obj_t *) q, -(int) (3 * fabsf(sinf(v / 9.0f))), 0); });
+            lv_anim_start(&a);
+          };
+          montre(id(m_personne), id(deh_p), 250);
+          montre(id(m_chat), id(deh_c), 160);
+          montre(id(m_traces), id(deh_a), 0);
+          montre(id(m_colis), id(deh_o), 0);
 
   # 🧺 machine à laver, d'après les watts de sa prise. Mêmes seuils que l'alerte de Home Assistant : elle tourne après 3 min
   # au-dessus de 10 W, elle s'est arrêtée après 10 min en dessous. Si elle repart dans l'heure, c'est le même cycle (séchage qui refroidit).
@@ -1994,6 +2053,10 @@ image:
   - { platform: file, file: "${petits}/o_troglodyte.png", id: o_troglodyte, type: RGB565, transparency: alpha_channel }
   - { platform: file, file: "${petits}/o_faisan.png", id: o_faisan, type: RGB565, transparency: alpha_channel }
   - { platform: file, file: "${petits}/o_oiseau.png", id: o_oiseau, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/v_personne.png", id: v_personne, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/v_colis.png", id: v_colis, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/v_chat.png", id: v_chat, type: RGB565, transparency: alpha_channel }
+  - { platform: file, file: "${petits}/v_animal.png", id: v_animal, type: RGB565, transparency: alpha_channel }
   # le tableau du moment (site du dépôt, dossier esphome/tableau/fonds)
   - platform: online_image
     id: fond
@@ -2132,6 +2195,10 @@ lvgl:
         - image: { id: m_oiseau, x: 142, y: 207, src: o_pie, hidden: true, clickable: false }
         - image: { id: m_roxy, x: 192, y: 308, src: roxy_heureuse1, hidden: true, clickable: false }
         - image: { id: m_dodo, x: 470, y: 350, src: roxy_dodo1, hidden: true, clickable: false }
+        - image: { id: m_colis, x: 738, y: 398, src: v_colis, hidden: true, clickable: false }
+        - image: { id: m_traces, x: 470, y: 425, src: v_animal, hidden: true, clickable: false }
+        - image: { id: m_chat, x: 648, y: 418, src: v_chat, hidden: true, clickable: false }
+        - image: { id: m_personne, x: 560, y: 378, src: v_personne, hidden: true, clickable: false }
         - label:
             id: m_heure
             x: 22
@@ -2244,6 +2311,20 @@ lvgl:
             clickable: true
             on_click:
               - script.execute: carte_machine
+        - obj:
+            x: 440
+            y: 396
+            width: 360
+            height: 84
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute:
+                  id: carte_objet
+                  titre: "Devant la caméra"
+                  texte: !lambda |-
+                    return id(deh_ms) && millis() - id(deh_ms) < 180000 ? id(deh_txt) : std::string("Je ne sais pas : le Mac ne répond pas.");
         - button:
             x: 680
             y: 10
