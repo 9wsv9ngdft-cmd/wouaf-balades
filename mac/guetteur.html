@@ -37,7 +37,7 @@ input{width:24px;height:24px;accent-color:var(--vif)}
 <h1>Dehors</h1>
 <p id="etat" role="status">Je regarde…</p>
 <div class="vue" id="vue"><img id="direct" alt="Ce que voit la caméra"><div id="grille"></div></div>
-<div class="rang"><button id="pause"></button><button id="zones">Masquer des zones</button></div>
+<div class="rang"><button id="pause"></button><button id="zones">Masquer des zones</button><button id="miroir">Retourner l'image</button></div>
 <p id="aide" hidden>Touche les cases à cacher, par exemple la rue ou chez le voisin. Elles ne sont ni regardées ni gardées en photo.</p>
 <h2>Passages</h2>
 <div class="rang" id="filtres"></div>
@@ -109,6 +109,7 @@ async function charger() {
     : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.');
   $('pause').textContent = m ? 'Reprendre' : 'Pause 2 heures';
   $('pause').onclick = () => envoyer('reglages', {pause: m ? 0 : 7200});
+  $('miroir').onclick = () => envoyer('reglages', {miroir: !R.miroir}).then(image);
   $('ntfy').textContent = R.ntfy ? 'Dix minutes au moins entre deux alertes du même genre.' : "Les alertes ne sont pas encore reliées au téléphone.";
   $('alertes').replaceChildren(...Object.entries(S.noms).map(([k, n]) => {
     const l = document.createElement('label'), i = document.createElement('input');
