@@ -1153,7 +1153,12 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   après 5 min sans toucher ; les onglets sont cachés dessus, un toucher ouvre les tuiles, glisser vers la gauche ouvre le Brief ; 8e onglet « Maison ». Script `tableau` : heure, image selon le soleil et la météo
   (`fond`, téléchargée du site), Roxy (en balade = `roxy.dehors` de `/ecran.json`, jamais qui ; panier de 22 h à 7 h ; sinon selon `mood`), oiseau de l'espèce reconnue depuis moins de 45 min (arrive en volant),
   écran du Mac allumé s'il répond, fumée s'il fait ≤ 13°, pluie / neige au jardin seulement. 🖌 Monet ↔ livre illustré (`style_tableau`, retenu). 🌙 « Bonne nuit » = éteint l'écran, rien d'autre.
-  **Rien d'inventé** : télé, HomePod et machine à laver sont dessinés sans état et leur carte dit « pas encore relié ».
+  **Rien d'inventé** : télé et HomePod sont dessinés sans état et leur carte dit « pas encore relié ».
 - 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
   Le rétroéclairage de la carte n'a pas de réglage (CH422G : tout ou rien).
+- 🐦 **Oiseaux, vue d'ensemble** (27/12, demandé par Eric : « plus complet », graphiques, jour / semaine / mois / année) : page 13 `p_vue`, ouverte par la tuile Oiseaux et l'onglet Animaux ; ‹ › = période d'avant / d'après ;
+  une ligne par espèce (petit dessin, orange = première fois), une case par heure / jour / mois, plus foncée = plus de chants ; rien n'est dessiné avant le 1er jour d'écoute ni après maintenant.
+  Toucher une ligne = fiche (photo, première et dernière fois, heures, « Réécouter »). « En direct » = l'ancienne page 11. Calculs sur le Mac : `mac/hub.py` (`/oiseaux.json?r=&o=`, `/oiseau/bilan.json?sp=`), à partir de BirdNET-Go. Test : `python3 tests/hub_test.py`.
+- 🧺 **Machine à laver** (27/12) : watts de la prise Tapo lus dans Home Assistant (`sensor.kessapeutfoot_kessapeutfoot_consommation_actuelle`), jamais commandée. Script `machine` : mêmes seuils que l'alerte (10 W ; 3 min = tourne,
+  10 min = arrêtée) ; repart dans l'heure = même cycle. Dessin : linge qui tourne + voyant orange, puis linge posé + voyant vert (6 h au plus) ; toucher = fiche (watts, durée, énergie si le compteur du mois répond).
 - Test : `tests/brief.test.mjs`.
