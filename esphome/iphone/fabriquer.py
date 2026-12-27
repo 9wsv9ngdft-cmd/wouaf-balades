@@ -55,6 +55,7 @@ CAPTEURS = """  - id: capteurs
           on_error:
             - lambda: miroir::ha = false;
       - script.execute: machine
+      - script.execute: pannes
       - script.execute: tuile_meteo
 """
 
@@ -100,7 +101,7 @@ def fabriquer(y):
     change("        - button:\n            x: 738\n            y: 10\n", "        - button:\n            hidden: true\n            x: 738\n            y: 10\n")
     # le relevé du thermomètre est envoyé par le vrai écran seulement
     change("lambda: return id(met_n) >= 6;", "lambda: return false;")
-    bloc(r"      - script.execute: machine\n      # #<capteurs>.*?#</capteurs>\n", "      - if:\n          condition: { light.is_on: retroeclairage }\n          then:\n            - script.execute: capteurs\n")
+    bloc(r"      - script.execute: machine\n      - script.execute: pannes\n      # #<capteurs>.*?#</capteurs>\n", "      - if:\n          condition: { light.is_on: retroeclairage }\n          then:\n            - script.execute: capteurs\n")
     change("\nscript:\n", "\nscript:\n" + CAPTEURS)
     # le chant sort du téléphone, pas du Mac
     bloc(r"            - http_request\.post:\n                url: !lambda return \"http://\$\{mac\}:8095/oiseau/ecouter.*?(?=            - delay: 16s\n)",

@@ -242,6 +242,18 @@ globals:
   - { id: deh_txt, type: std::string, initial_value: "\"Personne n'est passé aujourd'hui.\"" }
   - { id: tv_etat, type: int, initial_value: "0" }       # télé : 0 éteinte, 1 allumée, 2 en pause
   - { id: tv_ms, type: uint32_t, initial_value: "0" }
+  - { id: tv_txt, type: std::string, initial_value: '""' }     # chaîne et émission, vide = la télé ne les donne pas
+  - { id: cam_pb, type: bool, initial_value: "false" }         # la caméra elle-même : problème, en train de surveiller, phrase
+  - { id: cam_oeil, type: bool, initial_value: "false" }
+  - { id: cam_film, type: bool, initial_value: "false" }       # la caméra enregistre une vidéo
+  - { id: cam_txt, type: std::string, initial_value: '""' }
+  # 🔴 pannes : demandes ratées à la suite, puis 1 bit par appareil (1 caméra, 2 Mac, 4 télé, 8 machine à laver)
+  - { id: deh_ko, type: int, initial_value: "0" }
+  - { id: tv_ko, type: int, initial_value: "0" }
+  - { id: mac_ko, type: int, initial_value: "0" }
+  - { id: lav_ko, type: int, initial_value: "0" }
+  - { id: pan, type: int, initial_value: "0" }
+  - { id: pan_vu, type: int, initial_value: "0" }              # déjà touchées : le rouge reste, sans clignoter
   - id: style_tableau   # 0 Monet, 1 livre illustré (retenu)
     type: int
     restore_value: true
@@ -377,6 +389,7 @@ interval:
   - interval: 15s
     then:
       - script.execute: machine
+      - script.execute: pannes
       # #<capteurs> pour la copie de l'iPhone, sur le Mac (http://ecran-brief.local:8000/capteurs)
       - lambda: miroir::noter(id(t_dehors), (millis() - id(t_dehors_ms)) / 1000, id(hum_abri).state, id(lav_w).state, id(lav_kwh).state, id(ha).is_connected(), id(lav_etat), id(lav_debut), id(lav_fin), id(lav_e0), id(lav_e1));
       # #</capteurs>
@@ -838,13 +851,15 @@ script:
           on_response:
             then:
               - lambda: |-
-                  if (response->status_code != 200) return;
+                  if (response->status_code != 200) { id(deh_ko)++; return; }
+                  id(deh_ko) = 0;
                   json::parse_json(body, [&](JsonObject r) -> bool {
                     auto age = [&](const char *k) -> int { return r[k]["age"] | -1; };
                     const int p = age("personne"), c = age("chat"), a = age("animal"), n = r["n"] | 0;
                     const std::string co = r["colis"] | "";
                     id(deh_p) = p >= 0 && p < 600; id(deh_c) = c >= 0 && c < 900; id(deh_a) = a >= 0 && a < 900; id(deh_o) = !co.empty();
                     id(deh_ms) = millis();
+                    id(cam_pb) = r["camera"]["pb"] | false; id(cam_oeil) = r["camera"]["oeil"] | false; id(cam_film) = r["film"] | false; id(cam_txt) = r["camera"]["t"] | "";
                     // la fiche a deux lignes
                     std::string x = n ? "Dernier passage à " + std::string(r["personne"]["h"] | "") + (n > 1 ? ", " + std::to_string(n) + " aujourd'hui." : ".") : "Personne n'est passé aujourd'hui.";
                     if (id(deh_o)) x += "\nQuelque chose a été posé à " + co + ".";
@@ -853,9 +868,11 @@ script:
                     id(deh_txt) = x;
                     return true;
                   });
-                  id(devant).execute();
+                  id(devant).execute(); id(pannes).execute();
           on_error:
+            - lambda: id(deh_ko)++;
             - script.execute: devant
+            - script.execute: pannes
 
   # les pose sur l'allée ; un nouveau venu arrive en marchant
   - id: devant
@@ -886,17 +903,28 @@ script:
       - http_request.get:
           url: http://${mac}:8098/tele/etat.json
           capture_response: true
-          max_response_buffer_size: 512
+          max_response_buffer_size: 1024
           on_response:
             then:
               - lambda: |-
+                  if (response->status_code != 200) id(tv_ko)++;
+                  else id(tv_ko) = 0;
                   if (response->status_code == 200) json::parse_json(body, [&](JsonObject r) -> bool {
                     if (!r["tele"].is<bool>()) return false;
                     id(tv_etat) = !r["tele"].as<bool>() ? 0 : (r["pause"] | false) ? 2 : 1; id(tv_ms) = millis();
+                    // la chaîne d'abord, l'émission en dessous
+                    const std::string c = r["emission"]["chaine"] | "";
+                    std::string e = r["emission"]["titre"] | "";
+                    if (e.size() > 48 && e.rfind(' ', 45) != std::string::npos) e = e.substr(0, e.rfind(' ', 45)) + "…";     // une seule ligne
+                    const uint32_t f = r["emission"]["fin"] | 0;
+                    id(tv_txt) = c.empty() ? "" : (id(tv_etat) == 2 ? "En pause sur " : "Sur ") + c;
+                    if (!c.empty() && f && id(tv_etat) == 1) { const auto h = ESPTime::from_epoch_local(f); char q[24]; snprintf(q, sizeof q, ", jusqu'à %d h %02d", h.hour, h.minute); id(tv_txt) += q; }
+                    if (!c.empty()) id(tv_txt) += e.empty() ? "." : "\n" + e;
                     return true;
                   });
                   id(tele_dessin).execute();
           on_error:
+            - lambda: id(tv_ko)++;
             - script.execute: tele_dessin
   - id: tele_dessin
     then:
@@ -932,6 +960,117 @@ script:
           });
           lv_anim_start(&a);
 
+  # 🔴 un appareil a un problème : une pastille rouge clignote sur lui, et sa fiche dit quoi. Tout nouvel appareil relié à la maison
+  # s'ajoute ici : une ligne dans O, une condition dans « k », et panne_vue au toucher. Éteint ou arrêté exprès n'est pas une panne.
+  # Une seule demande ratée ne compte pas ; si le Mac entier ne répond plus, lui seul clignote (tout le reste passe par lui).
+  - id: pannes
+    then:
+      - lambda: |-
+          static const struct { int x, y; } O[4] = { { 154, 238 }, { 493, 226 }, { 432, 314 }, { 646, 338 } };
+          static lv_obj_t *feu[4] = {}, *reflet = nullptr;
+          static int montre = 0;
+          if (!feu[0]) {
+            for (int i = 0; i < 4; i++) {
+              lv_obj_t *o = feu[i] = lv_obj_create(id(m_pannes));
+              lv_obj_remove_style_all(o); lv_obj_set_size(o, 22, 22); lv_obj_set_pos(o, O[i].x - 11, O[i].y - 11);
+              lv_obj_set_style_radius(o, 11, 0); lv_obj_set_style_bg_opa(o, 255, 0); lv_obj_set_style_bg_color(o, lv_color_hex(0xE5322D), 0);
+              lv_obj_set_style_border_width(o, 2, 0); lv_obj_set_style_border_color(o, lv_color_hex(0xFFF6EC), 0);
+              lv_obj_set_style_shadow_width(o, 18, 0); lv_obj_set_style_shadow_spread(o, 3, 0); lv_obj_set_style_shadow_color(o, lv_color_hex(0xFF3B30), 0); lv_obj_set_style_shadow_opa(o, 200, 0);
+              lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE); lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+              for (int q : { 0, 1 }) {     // le point d'exclamation
+                lv_obj_t *e = lv_obj_create(o); lv_obj_remove_style_all(e); lv_obj_set_size(e, 3, q ? 3 : 7); lv_obj_align(e, LV_ALIGN_TOP_MID, 0, q ? 12 : 3);
+                lv_obj_set_style_radius(e, 1, 0); lv_obj_set_style_bg_opa(e, 255, 0); lv_obj_set_style_bg_color(e, lv_color_hex(0xFFFFFF), 0);
+              }
+            }
+            // la caméra qui surveille : un reflet se promène dans son objectif
+            reflet = lv_obj_create(id(m_pannes)); lv_obj_remove_style_all(reflet); lv_obj_set_size(reflet, 4, 4); lv_obj_set_pos(reflet, 136, 253);
+            lv_obj_set_style_radius(reflet, 2, 0); lv_obj_set_style_bg_opa(reflet, 255, 0); lv_obj_set_style_bg_color(reflet, lv_color_hex(0x8FE3FF), 0);
+            lv_obj_remove_flag(reflet, LV_OBJ_FLAG_CLICKABLE); lv_obj_add_flag(reflet, LV_OBJ_FLAG_HIDDEN);
+          }
+          // vidéo en cours : l'étiquette REC sous la caméra, son point respire
+          const bool rec = !id(fond_vu).empty() && id(cam_film) && !id(deh_ko);
+          if (rec == lv_obj_has_flag(id(m_rec), LV_OBJ_FLAG_HIDDEN)) {
+            lv_obj_set_flag(id(m_rec), LV_OBJ_FLAG_HIDDEN, !rec);
+            lv_anim_delete(id(m_rec_p), nullptr);
+            if (rec) {
+              lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, id(m_rec_p)); lv_anim_set_values(&a, 255, 70); lv_anim_set_duration(&a, 900); lv_anim_set_playback_duration(&a, 900);
+              lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE); lv_anim_set_exec_cb(&a, [](void *o, int32_t v) { lv_obj_set_style_bg_opa((lv_obj_t *) o, v, 0); });
+              lv_anim_start(&a);
+            }
+          }
+          const bool mort = id(deh_ko) >= 6 && id(tv_ko) >= 6 && id(mac_ko) >= 2;
+          const int k = !network::is_connected() ? 0 : mort ? 2 : (id(deh_ko) >= 6 || (id(cam_pb) && !id(deh_ko)) ? 1 : 0) | (id(mac_ko) >= 3 ? 2 : 0) | (id(tv_ko) >= 6 ? 4 : 0) | (id(lav_ko) >= 40 ? 8 : 0);
+          id(pan) = k;
+          id(pan_vu) &= k;                              // réparé : la prochaine panne clignotera de nouveau
+          const bool pret = !id(fond_vu).empty();
+          const bool oeil = pret && id(cam_oeil) && !(k & 1) && id(deh_ms) && millis() - id(deh_ms) < 180000;
+          const int m = (pret ? k | id(pan_vu) << 4 : 0) | (oeil ? 256 : 0);
+          if (m == montre) return;
+          for (int i = 0; i < 4; i++) {
+            const int b = 1 << i | 16 << i;
+            if ((m & b) == (montre & b)) continue;
+            lv_anim_delete(feu[i], nullptr);
+            lv_obj_set_style_opa(feu[i], 255, 0);
+            lv_obj_set_flag(feu[i], LV_OBJ_FLAG_HIDDEN, !(m & 1 << i));
+            if (!(m & 1 << i) || (m & 16 << i)) continue;
+            lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, feu[i]); lv_anim_set_values(&a, 255, 30); lv_anim_set_duration(&a, 600); lv_anim_set_playback_duration(&a, 600);
+            lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+            lv_anim_set_exec_cb(&a, [](void *o, int32_t v) { lv_obj_set_style_opa((lv_obj_t *) o, v, 0); });
+            lv_anim_start(&a);
+          }
+          if ((m & 256) != (montre & 256)) {
+            lv_anim_delete(reflet, nullptr);
+            lv_obj_set_flag(reflet, LV_OBJ_FLAG_HIDDEN, !oeil);
+            if (oeil) {
+              lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, reflet); lv_anim_set_values(&a, 0, 628); lv_anim_set_duration(&a, 6000); lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+              lv_anim_set_exec_cb(&a, [](void *o, int32_t v) { lv_obj_set_pos((lv_obj_t *) o, 136 + (int) lroundf(3 * cosf(v / 100.0f)), 253 + (int) lroundf(2 * sinf(v / 50.0f))); });
+              lv_anim_start(&a);
+            }
+          }
+          montre = m;
+  # ⏺ un clic : la caméra de dehors enregistre (le Mac filme, 2 minutes au plus) ; un autre clic l'arrête
+  - id: filmer
+    mode: single
+    then:
+      - lambda: |-
+          lv_label_set_text(id(mc_x), id(cam_film) ? "J'arrête…" : "Je lance l'enregistrement…");
+      - delay: 50ms
+      - http_request.post:
+          url: http://${mac}:8097/filmer
+          request_headers:
+            Content-Type: application/json
+          body: !lambda |-
+            return std::string(id(cam_film) ? "{\"on\":false}" : "{\"on\":true}");
+          capture_response: true
+          max_response_buffer_size: 512
+          on_response:
+            then:
+              - lambda: |-
+                  const bool avant = id(cam_film);
+                  std::string x = "Ça n'a pas marché. Réessaie dans un instant.";
+                  if (response->status_code == 200) json::parse_json(body, [&](JsonObject r) -> bool { x = r["t"] | ""; id(cam_film) = !avant && (r["on"] | false); return true; });
+                  id(carte_objet).execute("La caméra de dehors", x);
+                  id(carte_film).execute();
+                  id(pannes).execute();
+          on_error:
+            - lambda: |-
+                id(carte_objet).execute("La caméra de dehors", "Le Mac ne répond pas.");
+                id(carte_film).execute();
+  # le bouton n'est là que sur la fiche de la caméra
+  - id: carte_film
+    then:
+      - lambda: |-
+          lv_label_set_text(id(mc_f), id(cam_film) ? "Arrêter" : "Enregistrer");
+          lv_obj_remove_flag(id(mc_b), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_width(id(mc_x), 262);
+  # touché : on l'a vu, il ne clignote plus
+  - id: panne_vue
+    parameters:
+      q: int
+    then:
+      - lambda: id(pan_vu) |= id(pan) & q;
+      - script.execute: pannes
+
   # 🧺 machine à laver, d'après les watts de sa prise. Mêmes seuils que l'alerte de Home Assistant : elle tourne après 3 min
   # au-dessus de 10 W, elle s'est arrêtée après 10 min en dessous. Si elle repart dans l'heure, c'est le même cycle (séchage qui refroidit).
   - id: machine
@@ -942,6 +1081,7 @@ script:
           const float w = id(lav_w).state;
           const bool sait = t.is_valid() && id(ha).is_connected() && !std::isnan(w);
           const uint32_t n = t.timestamp;
+          if (sait) id(lav_ko) = 0; else id(lav_ko)++;
           if (id(lav_etat) == 1 && !vu && t.is_valid() && n - id(lav_debut) > 14 * 3600) id(lav_etat) = 0;       // écran resté débranché : vieux cycle
           if (sait) {
             if (w > 10) {
@@ -1208,6 +1348,7 @@ script:
       texte: string
     then:
       - lambda: |-
+          lv_obj_add_flag(id(mc_b), LV_OBJ_FLAG_HIDDEN); lv_obj_set_width(id(mc_x), 390);
           lv_label_set_text(id(mc_t), titre.c_str()); lv_label_set_text(id(mc_x), texte.c_str());
           lv_obj_remove_flag(id(m_carte), LV_OBJ_FLAG_HIDDEN);
       - delay: 7s
@@ -1805,7 +1946,7 @@ script:
               - lambda: |-
                   const int avant = id(ois).empty() ? -1 : id(ois)[0].first;
                   id(ois).clear(); id(ois_min) = -1;
-                  if (response->status_code == 200) id(mac_ms) = millis();
+                  if (response->status_code == 200) { id(mac_ms) = millis(); id(mac_ko) = 0; } else id(mac_ko)++;
                   lv_obj_t *N[6] = { id(o_n0), id(o_n1), id(o_n2), id(o_n3), id(o_n4), id(o_n5) }, *D[6] = { id(o_d0), id(o_d1), id(o_d2), id(o_d3), id(o_d4), id(o_d5) };
                   int k = 0;
                   auto t = id(horloge).now();
@@ -1838,6 +1979,7 @@ script:
                   id(tableau).execute();
           on_error:
             - lambda: |-
+                id(mac_ko)++;
                 lv_label_set_text(id(o_v), "Le Mac ne répond pas : il doit être allumé, sur le même Wi-Fi.");
                 for (auto *l : { id(o_n0), id(o_n1), id(o_n2), id(o_n3), id(o_n4), id(o_n5), id(o_d0), id(o_d1), id(o_d2), id(o_d3), id(o_d4), id(o_d5) }) lv_label_set_text(l, "");
 
@@ -2284,6 +2426,23 @@ lvgl:
             scrollable: false
             hidden: true
             clickable: false
+        - obj: { id: m_pannes, x: 0, y: 0, width: 800, height: 480, styles: zone, scrollable: false, clickable: false }
+        - obj:
+            id: m_rec
+            x: 104
+            y: 274
+            width: 66
+            height: 26
+            styles: zone
+            radius: 13
+            bg_color: 0x141E38
+            bg_opa: 85%
+            hidden: true
+            scrollable: false
+            clickable: false
+            widgets:
+              - obj: { id: m_rec_p, x: 9, y: 8, width: 10, height: 10, styles: zone, radius: 5, bg_color: 0xFF5A4F, bg_opa: 100%, clickable: false }
+              - label: { x: 25, y: 1, text_font: f17, text_color: 0xFFF8EC, text: "REC" }
         - image: { id: m_oiseau, x: 142, y: 207, src: o_pie, hidden: true, clickable: false }
         - image: { id: m_roxy, x: 192, y: 308, src: roxy_heureuse1, hidden: true, clickable: false }
         - image: { id: m_dodo, x: 470, y: 350, src: roxy_dodo1, hidden: true, clickable: false }
@@ -2344,6 +2503,25 @@ lvgl:
             on_click:
               - script.execute: {id: aller, n: 11}
         - obj:
+            x: 110
+            y: 226
+            width: 60
+            height: 54
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - script.execute:
+                  id: carte_objet
+                  titre: "La caméra de dehors"
+                  texte: !lambda |-
+                    return id(deh_ms) && millis() - id(deh_ms) < 180000 && !id(cam_txt).empty() ? id(cam_txt) : std::string("Je ne sais pas : sur le Mac,\nson programme ne répond pas.");
+              - script.execute: { id: panne_vue, q: 1 }
+              - if:
+                  condition: { lambda: "return id(deh_ms) && !id(deh_ko);" }
+                  then:
+                    - script.execute: carte_film
+        - obj:
             x: 188
             y: 300
             width: 130
@@ -2366,7 +2544,8 @@ lvgl:
                   id: carte_objet
                   titre: "Mac mini"
                   texte: !lambda |-
-                    return std::string(id(mac_ms) && millis() - id(mac_ms) < 200000 ? "Il répond. C'est lui qui reconnaît les oiseaux." : "Il ne répond pas pour l'instant.");
+                    return std::string(id(mac_ms) && millis() - id(mac_ms) < 200000 ? "Il répond. C'est lui qui reconnaît les oiseaux." : id(pan) & 2 && (!id(deh_ko) || !id(tv_ko)) ? "Il est allumé, mais la reconnaissance\ndes oiseaux ne répond plus." : id(pan) & 2 ? "Il ne répond plus.\nVérifie qu'il est allumé." : "Il ne répond pas pour l'instant.");
+              - script.execute: { id: panne_vue, q: 2 }
         - obj:
             x: 344
             y: 304
@@ -2380,7 +2559,8 @@ lvgl:
                   id: carte_objet
                   titre: "La télé"
                   texte: !lambda |-
-                    return std::string(!id(tv_ms) || millis() - id(tv_ms) > 180000 ? "Je ne sais pas : le Mac ne répond pas." : id(tv_etat) == 2 ? "Elle est en pause." : id(tv_etat) ? "Elle est allumée." : "Elle est éteinte.");
+                    return std::string(!id(tv_ms) || millis() - id(tv_ms) > 180000 ? "Je ne sais pas : sa télécommande,\nsur le Mac, ne répond pas." : id(tv_etat) && !id(tv_txt).empty() ? id(tv_txt) : id(tv_etat) == 2 ? "Elle est en pause." : id(tv_etat) ? "Elle est allumée." : "Elle est éteinte.");
+              - script.execute: { id: panne_vue, q: 4 }
         - obj:
             x: 450
             y: 330
@@ -2404,6 +2584,7 @@ lvgl:
             clickable: true
             on_click:
               - script.execute: carte_machine
+              - script.execute: { id: panne_vue, q: 8 }
         - obj:
             x: 440
             y: 396
@@ -2503,6 +2684,22 @@ lvgl:
                         text_color: 0xFFF8EC
                         text: ""
                         long_mode: WRAP
+                    - button:
+                        id: mc_b
+                        x: 296
+                        y: 30
+                        width: 128
+                        height: 50
+                        radius: 25
+                        bg_color: 0xC8372D
+                        bg_opa: 100%
+                        border_width: 0
+                        shadow_width: 0
+                        hidden: true
+                        on_click:
+                          - script.execute: filmer
+                        widgets:
+                          - label: { id: mc_f, align: CENTER, text_font: f17, text_color: 0xFFFFFF, text: "Enregistrer" }
     - id: accueil
       bg_color: 0xD8E9D6
       scrollable: false

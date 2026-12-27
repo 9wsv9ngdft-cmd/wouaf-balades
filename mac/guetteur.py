@@ -5,6 +5,7 @@ Tout se passe sur ce Mac : les images ne partent jamais sur Internet. Seule l'al
 Les zones que l'on masque sur la page sont noircies avant l'analyse et avant l'enregistrement : rue et voisins ne sont ni regardés ni gardés.
 
   http://<mac>:8097/             page : passages en photos, alertes, zones masquées
+                                 et bouton « Enregistrer » : une vidéo avec le son, 2 minutes au plus, gardée jusqu'à ce qu'on l'efface
   http://<mac>:8097/ecran.json   dernier passage, pour l'écran 7 pouces (esphome/ecran-brief.yaml), sans photo
 
 Une image toutes les 1,5 s, moins si la caméra peine : elle sert d'abord à écouter les oiseaux.
@@ -16,7 +17,9 @@ import ipaddress
 import json
 import os
 import re
+import shutil
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -39,6 +42,8 @@ KEEP_DAYS, KEEP_MAX = 7, 500
 ALERT_GAP = 600  # une alerte par sorte de passage toutes les 10 minutes
 HOT, COOL = 80, 72  # puce de la caméra, en °C : trop chaude, puis de nouveau normale (62 à 66 d'habitude, 113 le 27/12)
 BLIND = 300  # température inconnue depuis tant de secondes : on ne regarde plus l'image
+FILM_MAX = 120  # une vidéo s'arrête toute seule après tant de secondes : la caméra ne doit pas chauffer
+FFMPEG = shutil.which("ffmpeg", path=os.environ.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin") or "ffmpeg"
 GONE = 20  # plus vu depuis tant de secondes : le passage est fini
 COLS, ROWS = 8, 6  # zones à masquer
 
@@ -345,6 +350,96 @@ class Store:
         return {"alertes": self.set["alertes"], "miroir": self.set["miroir"], "masque": self.set["masque"], "pause": max(0, int(self.set["pause"] - time.time())), "ntfy": bool(self.set["ntfy"]), "arret": self.set["arret"]}
 
 
+class Film:
+    """Enregistre la caméra (image et son) quand on le demande. Les zones masquées sont noircies, l'image est retournée comme sur la page."""
+
+    def __init__(self, store):
+        self.store = store
+        self.dir = os.path.join(store.folder, "videos")
+        os.makedirs(self.dir, mode=0o700, exist_ok=True)
+        for name in os.listdir(self.dir):
+            if name.endswith(".part.mp4"):  # coupée net par un redémarrage : illisible
+                os.remove(os.path.join(self.dir, name))
+        self.lock = threading.Lock()
+        self.job, self.since, self.error = None, 0, ""
+
+    def path(self, id):
+        return os.path.join(self.dir, f"{int(id)}.mp4")
+
+    def list(self):
+        ids = sorted((int(n[:-4]) for n in os.listdir(self.dir) if re.fullmatch(r"\d+\.mp4", n)), reverse=True)
+        return [{"id": i, "t": i // 1000, "mo": round(os.path.getsize(self.path(i)) / 1e6, 1)} for i in ids]
+
+    def start(self):
+        with self.lock:
+            if self.job:
+                return
+            self.error = ""
+            if shutil.disk_usage(self.dir).free < 2e9:
+                self.error = "Il n'y a plus assez de place sur le Mac."
+                return
+            self.since = time.time()
+            self.job = {"id": int(self.since * 1000), "stop": threading.Event()}
+            threading.Thread(target=self.film, args=(self.job,), daemon=True).start()
+
+    def stop(self):
+        with self.lock:
+            if self.job:
+                self.job["stop"].set()
+
+    def command(self, host, sound, out):
+        with self.store.lock:
+            flip, mask = self.store.set["miroir"], list(self.store.set["masque"])
+        look = ["setpts=(RTCTIME-RTCSTART)/(TB*1000000)"]  # la caméra n'envoie pas d'heure, et son rythme varie avec le Wi-Fi
+        look += (["hflip"] if flip else []) + [f"drawbox=x=iw*{c % COLS}/{COLS}:y=ih*{c // COLS}/{ROWS}:w=iw/{COLS}+1:h=ih/{ROWS}+1:color=black:t=fill" for c in mask]
+        look.append("scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p")
+        cut = ["-rw_timeout", "8000000", "-probesize", "200000", "-analyzeduration", "1", "-fpsprobesize", "0"]  # commence tout de suite, au lieu d'examiner 5 s de flux
+        args = [FFMPEG, "-nostats", "-loglevel", "error", "-y", *cut, "-threads", "1", "-f", "mpjpeg", "-i", f"http://{host}:81/"]
+        if sound:
+            args += [*cut, "-i", f"http://{host}:82/son.wav", "-map", "0:v", "-map", "1:a", "-af", "aresample=async=1", "-c:a", "aac", "-b:a", "96k"]
+        return args + ["-vf", ",".join(look), "-r", "10", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-t", str(FILM_MAX), "-movflags", "+faststart", out]
+
+    def film(self, job):
+        part = os.path.join(self.dir, f"{job['id']}.part.mp4")
+        good = False
+        try:
+            host = urlsplit(ipv4(CAMERA)).hostname
+            for sound in (True, False):  # micro déjà pris par trop d'écoutes : l'image seule vaut mieux que rien
+                p = subprocess.Popen(self.command(host, sound, part), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                end = time.monotonic() + FILM_MAX + 20
+                while p.poll() is None and not job["stop"].is_set() and time.monotonic() < end:
+                    time.sleep(0.2)
+                if p.poll() is None:
+                    try:
+                        p.communicate(b"q", timeout=15)  # « q » : ffmpeg termine le fichier proprement
+                    except subprocess.TimeoutExpired:
+                        p.kill()
+                        p.wait()
+                good = p.returncode == 0 and os.path.getsize(part) > 1000
+                if good or job["stop"].is_set():
+                    break
+            if good:
+                os.replace(part, self.path(job["id"]))
+        except (OSError, ValueError) as x:
+            print("vidéo :", type(x).__name__, file=sys.stderr)
+            good = False
+        if not good and os.path.exists(part):
+            os.remove(part)
+        with self.lock:
+            self.job = None
+            self.error = "" if good else "La vidéo n'a pas marché : la caméra n'a pas répondu."
+
+    def drop(self, id):
+        try:
+            os.remove(self.path(id))
+        except OSError:
+            pass
+
+    def public(self):
+        on = bool(self.job) and not self.job["stop"].is_set()
+        return {"on": on, "depuis": int(time.time() - self.since) if on else 0, "max": FILM_MAX, "erreur": self.error}
+
+
 def ipv4(url):
     """Adresse en chiffres : un nom en .local cherché aussi en IPv6 fait attendre 5 secondes."""
     u = urlsplit(url)
@@ -364,6 +459,8 @@ class Guard:
         self.watcher = Watcher(detect, self.start, store.keep)
         self.last_ok, self.jpeg, self.url = 0, b"", None
         self.temp, self.temp_at, self.hot = None, 0, False
+        self.since = time.time()
+        self.film = Film(store)
 
     def start(self, e):
         self.store.keep(e)
@@ -391,6 +488,7 @@ class Guard:
         self.temp, self.temp_at = temp, now
         if temp >= HOT:
             self.store.stop()
+            self.film.stop()
             if not self.hot and self.store.set["ntfy"]:
                 text = f"Sa puce est à {temp:.0f} °C, à {hour(now)}. J'ai arrêté de regarder l'image. Si elle reste chaude, débranche-la et laisse-la refroidir."
                 threading.Thread(target=self.push, args=(self.store.set["ntfy"], "La caméra de dehors chauffe trop", text, "thermometer"), kwargs={"priority": 5}, daemon=True).start()
@@ -406,11 +504,35 @@ class Guard:
                     self.heat(float(json.loads(r.read(5000))["puce_c"]), time.time())
             except (OSError, ValueError, KeyError, TypeError):
                 pass
-            time.sleep(60)
+            time.sleep(15 if self.film.job else 60)
 
     def resting(self, now):
         s = self.store.set
         return s["arret"] or s["pause"] > now or now - self.temp_at > BLIND
+
+    def camera(self, now):
+        """Comment va la caméra, pour l'écran de la maison. « pb » : il faut s'en occuper ; un arrêt demandé n'est pas un problème."""
+        if now - max(self.temp_at, self.since) > BLIND:
+            text = (f"Plus de nouvelles depuis {hour(self.temp_at)}." if self.temp_at else "Elle ne répond pas.") + "\nBatterie vide, ou Wi-Fi trop loin ?"
+            return {"pb": True, "oeil": False, "t": text}
+        if self.temp is None:
+            return {"pb": False, "oeil": False, "t": "Je l'appelle…"}
+        if self.hot:
+            return {"pb": True, "oeil": False, "t": f"Elle chauffe trop : {self.temp:.0f} °C.\nDébranche-la un moment."}
+        off = self.resting(now)
+        return {"pb": False, "oeil": not off, "t": f"Tout va bien, puce à {self.temp:.0f} °C.\n" + ("Elle ne surveille pas." if off else "Elle surveille l'entrée.")}
+
+    def shoot(self, on):
+        """Bouton « Enregistrer » : rend une phrase pour l'écran."""
+        if not on:
+            self.film.stop()
+            return "C'est arrêté. La vidéo est\nsur la page Dehors."
+        if self.hot:
+            return "Elle est trop chaude.\nAttends qu'elle refroidisse."
+        if self.film.job and not self.film.public()["on"]:
+            return "Un instant, je finis\nla vidéo d'avant."
+        self.film.start()
+        return self.film.error or f"J'enregistre,\n{FILM_MAX // 60} minutes au plus."
 
     def grab(self):
         if not self.url:
@@ -505,13 +627,16 @@ class Web(BaseHTTPRequestHandler):
             with open(PAGE, "rb") as f:
                 return self.send(200, "text/html; charset=utf-8", f.read())
         if path == "/ecran.json":
-            return self.reply(200, screen(g.store, time.time()))
+            return self.reply(200, {**screen(g.store, time.time()), "camera": g.camera(time.time()), "film": g.film.public()["on"]})
         if path == "/etat.json":
             rows = [{**r, "nom": NAMES[r["s"]]} for r in reversed(g.store.events)]
             seen = int(time.time() - g.last_ok) if g.last_ok else -1
-            return self.reply(200, {"l": rows, "camera": seen, "puce": round(g.temp) if g.temp is not None and time.time() - g.temp_at < BLIND else None, "reglages": g.store.public(), "noms": NAMES, "zones": [COLS, ROWS]})
+            return self.reply(200, {"l": rows, "camera": seen, "puce": round(g.temp) if g.temp is not None and time.time() - g.temp_at < BLIND else None, "reglages": g.store.public(), "film": g.film.public(), "videos": g.film.list(), "noms": NAMES, "zones": [COLS, ROWS]})
         if path == "/camera.jpg":
             return self.send(200, "image/jpeg", g.jpeg) if g.jpeg else self.reply(503, {"error": "caméra"})
+        m = re.fullmatch(r"/video/(\d{1,16})\.mp4", path)
+        if m:
+            return self.video(m[1])
         m = re.fullmatch(r"/photo/(\d{1,16})\.jpg", path)
         if m:
             try:
@@ -520,6 +645,45 @@ class Web(BaseHTTPRequestHandler):
             except OSError:
                 pass
         return self.reply(404, {"error": "?"})
+
+    def video(self, id):
+        """Par morceaux : l'iPhone ne lit pas une vidéo sans « Range »."""
+        try:
+            f = open(self.guard.film.path(id), "rb")
+        except OSError:
+            return self.reply(404, {"error": "?"})
+        with f:
+            size = os.fstat(f.fileno()).st_size
+            m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+            a, b = 0, size - 1
+            if m and m[1]:
+                a, b = int(m[1]), min(int(m[2] or b), b)
+            elif m and m[2]:
+                a = max(size - int(m[2]), 0)
+            if a > b:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
+            self.send_response(206 if m else 200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(b - a + 1))
+            self.send_header("Cache-Control", "no-store")
+            if m:
+                self.send_header("Content-Range", f"bytes {a}-{b}/{size}")
+            if urlsplit(self.path).query == "garder":
+                name = datetime.fromtimestamp(int(id) / 1000).strftime("dehors-%Y-%m-%d-%Hh%M.mp4")
+                self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.end_headers()
+            f.seek(a)
+            left = b - a + 1
+            try:
+                while left > 0 and (part := f.read(min(left, 65536))):
+                    self.wfile.write(part)
+                    left -= len(part)
+            except OSError:
+                pass  # l'iPhone coupe souvent pour redemander un autre morceau
 
     def do_POST(self):
         # « application/json » oblige un autre site à demander la permission, qu'il n'aura pas
@@ -536,8 +700,12 @@ class Web(BaseHTTPRequestHandler):
         if self.path == "/reglages":
             g.store.change(value)
             return self.reply(200, g.store.public())
+        if self.path == "/filmer":
+            return self.reply(200, {"t": g.shoot(value.get("on") is True), "on": g.film.public()["on"]})
         if self.path == "/effacer":
-            if value.get("tout") is True:
+            if type(value.get("video")) is int:
+                g.film.drop(value["video"])
+            elif value.get("tout") is True:
                 g.store.drop()
             elif type(value.get("id")) is int:
                 g.store.drop(value["id"])
