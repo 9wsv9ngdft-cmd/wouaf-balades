@@ -8,6 +8,8 @@ Format accepté : du texte, un rendez-vous par ligne ou séparés par « || », 
 Un envoi remplace le précédent. Le lendemain, l'ancien agenda n'est plus montré.
 
 Oiseaux (BirdNET-Go, sur ce même Mac ; ffmpeg, déjà installé pour lui) :
+  GET  /oiseaux.json?r=jour&o=0         vue d'ensemble : jour, semaine, mois ou annee ; o=1 : la période d'avant
+  GET  /oiseau/bilan.json?sp=…          tout ce qu'on sait d'une espèce depuis le début
   GET  /oiseau.jpg?sp=Turdus%20merula   photo de l'espèce, à la taille de l'écran (gardée dans ~/.ecran-hub/photos)
   GET  /camera.jpg                      image de la caméra en ce moment, à la taille de l'écran (jamais gardée)
   GET  /oiseau.json?sp=Turdus%20merula  auteur et licence de cette photo
@@ -25,8 +27,11 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.request
-from datetime import date
+from calendar import monthrange
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit, urlunsplit
 
@@ -144,6 +149,159 @@ def species_credit(name):
     return cached(name, ".json", make)
 
 
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+
+
+def said(d):
+    """25/12 -> « 25 décembre »"""
+    return f"{'1er' if d.day == 1 else d.day} {MOIS[d.month - 1]}"
+
+
+class Birds:
+    """Ce que BirdNET-Go a entendu, jour par jour : {nom latin: (nom français, 24 nombres, dernière heure)}."""
+
+    lock = threading.Lock()
+    kept = {}  # jour -> (quand on l'a lu, contenu)
+    begin = (0, None)
+
+    @staticmethod
+    def ask(path):
+        return json.loads(download(f"{BIRDNET}/{path}"))
+
+    @classmethod
+    def first_day(cls, today):
+        when, day = cls.begin
+        if time.monotonic() - when > 600 or day is None:
+            heard = [str(x.get("first_heard") or "")[:10] for x in cls.ask("analytics/species/summary") or []]
+            day = min((date.fromisoformat(h) for h in heard if re.fullmatch(r"\d{4}-\d\d-\d\d", h)), default=today)
+            cls.begin = (time.monotonic(), day)
+        return min(day, today)
+
+    @classmethod
+    def day(cls, d, today):
+        # aujourd'hui change sans cesse ; un vieux jour ne change que si on efface une erreur dans BirdNET-Go
+        keep = 45 if d == today else 1800 if (today - d).days <= 7 else 86400
+        with cls.lock:
+            when, found = cls.kept.get(d, (0, None))
+        if found is not None and time.monotonic() - when < keep:
+            return found
+        found = {}
+        for x in cls.ask(f"analytics/species/daily?date={d.isoformat()}") or []:
+            hours = [int(n) for n in x.get("hourly_counts") or []][:24]
+            if x.get("scientific_name") and any(hours):
+                found[x["scientific_name"]] = (x.get("common_name") or x["scientific_name"], hours + [0] * (24 - len(hours)), str(x.get("latest_heard") or "")[-8:-3])
+        with cls.lock:
+            cls.kept[d] = (time.monotonic(), found)
+        return found
+
+    @classmethod
+    def days(cls, start, end, today):
+        """Les jours où l'on écoutait déjà, de start à end."""
+        start, end = max(start, cls.first_day(today)), min(end, today)
+        wanted = [start + timedelta(n) for n in range((end - start).days + 1)]
+        with ThreadPoolExecutor(4) as pool:
+            return dict(zip(wanted, pool.map(lambda d: cls.day(d, today), wanted)))
+
+
+def small(name):
+    """« Pie bavarde » -> « pie bavarde », sans toucher au reste (« faisan de Colchide »)"""
+    return name[:1].lower() + name[1:]
+
+
+def period(kind, back, today):
+    """-> premier jour, dernier jour, titre"""
+    if kind == "jour":
+        d = today - timedelta(back)
+        return d, d, "Aujourd'hui" if not back else "Hier" if back == 1 else f"{JOURS[d.weekday()].capitalize()} {said(d)}"
+    if kind == "semaine":
+        a = today - timedelta(today.weekday() + 7 * back)
+        b = a + timedelta(6)
+        return a, b, "Cette semaine" if not back else f"Du {said(a) if a.month != b.month else '1er' if a.day == 1 else a.day} au {said(b)}"
+    if kind == "mois":
+        n = today.year * 12 + today.month - 1 - back
+        a = date(n // 12, n % 12 + 1, 1)
+        return a, a.replace(day=monthrange(a.year, a.month)[1]), f"{MOIS[a.month - 1].capitalize()} {a.year}"
+    y = today.year - back
+    return date(y, 1, 1), date(y, 12, 31), f"Année {y}"
+
+
+def overview(kind, back, today=None, hour=None):
+    today = today or date.today()
+    hour = time.localtime().tm_hour if hour is None else hour
+    start, end, title = period(kind, back, today)
+    first = Birds.first_day(today)
+    size = {"jour": 24, "semaine": 7, "mois": end.day, "annee": 12}[kind]
+    species = {}
+    hours = [0] * 24
+    for d, found in Birds.days(start, end, today).items():
+        for name, (label, counts, _) in found.items():
+            row = species.setdefault(name, [label, [0] * size])[1]
+            for h, n in enumerate(counts):
+                hours[h] += n
+                row[h if kind == "jour" else d.weekday() if kind == "semaine" else d.day - 1 if kind == "mois" else d.month - 1] += n
+    ranked = sorted(species.items(), key=lambda x: (-sum(x[1][1]), x[1][0]))
+    total = [sum(row[i] for _, (_, row) in ranked) for i in range(size)]
+    # les espèces entendues pour la première fois pendant cette période (sauf quand c'est le début de l'écoute)
+    new = []
+    if start > first and ranked:
+        before = set().union(*Birds.days(first, start - timedelta(1), today).values())
+        new = [name for name, _ in ranked if name not in before]
+    facts = []
+    if ranked:
+        facts.append(f"La plus entendue : {small(ranked[0][1][0])}")
+        best = max(range(24), key=lambda h: hours[h])
+        if sum(hours) >= 5:
+            facts.append(f"surtout entre {best} h et {(best + 1) % 24} h")
+        if new:
+            facts.append("première fois : " + (small(species[new[0]][0]) if len(new) == 1 else f"{len(new)} espèces"))
+    elif end >= first:
+        facts.append("Aucun oiseau reconnu pour l'instant.")
+    # la colonne en cours, ou la dernière si la période est finie : après, rien n'est encore arrivé
+    now = size - 1 if back else {"jour": hour, "semaine": today.weekday(), "mois": today.day - 1, "annee": today.month - 1}[kind]
+    # avant le premier jour d'écoute, on ne sait rien non plus
+    since = 0 if start >= first or kind == "jour" else (first - start).days if kind != "annee" else first.month - 1
+    marks = {
+        "jour": [[h, f"{h} h"] for h in range(0, 24, 3)],
+        "semaine": [[i, f"{JOURS[i][:3]} {(start + timedelta(i)).day}"] for i in range(7)],
+        "mois": [[n - 1, str(n)] for n in (1, 5, 10, 15, 20, 25, 30) if n <= size],
+        "annee": [[i, m] for i, m in enumerate("JFMAMJJASOND")],
+    }[kind]
+    return {
+        "t": title, "n": sum(total), "k": len(ranked), "now": now, "des": since, "avant": start > first, "f": ", ".join(facts),
+        "depuis": said(first), "sum": total, "lab": marks,
+        "sp": [{"n": label, "s": name, "c": sum(row), "v": row, "new": name in new} for name, (label, row) in ranked[:24]],
+    }
+
+
+def species_story(name, today=None):
+    today = today or date.today()
+    hours, total, label = [0] * 24, 0, name
+    heard = []
+    for d, found in Birds.days(date.min, today, today).items():
+        if name in found:
+            label, counts, last = found[name]
+            hours = [a + b for a, b in zip(hours, counts)]
+            total += sum(counts)
+            heard.append((d, last))
+    if not heard:
+        return {"n": label, "c": 0}
+    d, last = heard[-1]
+    when = "aujourd'hui" if d == today else "hier" if d == today - timedelta(1) else f"le {said(d)}"
+    hour = re.fullmatch(r"(\d\d):(\d\d)", last)
+    out = {"n": label, "c": total, "j": len(heard), "d": f"le {said(heard[0][0])}", "h": hours, "id": 0,
+           "l": when + (f" à {int(hour[1])} h {hour[2]}" if hour else "")}
+    try:  # l'extrait à réécouter : le plus sûr parmi les derniers
+        found = Birds.ask(f"detections?queryType=species&species={quote(name)}&numResults=25")
+        found = [x for x in (found.get("data") if isinstance(found, dict) else found) or [] if x.get("scientificName") == name]
+        if found:
+            best = max(found, key=lambda x: x.get("confidence") or 0)
+            out["id"], out["p"] = int(best["id"]), round(best["confidence"] * 100)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass  # sans extrait, la fiche reste utile
+    return out
+
+
 def clip_sound(clip):
     # le micro est loin de la mangeoire : on remonte le volume de l'extrait
     level = "highpass=f=250,loudnorm=I=-16:TP=-1.5"
@@ -222,6 +380,17 @@ class Hub(BaseHTTPRequestHandler):
             return self.reply(200, read())
         url = urlsplit(self.path)
         try:
+            if url.path == "/oiseaux.json":
+                q = parse_qs(url.query)
+                kind, back = q.get("r", ["jour"])[0], q.get("o", ["0"])[0]
+                if kind not in ("jour", "semaine", "mois", "annee") or not re.fullmatch(r"\d{1,3}", back):
+                    return self.reply(400, {"error": "r"})
+                return self.reply(200, overview(kind, int(back)))
+            if url.path == "/oiseau/bilan.json":
+                name = parse_qs(url.query).get("sp", [""])[0]
+                if not SPECIES.fullmatch(name):
+                    return self.reply(400, {"error": "sp"})
+                return self.reply(200, species_story(name))
             if url.path == "/camera.jpg":
                 return self.send(200, "image/jpeg", frame(download(ipv4(CAMERA)), CAMERA_SIZE))
             if url.path == "/oiseau.wav":
@@ -236,7 +405,7 @@ class Hub(BaseHTTPRequestHandler):
                 if url.path == "/oiseau.json":
                     return self.send(200, "application/json; charset=utf-8", species_credit(name))
                 return self.send(200, "image/jpeg", species_photo(name))
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except (OSError, ValueError, TypeError, AttributeError, subprocess.SubprocessError):
             return self.reply(502, {"error": "indisponible"})
         return self.reply(404, {"error": "?"})
 
