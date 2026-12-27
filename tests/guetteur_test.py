@@ -231,6 +231,34 @@ class Page(unittest.TestCase):
         self.assertEqual((c["pb"], c["oeil"]), (False, False))  # arrêtée, mais plus en danger
         self.assertIn("Plus de nouvelles depuis", g_.camera(now + 400)["t"])
 
+    def test_debranchee_expres(self):
+        g_, now = g.Web.guard, time.time()
+        g_.push = lambda *a, **k: self.fail("aucune alerte")
+        g_.store.set["ntfy"] = "https://exemple/x"
+        g_.heat(60, now)
+        self.assertTrue(self.ask("/reglages", {"debranchee": True})[1]["debranchee"])
+        g_.heat(60, now + 60)  # pas encore débranchée : elle répond toujours
+        self.assertIn("Tout va bien", g_.camera(now + 61)["t"])
+        c = g_.camera(now + 40000)
+        self.assertEqual((c["pb"], c["oeil"]), (False, False))
+        self.assertIn("débranchée", c["t"])
+        self.assertTrue(g.Store(self.dir.name).set["debranchee"])  # retenu si le Mac redémarre
+        g_.heat(40, now + 40000)  # rallumée le lendemain
+        self.assertFalse(g_.store.set["debranchee"])
+        self.assertIn("Tout va bien", g_.camera(now + 40001)["t"])
+        self.assertTrue(g_.camera(now + 40400)["pb"])  # la panne suivante se voit
+        # bouton touché, mais jamais débranchée : oublié au bout d'un quart d'heure
+        self.ask("/reglages", {"debranchee": True})
+        g_.temp_at = now + 850
+        g_.heat(60, now + 910)
+        self.assertFalse(g_.store.set["debranchee"])
+        # touché alors qu'elle ne répond déjà plus
+        g_.temp_at = g_.since = now - 900
+        self.assertTrue(g_.camera(now)["pb"])
+        self.ask("/reglages", {"debranchee": True})
+        self.assertFalse(self.ask("/ecran.json")[1]["camera"]["pb"])
+        self.assertEqual(self.ask("/filmer", {"on": True})[1], {"t": "Elle est débranchée.", "on": False})
+
     def test_enregistrer(self):
         """ffmpeg est remplacé par un petit programme qui attend « q » : la vraie commande est essayée à la main, avec une fausse caméra."""
         g_ = g.Web.guard

@@ -42,6 +42,7 @@ KEEP_DAYS, KEEP_MAX = 7, 500
 ALERT_GAP = 600  # une alerte par sorte de passage toutes les 10 minutes
 HOT, COOL = 80, 72  # puce de la caméra, en °C : trop chaude, puis de nouveau normale (62 à 66 d'habitude, 113 le 27/12)
 BLIND = 300  # température inconnue depuis tant de secondes : on ne regarde plus l'image
+QUIET = 180  # sans réponse depuis tant de secondes : elle est vraiment débranchée
 FILM_MAX = 120  # une vidéo s'arrête toute seule après tant de secondes : la caméra ne doit pas chauffer
 FFMPEG = shutil.which("ffmpeg", path=os.environ.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin") or "ffmpeg"
 GONE = 20  # plus vu depuis tant de secondes : le passage est fini
@@ -60,7 +61,7 @@ NAMES = {
 }
 TAGS = {"personne": "bust_in_silhouette", "depot": "package", "repris": "package", "chat": "cat", "chien": "dog", "oiseau": "bird", "animal": "paw_prints"}
 # Roxy sort plusieurs fois par jour, et les oiseaux ont déjà leurs alertes au chant : notés, mais sans alerte au départ
-DEFAULT = {"alertes": {k: k in ("personne", "depot", "chat", "animal") for k in NAMES}, "masque": [], "pause": 0, "ntfy": "", "miroir": True, "arret": False}
+DEFAULT = {"alertes": {k: k in ("personne", "depot", "chat", "animal") for k in NAMES}, "masque": [], "pause": 0, "ntfy": "", "miroir": True, "arret": False, "debranchee": 0}
 
 
 class Detector:
@@ -338,6 +339,14 @@ class Store:
                 self.set["pause"] = time.time() + min(max(new["pause"], 0), 7 * 86400)
                 if new["pause"] <= 0:
                     self.set["arret"] = False
+            if isinstance(new.get("debranchee"), bool):
+                self.set["debranchee"] = time.time() if new["debranchee"] else 0
+            self.write("reglages.json", self.set)
+
+    def back(self):
+        """La caméra débranchée exprès est revenue."""
+        with self.lock:
+            self.set["debranchee"] = 0
             self.write("reglages.json", self.set)
 
     def stop(self):
@@ -347,7 +356,7 @@ class Store:
             self.write("reglages.json", self.set)
 
     def public(self):
-        return {"alertes": self.set["alertes"], "miroir": self.set["miroir"], "masque": self.set["masque"], "pause": max(0, int(self.set["pause"] - time.time())), "ntfy": bool(self.set["ntfy"]), "arret": self.set["arret"]}
+        return {"alertes": self.set["alertes"], "miroir": self.set["miroir"], "masque": self.set["masque"], "pause": max(0, int(self.set["pause"] - time.time())), "ntfy": bool(self.set["ntfy"]), "arret": self.set["arret"], "debranchee": bool(self.set["debranchee"])}
 
 
 class Film:
@@ -485,6 +494,10 @@ class Guard:
 
     def heat(self, temp, now):
         """Nouvelle température de la puce. Trop chaude : on arrête de regarder, et une seule alerte, même si on ne regardait pas."""
+        off = self.store.set["debranchee"]
+        # revenue après un silence, ou jamais débranchée finalement : une vraie panne doit se voir de nouveau
+        if off and (now - self.temp_at > QUIET or now - off > 900):
+            self.store.back()
         self.temp, self.temp_at = temp, now
         if temp >= HOT:
             self.store.stop()
@@ -510,8 +523,14 @@ class Guard:
         s = self.store.set
         return s["arret"] or s["pause"] > now or now - self.temp_at > BLIND
 
+    def unplugged(self, now):
+        """Débranchée exprès (bouton de la page) : son silence n'est pas une panne."""
+        return bool(self.store.set["debranchee"]) and now - self.temp_at > QUIET
+
     def camera(self, now):
         """Comment va la caméra, pour l'écran de la maison. « pb » : il faut s'en occuper ; un arrêt demandé n'est pas un problème."""
+        if self.unplugged(now):
+            return {"pb": False, "oeil": False, "t": "Tu l'as débranchée.\nJe l'attends."}
         if now - max(self.temp_at, self.since) > BLIND:
             text = (f"Plus de nouvelles depuis {hour(self.temp_at)}." if self.temp_at else "Elle ne répond pas.") + "\nBatterie vide, ou Wi-Fi trop loin ?"
             return {"pb": True, "oeil": False, "t": text}
@@ -527,6 +546,8 @@ class Guard:
         if not on:
             self.film.stop()
             return "C'est arrêté. La vidéo est\nsur la page Dehors."
+        if self.unplugged(time.time()):
+            return "Elle est débranchée."
         if self.hot:
             return "Elle est trop chaude.\nAttends qu'elle refroidisse."
         if self.film.job and not self.film.public()["on"]:
