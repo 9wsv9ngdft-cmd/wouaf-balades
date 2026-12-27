@@ -1510,9 +1510,9 @@ script:
             then:
               - lambda: |-
                   lv_obj_t *T[6] = { id(g_t0), id(g_t1), id(g_t2), id(g_t3), id(g_t4), id(g_t5) }, *D[6] = { id(g_d0), id(g_d1), id(g_d2), id(g_d3), id(g_d4), id(g_d5) };
-                  int k = 0, tot = 0; bool vieux = false;
+                  int k = 0, tot = 0, age = 0; bool vieux = false;
                   if (response->status_code == 200) json::parse_json(body, [&](JsonObject r) -> bool {
-                    vieux = r["old"] | false; tot = r["l"].size();
+                    vieux = r["old"] | false; age = r["age"] | 0; tot = r["l"].size();
                     for (JsonObject x : r["l"].as<JsonArray>()) {
                       if (k >= 6) break;
                       lv_label_set_text(T[k], x["t"] | "");
@@ -1520,8 +1520,11 @@ script:
                     }
                     return true;
                   });
-                  lv_label_set_text(id(g_h), tot > 6 ? ("Mon agenda, et " + std::to_string(tot - 6) + " de plus").c_str() : "Mon agenda");
-                  lv_label_set_text(id(g_v), k ? "" : response->status_code != 200 || vieux ? "Pas encore reçu aujourd'hui. Lance ton raccourci sur l'iPhone." : "Rien de prévu aujourd'hui.");
+                  std::string titre = "Mon agenda";
+                  if (tot > 6) titre += ", et " + std::to_string(tot - 6) + " de plus";
+                  if (!vieux && age >= 2) titre += " (reçu il y a " + std::to_string(age) + " jours)"; // l'iPhone n'envoie plus : le dire
+                  lv_label_set_text(id(g_h), titre.c_str());
+                  lv_label_set_text(id(g_v), k ? "" : response->status_code != 200 || vieux ? "L'iPhone n'a pas encore envoyé l'agenda de ce jour." : "Rien de prévu aujourd'hui.");
                   for (int i = k; i < 6; i++) { lv_label_set_text(T[i], ""); lv_label_set_text(D[i], ""); }
                   // tuile : le prochain rendez-vous à venir
                   std::string b = k ? "Fini" : response->status_code != 200 || vieux ? "Pas reçu" : "Rien", x = k ? "plus rien aujourd'hui" : "aujourd'hui";

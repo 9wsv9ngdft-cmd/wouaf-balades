@@ -1,6 +1,8 @@
-"""Vue d'ensemble des oiseaux du hub (python3 tests/hub_test.py), avec un faux BirdNET-Go."""
+"""Hub du Mac (python3 tests/hub_test.py) : agenda, et vue d'ensemble des oiseaux avec un faux BirdNET-Go."""
+import json
 import os
 import sys
+import tempfile
 import unittest
 from datetime import date
 
@@ -28,6 +30,45 @@ def ask(path):
     if path.startswith("detections?"):
         return {"data": [{"id": 7, "scientificName": PIE, "confidence": 0.8}, {"id": 5, "scientificName": PIE, "confidence": 0.974}]}
     raise OSError(path)
+
+
+class Agenda(unittest.TestCase):
+    sent = date(2026, 12, 27)
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.addCleanup(setattr, hub, "FILE", hub.FILE)
+        hub.FILE = os.path.join(self.dir.name, "agenda.json")
+
+    def test_two_weeks_survive_a_missed_morning(self):
+        hub.save(hub.received({"jours": {"2026-12-27": ["09:00 Dentiste"], "2026-12-28": ["00:00 Férié", "18:30 Judo"], "2026-12-29": []}}), self.sent)
+        self.assertEqual(hub.read(self.sent), {"old": False, "l": [{"h": "9 h 00", "t": "Dentiste"}], "age": 0})
+        tomorrow = hub.read(date(2026, 12, 28))
+        self.assertEqual((tomorrow["old"], tomorrow["age"], [x["h"] for x in tomorrow["l"]]), (False, 1, ["Toute la journée", "18 h 30"]))
+        self.assertEqual(hub.read(date(2026, 12, 29)), {"old": False, "l": [], "age": 2})  # rien de prévu
+        self.assertTrue(hub.read(date(2026, 12, 30))["old"])  # jour jamais reçu
+
+    def test_old_shortcut_only_changes_today(self):
+        today = date.today()
+        hub.save({today.isoformat(): [], "2999-01-01": hub.parse("Fête")})
+        hub.save(hub.received({"agenda": "09:00 Dentiste || Courses"}))
+        self.assertEqual([x["t"] for x in hub.read()["l"]], ["Dentiste", "Courses"])
+        self.assertEqual(len(hub.read(date(2999, 1, 1))["l"]), 1)
+        hub.save(hub.received({"jours": {"2999-01-01": []}}))  # rendez-vous supprimé
+        self.assertEqual(hub.read(date(2999, 1, 1))["l"], [])
+
+    def test_file_of_the_previous_version(self):
+        self.assertEqual(hub.read(self.sent), {"old": True, "l": [], "age": None})
+        with open(hub.FILE, "w", encoding="utf-8") as f:
+            json.dump({"day": "2026-12-27", "l": [{"h": "9 h 00", "t": "Dentiste"}]}, f)
+        self.assertEqual(len(hub.read(self.sent)["l"]), 1)
+        self.assertTrue(hub.read(date(2026, 12, 28))["old"])
+
+    def test_bad_date(self):
+        for bad in ({"jours": {"demain": []}}, {"jours": {"2026-12-27": None}}, {"jours": 3}):
+            with self.assertRaises((ValueError, TypeError, AttributeError)):
+                hub.received(bad)
 
 
 class Overview(unittest.TestCase):
