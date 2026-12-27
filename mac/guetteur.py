@@ -24,7 +24,7 @@ import urllib.request
 from collections import deque
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -37,6 +37,8 @@ PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guetteur.html")
 EVERY = 1.5  # secondes entre deux images
 KEEP_DAYS, KEEP_MAX = 7, 500
 ALERT_GAP = 600  # une alerte par sorte de passage toutes les 10 minutes
+HOT, COOL = 80, 72  # puce de la caméra, en °C : trop chaude, puis de nouveau normale (62 à 66 d'habitude, 113 le 27/12)
+BLIND = 300  # température inconnue depuis tant de secondes : on ne regarde plus l'image
 GONE = 20  # plus vu depuis tant de secondes : le passage est fini
 COLS, ROWS = 8, 6  # zones à masquer
 
@@ -53,7 +55,7 @@ NAMES = {
 }
 TAGS = {"personne": "bust_in_silhouette", "depot": "package", "repris": "package", "chat": "cat", "chien": "dog", "oiseau": "bird", "animal": "paw_prints"}
 # Roxy sort plusieurs fois par jour, et les oiseaux ont déjà leurs alertes au chant : notés, mais sans alerte au départ
-DEFAULT = {"alertes": {k: k in ("personne", "depot", "chat", "animal") for k in NAMES}, "masque": [], "pause": 0, "ntfy": "", "miroir": True}
+DEFAULT = {"alertes": {k: k in ("personne", "depot", "chat", "animal") for k in NAMES}, "masque": [], "pause": 0, "ntfy": "", "miroir": True, "arret": False}
 
 
 class Detector:
@@ -329,10 +331,18 @@ class Store:
                 self.set["masque"] = mirror(self.set["masque"])  # la rue cachée le reste
             if type(new.get("pause")) in (int, float):
                 self.set["pause"] = time.time() + min(max(new["pause"], 0), 7 * 86400)
+                if new["pause"] <= 0:
+                    self.set["arret"] = False
+            self.write("reglages.json", self.set)
+
+    def stop(self):
+        """Arrêt jusqu'à ce que quelqu'un touche « Reprendre » ; retenu si le Mac redémarre."""
+        with self.lock:
+            self.set["arret"] = True
             self.write("reglages.json", self.set)
 
     def public(self):
-        return {"alertes": self.set["alertes"], "miroir": self.set["miroir"], "masque": self.set["masque"], "pause": max(0, int(self.set["pause"] - time.time())), "ntfy": bool(self.set["ntfy"])}
+        return {"alertes": self.set["alertes"], "miroir": self.set["miroir"], "masque": self.set["masque"], "pause": max(0, int(self.set["pause"] - time.time())), "ntfy": bool(self.set["ntfy"]), "arret": self.set["arret"]}
 
 
 def ipv4(url):
@@ -353,6 +363,7 @@ class Guard:
         self.alerted = {}
         self.watcher = Watcher(detect, self.start, store.keep)
         self.last_ok, self.jpeg, self.url = 0, b"", None
+        self.temp, self.temp_at, self.hot = None, 0, False
 
     def start(self, e):
         self.store.keep(e)
@@ -364,12 +375,42 @@ class Guard:
 
     @staticmethod
     def alert(url, kind, t):
+        Guard.push(url, NAMES[kind], f"Devant la caméra, à {hour(t)}. Touche pour voir la photo (à la maison).", TAGS[kind])
+
+    @staticmethod
+    def push(url, title, message, tag, **more):
         base, topic = url.rstrip("/").rsplit("/", 1)
-        body = {"topic": topic, "title": NAMES[kind], "message": f"Devant la caméra, à {hour(t)}. Touche pour voir la photo (à la maison).", "tags": [TAGS[kind]], "click": f"http://{lan_ip()}:{PORT}/"}
+        body = {"topic": topic, "title": title, "message": message, "tags": [tag], "click": f"http://{lan_ip()}:{PORT}/", **more}
         try:
             urllib.request.urlopen(urllib.request.Request(base, json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=10).close()
         except OSError as x:
             print("alerte pas partie :", type(x).__name__, file=sys.stderr)  # jamais l'adresse
+
+    def heat(self, temp, now):
+        """Nouvelle température de la puce. Trop chaude : on arrête de regarder, et une seule alerte, même si on ne regardait pas."""
+        self.temp, self.temp_at = temp, now
+        if temp >= HOT:
+            self.store.stop()
+            if not self.hot and self.store.set["ntfy"]:
+                text = f"Sa puce est à {temp:.0f} °C, à {hour(now)}. J'ai arrêté de regarder l'image. Si elle reste chaude, débranche-la et laisse-la refroidir."
+                threading.Thread(target=self.push, args=(self.store.set["ntfy"], "La caméra de dehors chauffe trop", text, "thermometer"), kwargs={"priority": 5}, daemon=True).start()
+            self.hot = True
+        elif temp <= COOL:
+            self.hot = False
+
+    def thermometer(self):
+        """Relit la température chaque minute, même quand l'image n'est pas regardée."""
+        while True:
+            try:
+                with urllib.request.urlopen(ipv4(urljoin(CAMERA, "/etat")), timeout=8) as r:
+                    self.heat(float(json.loads(r.read(5000))["puce_c"]), time.time())
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+            time.sleep(60)
+
+    def resting(self, now):
+        s = self.store.set
+        return s["arret"] or s["pause"] > now or now - self.temp_at > BLIND
 
     def grab(self):
         if not self.url:
@@ -381,7 +422,7 @@ class Guard:
         errors = 0
         view = None
         while True:
-            if self.store.set["pause"] > time.time():  # en pause, on ne regarde pas du tout
+            if self.resting(time.time()):  # en pause ou trop chaud, on ne regarde pas du tout
                 self.watcher.reset()
                 self.jpeg = b""
                 time.sleep(2)
@@ -468,7 +509,7 @@ class Web(BaseHTTPRequestHandler):
         if path == "/etat.json":
             rows = [{**r, "nom": NAMES[r["s"]]} for r in reversed(g.store.events)]
             seen = int(time.time() - g.last_ok) if g.last_ok else -1
-            return self.reply(200, {"l": rows, "camera": seen, "reglages": g.store.public(), "noms": NAMES, "zones": [COLS, ROWS]})
+            return self.reply(200, {"l": rows, "camera": seen, "puce": round(g.temp) if g.temp is not None and time.time() - g.temp_at < BLIND else None, "reglages": g.store.public(), "noms": NAMES, "zones": [COLS, ROWS]})
         if path == "/camera.jpg":
             return self.send(200, "image/jpeg", g.jpeg) if g.jpeg else self.reply(503, {"error": "caméra"})
         m = re.fullmatch(r"/photo/(\d{1,16})\.jpg", path)
@@ -512,5 +553,6 @@ class Web(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     Web.guard = Guard(Store(), Detector())
     threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", PORT), Web).serve_forever, daemon=True).start()
+    threading.Thread(target=Web.guard.thermometer, daemon=True).start()
     print(f"Guetteur : port {PORT}", file=sys.stderr)
     Web.guard.run()  # s'il s'arrête sur une erreur, le Mac relance tout le programme

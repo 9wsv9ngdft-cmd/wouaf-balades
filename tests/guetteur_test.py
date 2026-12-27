@@ -192,6 +192,28 @@ class Page(unittest.TestCase):
         for _ in range(2):
             self.assertEqual(g.Store(self.dir.name).set["masque"], [0, 10])
 
+    def test_trop_chaude(self):
+        g_, sent, now = g.Web.guard, [], time.time()
+        g_.push = lambda *a, **k: sent.append(a[1:])
+        self.store.set["ntfy"] = "https://exemple.invalid/secret"
+        self.assertTrue(g_.resting(now))  # température encore inconnue
+        g_.heat(66, now)
+        self.assertFalse(g_.resting(now))
+        self.assertTrue(g_.resting(now + 400))  # plus de nouvelles
+        for temp in (80, 95, 78, 81):
+            g_.heat(temp, now)
+        time.sleep(0.1)
+        self.assertEqual(len(sent), 1)
+        self.assertIn("80 °C", sent[0][1])
+        g_.heat(65, now)
+        self.assertTrue(g_.resting(now) and g.Store(self.dir.name).set["arret"])  # ne repart pas toute seule
+        self.assertEqual(self.ask("/etat.json")[1]["puce"], 65)
+        self.assertFalse(self.ask("/reglages", {"pause": 0})[1]["arret"])
+        self.assertFalse(g_.resting(time.time()))
+        g_.heat(90, now)
+        time.sleep(0.1)
+        self.assertEqual(len(sent), 2)
+
     def test_autre_site_refuse(self):
         self.assertEqual(self.ask("/etat.json", Host="pirate.example")[0], 403)
         self.assertEqual(self.ask("/effacer", {"tout": True}, Origin="https://pirate.example")[0], 403)
