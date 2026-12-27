@@ -1339,7 +1339,7 @@
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2026-12-23.165747";   // à changer à chaque mise en ligne (voir CLAUDE.md)
+  const APP_VERSION = "2026-12-27.172842";   // à changer à chaque mise en ligne (voir CLAUDE.md)
 
   // ---------- Réglages ----------
   const SPEED_KMH = 3.5;
@@ -4494,11 +4494,11 @@
     const it = (id, ic, t, sub) => `<button id="${id}">${ic} ${t}${sub ? `<small>${sub}</small>` : ""}</button>`;
     openSheet(`<h2>🔑 Superviseur</h2><div class="menu">
       ${it("muSupD", "📊", "Tableau de bord", "promeneurs, statistiques, duels")}${it("muSupP", "🏖️", "Pause · 🎉 Jours bonus", "")}${it("muSupA", "✏️", "Corriger une tirelire", "")}
-      ${it("muSupT", "🗺️", "Carte du superviseur", "maison, trésor, coffres chauds")}${it("muSupB", bugIcon(20), "Bugs signalés", "ce que les ados ont remarqué")}${it("muSupV", "❌", "Annuler une balade", "")}${it("muSupO", "🎛️", "Options", "surprises, amende, objectifs : à ta façon")}${it("muSupS", "🕹️", "Voir les surprises", "arcade et Noël, sans attendre le hasard")}${it("muSupM", "🗺️", "Plan du quartier", "rues et immeubles sur ce téléphone, recharger")}${it("muSupW", "🧪", "Fausses balades : " + (demoOn() ? "allumées" : "aucune"), "voir la carte avec plein de balades, sur ce téléphone seulement")}${it("muSupH", "📏", "Diagnostic de l'écran : " + (diagOn() ? "activé" : "coupé"), "les chiffres de hauteur pendant 20 s à l'ouverture")}${it("muSupR", "♻️", "Restaurer un promeneur", "")}${it("muSupC", "👥", "Comptes", "inscriptions, code oublié")}${it("muSupF", "📱", "Téléphones connectés", "au compte superviseur")}${acc && acc.sup ? "" : it("muSupK", "🔐", "Créer le compte superviseur", "l'ancien code s'arrêtera")}${it("muSupZ", "🧹", "Tout remettre à zéro", "")}</div>
+      ${it("muSupT", "🗺️", "Carte du superviseur", "maison, trésor, coffres chauds")}${it("muSupB", bugIcon(20), "Bugs signalés", "ce que les ados ont remarqué")}${it("muSupV", "❌", "Annuler une balade", "")}${it("muSupO", "🎛️", "Options", "surprises, amende, objectifs : à ta façon")}${it("muSupS", "🕹️", "Voir les surprises", "arcade et Noël, sans attendre le hasard")}${it("muSupM", "🗺️", "Plan du quartier", "rues et immeubles sur ce téléphone, recharger")}${it("muSupW", "🧪", "Fausses balades : " + (demoOn() ? "allumées" : "aucune"), "voir la carte avec plein de balades, sur ce téléphone seulement")}${it("muSupH", "📏", "Diagnostic de l'écran : " + (diagOn() ? "activé" : "coupé"), "les chiffres de hauteur pendant 20 s à l'ouverture")}${it("muSupR", "♻️", "Restaurer un promeneur", "")}${it("muSupC", "👥", "Comptes", "inscriptions, code oublié")}${it("muSupF", "📱", "Téléphones connectés", "au compte superviseur")}${it("muSupN", "🏠", "Mac de la maison", macCfg() ? "ce téléphone y garde aussi ses balades" : "garder aussi les balades chez toi")}${acc && acc.sup ? "" : it("muSupK", "🔐", "Créer le compte superviseur", "l'ancien code s'arrêtera")}${it("muSupZ", "🧹", "Tout remettre à zéro", "")}</div>
       <div class="btns"><button class="ghost" id="smBack">← Menu</button></div>`);
     const go = (id, fn) => { const b = $("#" + id); if (b) b.onclick = () => { closeSheet(); setTimeout(fn, 120); }; };
     go("muSupD", () => openDash(supAuth())); go("muSupP", openSuper); go("muSupA", () => openAdjust(supAuth())); go("muSupR", () => openRestore(supAuth()));
-    go("muSupV", () => openDash(supAuth(), true)); go("muSupB", sheetBugs); go("muSupS", sheetSurprises); go("muSupW", sheetDemo); go("muSupM", sheetPlan); go("muSupO", sheetOptions); go("muSupT", openHuntAdmin); go("muSupF", sheetSupPhones); go("muSupC", sheetAccounts); go("muSupK", () => accSupCreate()); go("muSupZ", () => openReset(supAuth())); $("#smBack").onclick = openMenu;
+    go("muSupV", () => openDash(supAuth(), true)); go("muSupB", sheetBugs); go("muSupS", sheetSurprises); go("muSupW", sheetDemo); go("muSupM", sheetPlan); go("muSupO", sheetOptions); go("muSupT", openHuntAdmin); go("muSupF", sheetSupPhones); go("muSupC", sheetAccounts); go("muSupN", sheetMac); go("muSupK", () => accSupCreate()); go("muSupZ", () => openReset(supAuth())); $("#smBack").onclick = openMenu;
     { const b = $("#muSupH"); if (b) b.onclick = () => { store.set("wouaf-diag", diagOn() ? 0 : 1); sheetSupMenu(); if (diagOn()){ closeSheet(); setTimeout(screenDiag, 300); } toast(diagOn() ? "📏 Diagnostic activé" : "📏 Diagnostic coupé"); }; }
   }
   // 📱 v4.4 : plusieurs téléphones sur le même compte superviseur (un jeton chacun, Worker /sup-phones). Se connecter ailleurs avec le code ne déconnecte plus personne.
@@ -6897,6 +6897,76 @@
     });
   }
 
+  // ---------- 🏠 v4.9.26 : le Mac de la maison garde aussi les balades (Éric, 27/12 : « garder mes données chez moi ») ----------
+  // Seulement sur un téléphone où l'adresse du Mac a été écrite (Superviseur › Mac de la maison) ; les autres ne changent pas. EN PLUS du serveur habituel.
+  // Envoyé sur le Wi-Fi de la maison, jamais sur Internet : chemins (`wouaf-traces`), carnet avec les trajets, jeu et tirelire (mac/wouaf/serveur.py).
+  // Le téléphone demande d'abord ce que le Mac a déjà, puis envoie ce qui manque : rien ne se perd si on est dehors, si ça coupe, ou si le Mac repart de zéro.
+  // Hors de la maison, le Mac ne répond pas : on se tait et on réessaie à la prochaine ouverture.
+  const MAC_KEY = "wouaf-mac";
+  const macCfg = () => { const m = store.get(MAC_KEY, null); return m && m.host && m.tel ? m : null; };
+  const macSum = v => { const s = JSON.stringify(v); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + "-" + s.length; };
+  let macBusy = null, macLast = 0;
+  async function macPost(host, path, body){
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+    try{
+      const r = await fetch("https://" + host + path, { method:"POST", cache:"no-store", signal:c.signal, headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+  async function macSend(m){
+    const who = { tel: m.tel, walker: profile.walker || "" };
+    let st = await macPost(m.host, "/wouaf/etat", who);
+    const has = new Set(st.traces), todo = [];
+    for (const x of rawTraces()) if (x.t && !has.has(x.t)) todo.push({ k:"traces", v:x });
+    for (const e of getLog()) if (e.id){ const h = macSum(e); if (st.carnet[e.id] !== h) todo.push({ k:"carnet", v:{ h, e } }); }
+    while (todo.length){   // par paquets de ~400 Ko
+      const b = Object.assign({ traces:[], carnet:[] }, who); let n = 0;
+      while (todo.length && n < 400000){ const x = todo.shift(); b[x.k].push(x.v); n += JSON.stringify(x.v).length; }
+      st = await macPost(m.host, "/wouaf/garder", b);
+    }
+    if (!demoOn()){ const h = macSum(game); if (st.jeu !== h) st = await macPost(m.host, "/wouaf/garder", Object.assign({ jour: dIso(Date.now()), jeu:{ h, v: game } }, who)); }
+    const cur = macCfg(); if (cur && cur.tel === m.tel) store.set(MAC_KEY, Object.assign({}, cur, { at: Date.now(), n: Object.keys(st.carnet).length, tr: st.traces.length }));   // arrêté entre-temps : ne pas rallumer
+  }
+  // force : à la main ou à la fin d'une balade ; sinon une fois par minute au plus. Renvoie true si tout est sur le Mac.
+  function macSync(force){
+    const m = macCfg();
+    if (!m || state.walk || resetPending() || (!force && Date.now() - macLast < 60000)) return Promise.resolve(false);
+    if (macBusy) return macBusy;
+    macLast = Date.now();
+    macBusy = macSend(m).then(() => true, () => false).finally(() => { macBusy = null; });
+    return macBusy;
+  }
+  function sheetMac(){
+    const m = macCfg(), pl = (n, w) => `<b>${n || 0} ${w}${n > 1 ? "s" : ""}</b>`;
+    openSheet(`<h2>🏠 Mac de la maison</h2>${m ? `
+      <p>${m.at ? `✅ Sur le Mac pour ce téléphone : ${pl(m.n, "balade")} et ${pl(m.tr, "trajet")}.<br>Dernier envoi : ${new Date(m.at).toLocaleString("fr-FR", { weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" })}.` : "Pas encore d'envoi réussi."}</p>
+      <p class="howto">Tout part tout seul quand l'app est ouverte à la maison. Dehors, les balades attendent ici.</p>
+      <div class="btns"><button id="macGo">Envoyer maintenant</button><button class="ghost" id="macOff">Ne plus envoyer au Mac</button><button class="ghost" id="macBack">← Superviseur</button></div>` : `
+      <p>Ce téléphone peut garder une copie de ses balades sur le Mac, <b>avec les trajets</b>. Elles passent par le Wi-Fi de la maison, jamais par Internet. Rien d'autre ne change.</p>
+      <label for="macHost">Adresse du Mac</label><input id="macHost" type="text" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="nom-du-mac.local">
+      <div class="btns"><button id="macGo">Relier au Mac</button><button class="ghost" id="macBack">← Superviseur</button></div>`}<p id="macMsg" role="status"></p>`);
+    $("#macBack").onclick = sheetSupMenu;
+    if ($("#macOff")) $("#macOff").onclick = () => { store.set(MAC_KEY, null); toast("C'est arrêté. Ce que le Mac a déjà reçu y reste.", 4000); sheetMac(); };
+    $("#macGo").onclick = async () => {
+      const b = $("#macGo"), say = t => { const e = $("#macMsg"); if (e) e.textContent = t; };
+      if (!m){
+        const h = $("#macHost").value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/:\d*$/, "");
+        if (!/^[a-z0-9-]+\.local$/.test(h)){ say("L'adresse doit finir par .local"); return; }
+        const cfg = { host: h + ":8443", tel: Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, "0")).join("") };
+        b.disabled = true; say("Je cherche le Mac…");
+        try{ await macPost(cfg.host, "/wouaf/etat", { tel: cfg.tel }); }
+        catch(e){ b.disabled = false; say("Le Mac ne répond pas. Vérifie l'adresse, le Wi-Fi de la maison et le certificat."); return; }
+        store.set(MAC_KEY, cfg);
+      }
+      b.disabled = true; say("Envoi en cours…");
+      const ok = await macSync(true);
+      if (!$("#macMsg")) return;
+      if (ok || !m) sheetMac(); else b.disabled = false;
+      say(ok ? "Tout est sur le Mac ✓" : state.walk ? "Balade en cours : l'envoi se fera à la fin." : "L'envoi n'est pas allé au bout. Rien n'est perdu, il repartira tout seul.");
+    };
+  }
+
   // ---------- ✏️ Corrections du superviseur ----------
   async function applyAdjust(then){
     if (!PUSH_API || !profile.walker) return false;
@@ -7862,7 +7932,7 @@
       addMoney(DUO_PTS / CS); game.total += DUO_PTS; saveGame(); renderHome();
       toast(`👯 Duo avec ${pn} confirmé : +${DUO_PTS} 🪙 !`, 3500); ding(); backupNow(true);
     });
-    backupNow(true);
+    backupNow(true); setTimeout(() => macSync(true), 3000);   // 🏠 v4.9.26
   }
   // ⏹ Fini en appui long (1 s) : pas d'arrêt par erreur dans la poche
   let holdT = null;
@@ -10139,7 +10209,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
 
   // ---------- Numéro de version et nouveautés ----------
   // APP_NUM : numéro lisible, à augmenter (avec une entrée dans NEWS) à chaque nouveauté visible.
-  const APP_NUM = 64, APP_LABEL = "4.9.25";   // v34 = « version 2.0 » affichée aux promeneurs
+  const APP_NUM = 64, APP_LABEL = "4.9.26";   // v34 = « version 2.0 » affichée aux promeneurs
   const NEWS = {
     64: [
       "🕵️ Les Enquêtes de Roxy : la saison de Noël commence le 1er décembre ! 12 épisodes, un nouveau tous les 2 jours, et le grand final le 24 décembre.",
@@ -10402,7 +10472,8 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
   $("#appVer").textContent = `Wouaf Balades, version ${APP_LABEL}.`;
   setTimeout(() => { if (document.body.classList.contains("recap")) return; accGate(() => { if (store.get(WELCOME2, 0)) showWelcome2(); else if (store.get("wouaf-tuto", 0)) startupDigest(); else showTuto(); }); }, 1500);
   setTimeout(() => { try{ useOpen(); useTrack("🏠 Accueil"); }catch(e){} }, 1200);
-  setTimeout(async () => { try{ await autoClaim(); }catch(e){} try{ sendUsage(true); }catch(e){} try{ await loadPauses(); if (await applyReset()) return; }catch(e){} pushState(false); flushWalks(); backupNow(false); }, 5000);
+  setTimeout(async () => { try{ await autoClaim(); }catch(e){} try{ sendUsage(true); }catch(e){} try{ await loadPauses(); if (await applyReset()) return; }catch(e){} pushState(false); flushWalks(); backupNow(false); macSync(); }, 5000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(macSync, 1500); });   // 🏠 v4.9.26
   // retour dans l'app (sans balade) : on regarde si une remise à zéro attend
   let lastShared = 0;
   document.addEventListener("visibilitychange", () => { if (document.hidden || state.walk || Date.now() - lastShared < 60000) return; lastShared = Date.now(); loadPauses().then(() => applyReset()).then(rs => { if (!rs && !$("#modal").classList.contains("open")) startupDigest(); else renderHome(); }).catch(() => {}); });
@@ -10496,7 +10567,7 @@ zones sûres ↑${Math.round(parseFloat(cs.paddingTop) || 0)} ↓${Math.round(pa
     RECORD_CS = n("recordCs", 50); DUO_PTS = n("duoCs", 15); PERFECT_WEEK = n("perfectCs", 30) / CS;
     try{ if (planLoaded) planMapsAll(); }catch(e){} };   // 🗺️ v4.9.12 : option « même plan partout » allumée / éteinte
   try{ applyOpts(); }catch(e){}
-  window.__wouaf = { goFromShortcut, nfcEnd, badgeTake, nfcAct, homeTick, propPill, getHomeAt: () => homeAt, sheetShortcut, wmodes, wmodeSet, musStep, musReplay, musBox, walkModesInit, elastTick, elastFix, elastLine, crocCheck, crocHit, wmodesHTML, getMaxAway: () => maxAway, setMaxAway: v => { maxAway = v; }, setT0: v => { t0 = v; }, introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame, gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, showWelcome2, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers };
+  window.__wouaf = { macSync, macCfg, sheetMac, sheetSupMenu, goFromShortcut, nfcEnd, badgeTake, nfcAct, homeTick, propPill, getHomeAt: () => homeAt, sheetShortcut, wmodes, wmodeSet, musStep, musReplay, musBox, walkModesInit, elastTick, elastFix, elastLine, crocCheck, crocHit, wmodesHTML, getMaxAway: () => maxAway, setMaxAway: v => { maxAway = v; }, setT0: v => { t0 = v; }, introPlay: () => { introRun = null; return introPlay(); }, introState: () => introRun ? (introRun.done ? 'fin' : 'joue') : (introPending ? 'attend' : 'non'), introMaybe, skyPlay, skyPick, skyCount: () => skyList.length, nightF, setNf: v => { nfOver = v; }, planLamps: () => planLamps().length, nightDemo, partyOn: () => !!(planFx.party && performance.now() < planFx.party.end), planSun, recale: () => recale(), recaleN: () => recale.n || 0, decPick, openDash, supAuth, dailyPop, tabGo, fxQuartier, fxMyst, fxCrown, fxCrownMaybe, fxAfterWalk, palierOf, getMv: () => mv, getMiniView: () => miniView, mvHome, mvInfo, planFxFresh: () => planFx.fresh, planAnimStop: () => { cancelAnimationFrame(planRaf); planRaf = 0; }, planAnimOn: () => !!planRaf, cellOf, mystToday, mystLive, mystCheck, planLoops, planTraceIdx, partyBox, planMap, planMapsAll, planTileDraw, planFetch, planLoad, planPct, planUse, sheetPlan, getPlan: () => PLAN, planPhase, demoSet, demoOn, demoBuild, sheetDemo, rawTraces, fx3dLoad, fxChest, fxWalk, fxYear, fxYearWalks, fxYearMaybe, fxFake, fxDemo, reliefTick, renderG1, lotLine, fogClear, fogBtnSync, placeHome, wxStart, wxKindNow, renderHier, dayNum, sheetRoxyOpen: () => sheetRoxy(), enqStart, enqTick, enqEnd, enqVerdict, sheetEnquetes, enqCardHTML, enqWhat, enqNear, enqDir, enqPauseToggle, enqOn, getEnq: () => enq, enqShift: m => { if (enq.live) enq.live.t0 -= m * 60000; }, getEnqWant: () => enqWant, enqMode, enqEps: () => ENQ_EPS, enqLocked, sheetChat, chatAnswer, chatSectors, confetti, xmasOn, roxyHTML, sheetOptions, opt, applyOpts, shortVp, miniTapPlace, duelPreview, switchTab, screenDiag, diagOn, sheetSurprises, surpPlay, surpOpenScenes, surpBackScenes, surpReadScenes, surpOpenMaybe, surpBackMaybe, surpTheme, popJudge, startQuestion, proposeRoutes, propShow, propClose, propDur, sheetRanks, sheetBills, rankTileHTML, crownWatch, wearCrown, sheetSupPhones, sheetSupMenu, accGate, sheetAccount, sheetAccounts, accSupCreate, getAcc: () => acc, nm, myName, renderEvDeco, aventSoon, sheetEvents, aventOpen, aventState, aventPlan, aventDayNum, aventDefiCheck, aventTotal, aventScene, dailyPopMaybe, dayFine, unsentRecaps, unsentCard, markSent, recapNudge, waSentList, showRecapSheet, silverCheck, silverLive, sheetSilver, billsTick, objVal, objScale, honorsCard, sheetPalmares, funnyLines, fetchHonors, startupDigest, startGps, gpsCheck, finishWalk, saveTrace, fogData, getTraces, openExplore, closeExplore, liveMoney, renderProg, ensureGame, snapshot, fogStats, chestChance, showChest, finishGame, gameFix, renderShop, getGame: () => game, getGw: () => gw, newShare, checkHome, chooseRoute, backToWalk, cancelWalk, persist, renderLog, exportCsv, backupLog, purgeLog, map, state, setStart, generate, findPlaces, ideasFor, startWalk, stopWalk, getLog, packRecap, unpackRecap, encPoly, decPoly, recapText, showRecapPage, onFix, motivLines, defiOf, weekStats, offerWeek, pushStateData, savePhoto, fillGallery, openRappels, getRap: () => rap, renderHome, processMalus, loadPauses, sheetOuts, backupNow, applyAdjust, openRestore, openAdjust, seasonEvent, isBday, malusIn, shortMalus, weekHunt, mood, monthCard, addMoney, paceAllowed, chestValue, EXPRESS, sheetJournal, sheetWalk, sheetWeekWalks, checkForgot, stillSince, getTrack: () => track, sheetTreasure, sheetChest, openHuntAdmin, applyFamilyHome, sendCloud, publishHunt, queueWalk, flushWalks, pocketOn, pocketOff, setPauses: p => { pauses = p; }, openSuper, streakAlive, applyReset, applyVoid, fetchAdjust, openReset, openMenu, huntCheck, syncHunt, isTester, supToken, autoClaim, sendUsage, askProfile, shadowCheck, getShadow: () => shadow, sheetDuels, sheetDuelNew, loadDuels, duelCards, getDuelData: () => duelData, showWelcome2, missions, spawnTrail, flairTick, eggOpen, fitHome, drawMiniMap, openRoxyMenu, sheetHelp, getWx: () => wx, setWx: v => { wx = v; }, sheetHeat, heatData, sheetCopains, copains, copAdd, weekPayRoll, paydayCardData, moneyAll, chestCloud, huntCloud, soundOn, setSound, careBox, roxyNumbers };
 })();
 </script>
 </body>

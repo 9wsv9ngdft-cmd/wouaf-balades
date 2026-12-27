@@ -1188,3 +1188,16 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   petit serveur à part dans l'écran, qui envoie la mémoire d'image telle quelle (`/image`, RGB565, 768 Ko, 3 à 5 s par image en Wi-Fi, seulement si quelqu'un regarde ; pause après 10 min) et rejoue toucher / glisser (`POST /geste?x0,y0,x1,y1,ms`, en-tête `X-Ecran`).
   Écran éteint : image assombrie, le premier toucher le rallume (la vraie lumière aussi). Sur ordinateur, l'image vient de `/tmp/fb.raw`.
 - Test : `tests/brief.test.mjs`.
+
+## Version 4.9.26 « Croquette » (APP_NUM 64, libellé 4.9.26 ; « Ok » d'Éric le 27/12 à 18 h 04 et essai réussi à 18 h 22, avec et sans Internet ; l'accord « Vas-y » d'Éric est demandé avant la mise en ligne)
+- 🏠 **Le Mac de la maison garde aussi les balades** (Éric, 27/12 : données chez lui, et ne plus dépendre d'Internet), **en plus** du Worker, qui ne change pas. Seulement sur un téléphone relié :
+  Superviseur › 🏠 Mac de la maison (`sheetMac`, adresse `….local` à coller), clé `wouaf-mac` = `{ host, tel, at, n, tr }`. Sans adresse, l'app ne cherche rien : rien ne change pour les autres.
+- `macSync` (ouverture, retour dans l'app, 3 s après une balade ; jamais pendant) : demande ce que le Mac a déjà (`/wouaf/etat`), envoie ce qui manque (`/wouaf/garder`) : chemins `wouaf-traces`, carnet **avec les trajets**
+  (renvoyé s'il change : balade annulée), jeu et tirelire. Dehors, le Mac ne répond pas : silence, nouvel essai à la prochaine ouverture. `tel` = numéro secret du téléphone ; aucun trajet ne ressort du Mac.
+- Mac : `mac/wouaf/serveur.py` (https 8443, page d'aide 8100, SQLite `~/.wouaf-maison/wouaf.db`, LaunchAgent `fr.maison.wouaf`, `sh mac/wouaf/installer.sh`) ; copie chaque jour dans `copies/` (30 jours) et sur une clé USB
+  si son nom est dans `~/.wouaf-maison/cle.txt` et qu'elle est branchée. La remise à zéro de l'app n'efface rien sur le Mac.
+- 🔐 L'iPhone refuse une page https qui écrit en http : certificat maison (`certificat.sh`), valable pour le seul nom du Mac, clé d'autorité détruite, installé une fois par iPhone. **Celui de l'essai finit le 27/03/2027 :
+  en faire un durable avant de passer à la famille.** L'adresse du Mac n'est pas écrite dans l'app (dépôt public).
+- Étapes suivantes, chacune avec l'accord d'Éric : la famille (réécrire alors `PRIVACY_TXT`, qui dit que les trajets ne quittent jamais le téléphone), app qui s'ouvre sans Internet, partie Wouaf du Worker sur le Mac ; ne pas éteindre
+  le Worker (brief, douches, météo, radio).
+- Tests : `tests/wouaf_mac_test.py` (Mac), `tests/e2e_v82.py` (navigateur).
