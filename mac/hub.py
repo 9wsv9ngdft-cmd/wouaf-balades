@@ -5,7 +5,8 @@ Le raccourci de l'iPhone envoie l'agenda (POST /agenda), l'écran le lit (GET /a
 rien ne part sur Internet. Python seul, sans rien à installer. Pour changer d'ordinateur : copier ce fichier et installer-hub.sh.
 
 Format accepté : du texte, un rendez-vous par ligne ou séparés par « || », l'heure au début si elle existe (« 09:00 Dentiste »).
-Un envoi remplace le précédent. Le lendemain, l'ancien agenda n'est plus montré.
+Un envoi sans date ne concerne que le jour même. Le script de l'iPhone (iphone/agenda-ecran.js) envoie deux semaines d'un coup,
+{"jours": {"2026-12-28": ["09:00 Dentiste"], "2026-12-29": []}} : un matin sans envoi ne vide pas l'écran.
 
 Oiseaux (BirdNET-Go, sur ce même Mac ; ffmpeg, déjà installé pour lui) :
   GET  /oiseaux.json?r=jour&o=0         vue d'ensemble : jour, semaine, mois ou annee ; o=1 : la période d'avant
@@ -37,7 +38,8 @@ from urllib.parse import parse_qs, quote, urlsplit, urlunsplit
 
 PORT = int(os.environ.get("HUB_PORT", "8095"))
 FILE = os.path.expanduser(os.environ.get("HUB_FILE", "~/.ecran-hub/agenda.json"))
-MAX = 8000
+MAX = 60_000
+DAYS = 31
 BIRDNET = os.environ.get("HUB_BIRDNET", "http://127.0.0.1:8080/api/v2")
 CAMERA = os.environ.get("HUB_CAMERA", "http://oiseaux.local/photo.jpg")
 PHOTOS = os.path.join(os.path.dirname(FILE), "photos")
@@ -70,23 +72,47 @@ def parse(text):
     return out[:20]
 
 
-def read():
+def stored():
+    """Les jours connus {« 2026-12-28 »: [rendez-vous]} et le jour du dernier envoi."""
     try:
         with open(FILE, encoding="utf-8") as f:
             data = json.load(f)
-    except (OSError, ValueError):
-        data = {}
-    if data.get("day") != date.today().isoformat():
-        return {"old": True, "l": []}
-    return {"old": False, "l": data["l"]}
+        if "days" in data:
+            return data["days"], data["day"]
+        return {data["day"]: data["l"]}, data["day"]  # fichier d'avant : un seul jour
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}, None
 
 
-def save(items):
+def read(today=None):
+    today = today or date.today()
+    days, sent = stored()
+    items = days.get(today.isoformat())
+    # age : jours écoulés depuis le dernier envoi, pour ne pas montrer un vieil agenda comme s'il était à jour
+    age = max(0, (today - date.fromisoformat(sent)).days) if sent else None
+    return {"old": items is None, "l": items or [], "age": age}
+
+
+def save(new, today=None):
+    """Remplace les jours reçus, garde les autres jours à venir."""
+    today = (today or date.today()).isoformat()
+    days = {d: items for d, items in {**stored()[0], **new}.items() if d >= today}
+    days = dict(sorted(days.items())[:DAYS])
     os.makedirs(os.path.dirname(FILE), mode=0o700, exist_ok=True)
     tmp = FILE + ".tmp"
     with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump({"day": date.today().isoformat(), "l": items}, f, ensure_ascii=False)
+        json.dump({"day": today, "days": days}, f, ensure_ascii=False)
     os.replace(tmp, FILE)
+
+
+def received(value):
+    """Ce qu'envoie l'iPhone -> {jour: [rendez-vous]} ; sans date, c'est pour aujourd'hui."""
+    if isinstance(value, dict) and "jours" in value:
+        # date.fromisoformat refuse une date mal écrite (ValueError)
+        return {date.fromisoformat(d).isoformat(): parse("\n".join(map(str, items))) for d, items in value["jours"].items()}
+    value = value.get("agenda", "") if isinstance(value, dict) else value
+    text = "\n".join(map(str, value)) if isinstance(value, list) else str(value or "")
+    return {date.today().isoformat(): parse(text)}
 
 
 def download(url, limit=20_000_000):
@@ -432,16 +458,12 @@ class Hub(BaseHTTPRequestHandler):
         if not 0 <= size <= MAX:
             return self.reply(413, {"error": "trop long"})
         text = self.rfile.read(size).decode("utf-8", "replace")
-        if "json" in (self.headers.get("Content-Type") or ""):
-            try:
-                value = json.loads(text)
-                value = value.get("agenda", "") if isinstance(value, dict) else value
-                text = "\n".join(map(str, value)) if isinstance(value, list) else str(value or "")
-            except ValueError:
-                return self.reply(400, {"error": "json"})
-        items = parse(text)
-        save(items)
-        self.reply(200, {"ok": True, "n": len(items)})
+        try:
+            days = received(json.loads(text) if "json" in (self.headers.get("Content-Type") or "") else text)
+        except (ValueError, TypeError, AttributeError):
+            return self.reply(400, {"error": "json"})
+        save(days)
+        self.reply(200, {"ok": True, "n": sum(map(len, days.values())), "jours": len(days)})
 
     def log_message(self, *args):
         pass  # aucun rendez-vous ni aucune adresse dans un journal

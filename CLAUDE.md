@@ -1139,7 +1139,8 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   Oiseaux : lus par l'écran directement sur le Mac (BirdNET-Go, `mac:` en haut du YAML), jamais par le Worker.
 - Onglet **Journée** (26/12, 1 h 45) : 🚌 TUVIM Épinettes aux arrêts Émile Duployé et Parc Henri Barbusse, vers Mairie d'Issy (choix d'Éric) : `GET /brief/bus.json` = horaires `data/bus.json` du briefing
   (`scripts/update_bus.py`, refait par son Action) + direct Zenbus (GTFS-RT). 📅 agenda : `mac/hub.py` sur le Mac (port 8095, `mac/installer-hub.sh`), rempli par un raccourci iPhone (`POST /agenda`), lu par l'écran sur le Wi-Fi ;
-  **jamais par le Worker** (brief.json est public). Le Mac est le hub de la maison ; un autre ordinateur le remplacera peut-être : garder ce qui y tourne dans `mac/`.
+  **jamais par le Worker** (brief.json est public). 27/12 (Eric : pas de geste chaque matin) : le script Scriptable `iphone/agenda-ecran.js` envoie 14 jours d'un coup (`{ jours }`), le hub les garde ;
+  « reçu il y a N jours » dès 2 jours sans envoi. Le Mac n'a pas de compte iCloud, il ne peut pas lire le calendrier lui-même. Le Mac est le hub de la maison ; un autre ordinateur le remplacera peut-être : garder ce qui y tourne dans `mac/`.
 - Onglet **Tuiles** (26/12 au matin ; Eric : l'ancien accueil était « un peu morne », Roxy « beaucoup trop gros ») : celles de `ecran-maison.yaml` + Bus, Oiseaux, Avions ; 2 rangées de 4.
   **Seule la rangée du haut bouge** (retour d'Eric, 26/12 à 9 h 15) : une tuile à la fois grossit doucement, toutes les 5 s ; Roxy et Oiseaux toujours dedans, les deux autres selon l'heure
   (script `vitrine`, tableau `H` : matin avant 10 h / journée / soir dès 18 h) ; Roxy pas sortie depuis 8 h = en grand une fois sur deux. **La rangée du bas est fixe** (`B` : agenda, bus, météo, douches) ;
