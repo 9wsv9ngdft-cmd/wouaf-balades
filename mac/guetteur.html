@@ -32,13 +32,22 @@ figcaption small{display:block;color:var(--doux);font-size:15px}
 figcaption button{border:0;background:none;color:var(--rouge)}
 label{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px solid var(--trait)}
 input{width:24px;height:24px;accent-color:var(--vif)}
+#filmer{width:100%;min-height:54px;font-size:18px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:10px}
+#filmer::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--rouge)}
+#filmer.on{background:var(--rouge);border-color:var(--rouge);color:var(--carte)}
+#filmer.on::before{border-radius:3px;background:currentColor}
+#videos{display:grid;gap:14px}
+video{width:100%;aspect-ratio:4/3;display:block;background:#000}
+figcaption a{color:var(--vif);font-weight:600;text-decoration:none;padding:12px 6px}
 #tout{color:var(--rouge);margin-top:18px}
 </style>
 <h1>Dehors</h1>
 <p id="etat" role="status">Je regarde…</p>
 <div class="vue" id="vue"><img id="direct" alt="Ce que voit la caméra"><div id="grille"></div></div>
+<button id="filmer">Enregistrer</button>
 <div class="rang"><button id="pause"></button><button id="zones">Masquer des zones</button><button id="miroir">Retourner l'image</button></div>
 <p id="aide" hidden>Touche les cases à cacher, par exemple la rue ou chez le voisin. Elles ne sont ni regardées ni gardées en photo.</p>
+<div id="mesvideos" hidden><h2>Mes vidéos</h2><div id="videos"></div><p style="margin-top:10px">Elles restent sur le Mac jusqu'à ce que tu les effaces. « Garder » en met une copie sur ton iPhone.</p></div>
 <h2>Passages</h2>
 <div class="rang" id="filtres"></div>
 <p id="vide" hidden></p>
@@ -100,15 +109,39 @@ function passages() {
     return f;
   }));
 }
+let vuV = '';
+function film() {
+  const F = S.film, b = $('filmer');
+  const s = F.on ? F.depuis + Math.round((Date.now() - S.recu) / 1000) : 0;
+  b.className = F.on ? 'on' : '';
+  b.textContent = F.on ? `Arrêter, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'Enregistrer';
+  b.onclick = async () => { b.disabled = true; await envoyer('filmer', {on: !F.on}); setTimeout(charger, 2500); b.disabled = false; };
+}
+function videos() {
+  const cle = JSON.stringify(S.videos);
+  if (cle === vuV) return;
+  vuV = cle;
+  $('mesvideos').hidden = !S.videos.length;
+  $('videos').replaceChildren(...S.videos.map(r => {
+    const f = document.createElement('figure'), v = document.createElement('video'), c = document.createElement('figcaption'), s = document.createElement('span'), a = document.createElement('a'), b = bouton('Effacer');
+    v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = `video/${r.id}.mp4#t=0.1`;
+    s.textContent = quand(r.t);
+    a.textContent = 'Garder'; a.href = `video/${r.id}.mp4?garder`; a.download = '';
+    deuxFois(b, () => envoyer('effacer', {video: r.id}));
+    c.append(s, a, b); f.append(v, c);
+    return f;
+  }));
+}
 async function charger() {
-  try { S = await (await fetch('etat.json')).json(); }
+  try { S = await (await fetch('etat.json')).json(); S.recu = Date.now(); }
   catch { return alerte('Le Mac ne répond pas. Cette page marche seulement sur le Wi-Fi de la maison.'); }
   const R = S.reglages;
   const m = Math.ceil(R.pause / 60);
+  film(); videos();
   const puce = S.puce === null ? '' : ` Sa puce est à ${S.puce} °C.`;
   alerte((R.arret ? (S.puce >= 80 ? 'Arrêt : la caméra est trop chaude.' : "À l'arrêt. Touche « Reprendre » pour regarder à nouveau.")
     : m ? `En pause encore ${m > 90 ? Math.round(m / 60) + ' heures' : m + ' min'}. La caméra n'est pas regardée.`
-    : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.') + puce);
+    : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.') + puce + (S.film.erreur ? ' ' + S.film.erreur : ''));
   $('pause').textContent = m || R.arret ? 'Reprendre' : 'Pause 2 heures';
   $('pause').onclick = () => envoyer('reglages', {pause: m || R.arret ? 0 : 7200});
   $('miroir').onclick = () => envoyer('reglages', {miroir: !R.miroir}).then(image);
@@ -138,6 +171,7 @@ $('zones').onclick = () => {
 deuxFois($('tout'), () => envoyer('effacer', {tout: true}));
 const image = () => { if (!document.hidden) $('direct').src = 'camera.jpg?' + Date.now(); };
 setInterval(image, 2000);
+setInterval(() => { if (S && S.film.on) film(); }, 1000);
 setInterval(() => { if (!document.hidden) charger(); }, 10000);
 document.addEventListener('visibilitychange', () => { image(); if (!document.hidden) charger(); });
 image(); charger();

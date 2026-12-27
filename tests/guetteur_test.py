@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
@@ -213,6 +214,60 @@ class Page(unittest.TestCase):
         g_.heat(90, now)
         time.sleep(0.1)
         self.assertEqual(len(sent), 2)
+
+    def test_alerte_sur_l_ecran(self):
+        g_, now = g.Web.guard, time.time()
+        g_.push = lambda *a, **k: None
+        self.assertFalse(g_.camera(now)["pb"])  # vient de démarrer : on ne sait pas encore
+        self.assertTrue(g_.camera(now + 400)["pb"])
+        g_.heat(60, now)
+        self.assertEqual(self.ask("/ecran.json")[1]["camera"], {"pb": False, "oeil": True, "t": "Tout va bien, puce à 60 °C.\nElle surveille l'entrée."})
+        g_.heat(85, now)
+        self.assertIn("85 °C", g_.camera(now)["t"])
+        g_.heat(75, now)
+        self.assertTrue(g_.camera(now)["pb"])  # encore trop chaude
+        g_.heat(65, now)
+        c = g_.camera(now)
+        self.assertEqual((c["pb"], c["oeil"]), (False, False))  # arrêtée, mais plus en danger
+        self.assertIn("Plus de nouvelles depuis", g_.camera(now + 400)["t"])
+
+    def test_enregistrer(self):
+        """ffmpeg est remplacé par un petit programme qui attend « q » : la vraie commande est essayée à la main, avec une fausse caméra."""
+        g_ = g.Web.guard
+        fake = "import sys; f = open(sys.argv[1], 'wb'); sys.stdin.read(1); f.write(b'0123456789' * 200)"
+        g_.film.command = lambda host, sound, out: [sys.executable, "-c", fake, out]
+        with unittest.mock.patch.object(g, "ipv4", lambda u: "http://127.0.0.1:80/"):
+            self.assertTrue(self.ask("/filmer", {"on": True})[1]["on"])
+            self.assertTrue(self.ask("/ecran.json")[1]["film"])
+            time.sleep(1)
+            self.ask("/filmer", {"on": False})
+            for _ in range(50):
+                if not g_.film.job:
+                    break
+                time.sleep(0.1)
+            r = self.ask("/etat.json")[1]
+            self.assertEqual((r["film"]["on"], r["film"]["erreur"], len(r["videos"])), (False, "", 1))
+            path = f"/video/{r['videos'][0]['id']}.mp4"
+            for ask, want in (("bytes=0-1", (206, b"01")), ("bytes=1995-", (206, b"56789")), ("bytes=-3", (206, b"789")), ("bytes=5000-", (416, b""))):
+                q = urllib.request.Request(f"http://127.0.0.1:{self.srv.server_port}{path}", headers={"Range": ask})
+                try:
+                    with urllib.request.urlopen(q) as a:
+                        got = a.status, a.read()
+                except urllib.error.HTTPError as x:
+                    got = x.code, x.read()
+                self.assertEqual(got, want)
+            self.ask("/effacer", {"tout": True})
+            self.assertEqual(len(self.ask("/etat.json")[1]["videos"]), 1)  # « toutes les photos » ne touche pas les vidéos
+            # trop chaude : l'enregistrement s'arrête, et ne repart pas
+            self.ask("/filmer", {"on": True})
+            time.sleep(0.5)
+            g_.heat(85, time.time())
+            time.sleep(1)
+            self.assertFalse(g_.film.job)
+            self.assertIn("trop chaude", self.ask("/filmer", {"on": True})[1]["t"])
+            self.assertEqual(self.ask("/etat.json")[1]["film"]["on"], False)
+        self.ask("/effacer", {"video": r["videos"][0]["id"]})
+        self.assertNotIn(r["videos"][0]["id"], [v["id"] for v in self.ask("/etat.json")[1]["videos"]])
 
     def test_autre_site_refuse(self):
         self.assertEqual(self.ask("/etat.json", Host="pirate.example")[0], 403)
