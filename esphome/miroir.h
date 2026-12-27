@@ -140,7 +140,7 @@ static void tache(void *) {
       sockaddr_in ad{};
       ad.sin_family = AF_INET; ad.sin_addr.s_addr = htonl(INADDR_ANY); ad.sin_port = htons(PORT);
       int un = 1;
-      ecoute = socket(AF_INET, SOCK_STREAM, 0);
+      ecoute = ::socket(AF_INET, SOCK_STREAM, 0);
       if (ecoute >= 0) setsockopt(ecoute, SOL_SOCKET, SO_REUSEADDR, &un, sizeof un);
       if (ecoute < 0 || bind(ecoute, (sockaddr *) &ad, sizeof ad) || listen(ecoute, 2)) {
         if (ecoute >= 0) close(ecoute);
