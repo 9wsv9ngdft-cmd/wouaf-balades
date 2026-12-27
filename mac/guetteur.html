@@ -45,7 +45,7 @@ figcaption a{color:var(--vif);font-weight:600;text-decoration:none;padding:12px 
 <p id="etat" role="status">Je regarde…</p>
 <div class="vue" id="vue"><img id="direct" alt="Ce que voit la caméra"><div id="grille"></div></div>
 <button id="filmer">Enregistrer</button>
-<div class="rang"><button id="pause"></button><button id="zones">Masquer des zones</button><button id="miroir">Retourner l'image</button></div>
+<div class="rang"><button id="pause"></button><button id="prise"></button><button id="zones">Masquer des zones</button><button id="miroir">Retourner l'image</button></div>
 <p id="aide" hidden>Touche les cases à cacher, par exemple la rue ou chez le voisin. Elles ne sont ni regardées ni gardées en photo.</p>
 <div id="mesvideos" hidden><h2>Mes vidéos</h2><div id="videos"></div><p style="margin-top:10px">Elles restent sur le Mac jusqu'à ce que tu les effaces. « Garder » en met une copie sur ton iPhone.</p></div>
 <h2>Passages</h2>
@@ -139,11 +139,15 @@ async function charger() {
   const m = Math.ceil(R.pause / 60);
   film(); videos();
   const puce = S.puce === null ? '' : ` Sa puce est à ${S.puce} °C.`;
-  alerte((R.arret ? (S.puce >= 80 ? 'Arrêt : la caméra est trop chaude.' : "À l'arrêt. Touche « Reprendre » pour regarder à nouveau.")
+  alerte((R.debranchee && S.puce === null ? "Débranchée exprès : pas d'alerte sur l'écran. Je le verrai tout seul quand elle sera rallumée."
+    : R.debranchee ? 'Tu peux la débrancher.'
+    : R.arret ? (S.puce >= 80 ? 'Arrêt : la caméra est trop chaude.' : "À l'arrêt. Touche « Reprendre » pour regarder à nouveau.")
     : m ? `En pause encore ${m > 90 ? Math.round(m / 60) + ' heures' : m + ' min'}. La caméra n'est pas regardée.`
     : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.') + puce + (S.film.erreur ? ' ' + S.film.erreur : ''));
   $('pause').textContent = m || R.arret ? 'Reprendre' : 'Pause 2 heures';
   $('pause').onclick = () => envoyer('reglages', {pause: m || R.arret ? 0 : 7200});
+  $('prise').textContent = R.debranchee ? 'Elle est branchée' : 'Je la débranche';
+  $('prise').onclick = () => envoyer('reglages', {debranchee: !R.debranchee});
   $('miroir').onclick = () => envoyer('reglages', {miroir: !R.miroir}).then(image);
   $('ntfy').textContent = R.ntfy ? 'Dix minutes au moins entre deux alertes du même genre.' : "Les alertes ne sont pas encore reliées au téléphone.";
   $('alertes').replaceChildren(...Object.entries(S.noms).map(([k, n]) => {

@@ -1171,6 +1171,7 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   objet posé jusqu'à minuit) ; toucher l'allée = fiche. Test : `tests/guetteur_test.py` (numpy, pillow).
 - 🔴 **Alertes dessinées dans la maison** (27/12, demandé par Eric : « tous les trucs quand il y a une erreur ») : pastille rouge qui clignote sur l'appareil en panne (script `pannes`), sa fiche dit quoi ; touchée, elle reste rouge sans clignoter.
   Caméra (trop chaude, plus de nouvelles depuis 5 min), Mac, télé (sa télécommande), machine à laver (plus de watts depuis 10 min). **Tout nouvel appareil de la maison est dessiné, animé, et ajouté à `pannes`** (règle d'Eric).
+  🔌 Caméra débranchée exprès (27/12) : bouton « Je la débranche » de la page Dehors (`debranchee`) = pas de rouge ; s'efface tout seul quand elle répond de nouveau (ou après 15 min si elle n'a jamais été débranchée).
   Éteint ou arrêté exprès n'est pas une panne ; si tout le Mac se tait, lui seul clignote. Caméra dans l'arbre : reflet qui bouge = elle surveille. Phrases de la caméra : `Guard.camera()` de `mac/guetteur.py`.
 - 📺 Toucher la télé = chaîne, heure de fin, émission (`emission` de `/tele/etat.json`) ; seulement « allumée » si la télé ne les donne pas.
 - ⏺ **Enregistrer la caméra en un clic** (27/12, demandé par Eric) : page Dehors et fiche de la caméra dans la maison (`filmer`, `POST /filmer`). `Film` de `mac/guetteur.py` : ffmpeg, image + son, zones masquées noircies, 2 min au plus,
