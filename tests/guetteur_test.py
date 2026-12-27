@@ -149,9 +149,9 @@ class Page(unittest.TestCase):
         self.assertEqual([r["s"] for r in etat["l"]], ["depot", "personne"])
         self.assertEqual(self.ask(f"/photo/{a}.jpg")[1][:2], b"\xff\xd8")
         s = self.ask("/ecran.json")[1]
-        self.assertEqual((s["s"], s["colis"], s["n"]), ("personne", True, 1))
+        self.assertTrue(s["personne"]["age"] < 5 and s["colis"] and s["n"] == 1 and s["chat"] is None)
         self.event("repris")
-        self.assertFalse(self.ask("/ecran.json")[1]["colis"])
+        self.assertEqual(self.ask("/ecran.json")[1]["colis"], "")
         self.ask("/effacer", {"id": a})
         self.assertEqual(self.ask(f"/photo/{a}.jpg")[0], 404)
         self.ask("/effacer", {"tout": True})

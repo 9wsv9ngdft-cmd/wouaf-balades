@@ -287,7 +287,7 @@ class Store:
         with self.lock:
             if "id" not in e:
                 e["id"] = max(int(e["debut"] * 1000), self.events[-1]["id"] + 1 if self.events else 0)
-                self.events.append({"id": e["id"], "s": e["sorte"], "t": int(e["debut"])})
+                self.events.append({"id": e["id"], "s": e["sorte"], "t": int(e["debut"]), "fin": int(e["fin"])})
             row = next((r for r in self.events if r["id"] == e["id"]), None)
             if row is None:  # effacé pendant le passage
                 return
@@ -407,19 +407,15 @@ def lan_ip():
 
 
 def screen(store, now):
-    """Pour l'écran de la maison : le dernier passage qui compte, et un objet posé aujourd'hui et pas repris."""
-    rows = store.events
-    last = next((r for r in reversed(rows) if r["s"] in ("personne", "chat", "chien", "animal")), None)
+    """Pour l'écran de la maison : le dernier passage de chaque sorte, et un objet posé aujourd'hui et pas repris."""
+    rows, today = store.events, datetime.fromtimestamp(now).date()
+    out = {"n": sum(r["s"] == "personne" and datetime.fromtimestamp(r["t"]).date() == today for r in rows)}
+    for kind in ("personne", "chat", "animal"):
+        last = next((r for r in reversed(rows) if r["s"] == kind), None)
+        out[kind] = {"age": int(now - last["fin"]), "h": hour(last["t"])} if last else None  # âge en secondes
     left = next((r for r in reversed(rows) if r["s"] in ("depot", "repris")), None)
-    today = datetime.fromtimestamp(now).date()
-    return {
-        "s": last["s"] if last else "",
-        "il_y_a": int(now - last.get("fin", last["t"])) if last else -1,
-        "h": hour(last["t"]) if last else "",
-        "colis": bool(left and left["s"] == "depot" and datetime.fromtimestamp(left["t"]).date() == today),
-        "colis_h": hour(left["t"]) if left else "",
-        "n": sum(r["s"] == "personne" and datetime.fromtimestamp(r["t"]).date() == today for r in rows),
-    }
+    out["colis"] = hour(left["t"]) if left and left["s"] == "depot" and datetime.fromtimestamp(left["t"]).date() == today else ""
+    return out
 
 
 class Web(BaseHTTPRequestHandler):
