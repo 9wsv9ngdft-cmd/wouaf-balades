@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dehors">
+<title>Dehors</title>
+<style>
+:root{--fond:#eef1ea;--carte:#fbfcf8;--encre:#26302a;--doux:#5c6860;--vif:#2f6d52;--trait:#d5dcd0;--rouge:#a83c2c;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--fond:#121815;--carte:#1c2420;--encre:#e9eee6;--doux:#a6b3aa;--vif:#7cc7a2;--trait:#313c36;--rouge:#ef9484}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 32px);background:var(--fond);color:var(--encre);font:17px/1.45 -apple-system,system-ui,sans-serif}
+h1{font:600 30px/1.15 ui-rounded,-apple-system,sans-serif;margin:0}
+h2{font:600 20px/1.2 ui-rounded,-apple-system,sans-serif;margin:30px 0 10px}
+p{margin:4px 0 12px;color:var(--doux)}
+.vue{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#000;margin:14px 0 10px}
+.vue img{width:100%;height:100%;object-fit:contain;display:block}
+#grille{position:absolute;inset:0;display:none;grid-template:repeat(6,1fr)/repeat(8,1fr)}
+.choix #grille{display:grid}
+#grille button{border:1px solid #fff5;border-radius:0;background:none;padding:0;min-height:0}
+#grille [aria-pressed=true]{background:#000c}
+button{font:600 16px/1.2 -apple-system,system-ui,sans-serif;color:var(--encre);background:var(--carte);border:1px solid var(--trait);border-radius:12px;min-height:44px;padding:8px 14px}
+button.fort{background:var(--vif);border-color:var(--vif);color:var(--carte)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--vif);outline-offset:2px}
+.rang{display:flex;flex-wrap:wrap;gap:8px}
+#liste{display:grid;gap:14px}
+figure{margin:0;background:var(--carte);border-radius:16px;overflow:hidden}
+figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#0002}
+figcaption{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px}
+figcaption span{flex:1}
+figcaption small{display:block;color:var(--doux);font-size:15px}
+figcaption button{border:0;background:none;color:var(--rouge)}
+label{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px solid var(--trait)}
+input{width:24px;height:24px;accent-color:var(--vif)}
+#tout{color:var(--rouge);margin-top:18px}
+</style>
+<h1>Dehors</h1>
+<p id="etat" role="status">Je regarde…</p>
+<div class="vue" id="vue"><img id="direct" alt="Ce que voit la caméra"><div id="grille"></div></div>
+<div class="rang"><button id="pause"></button><button id="zones">Masquer des zones</button></div>
+<p id="aide" hidden>Touche les cases à cacher, par exemple la rue ou chez le voisin. Elles ne sont ni regardées ni gardées en photo.</p>
+<h2>Passages</h2>
+<div class="rang" id="filtres"></div>
+<p id="vide" hidden></p>
+<div id="liste" style="margin-top:12px"></div>
+<h2>M'avertir sur l'iPhone</h2>
+<p id="ntfy"></p>
+<div id="alertes"></div>
+<p style="margin-top:14px">Les photos restent sur le Mac et s'effacent au bout de 7 jours. L'alerte envoyée au téléphone ne contient pas de photo.</p>
+<button id="tout">Effacer toutes les photos</button>
+<script>
+const $ = id => document.getElementById(id);
+let S, filtre = '', vu = '';
+const FILTRES = {'': 'Tout', personne: 'Personnes', depot: 'Colis et objets', bete: 'Animaux'};
+const garde = r => !filtre || r.s === filtre || (filtre === 'depot' && r.s === 'repris') || (filtre === 'bete' && !['personne', 'depot', 'repris'].includes(r.s));
+const quand = t => {
+  const d = new Date(t * 1000), h = d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0');
+  const j = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return (j === 0 ? "Aujourd'hui" : j === 1 ? 'Hier' : d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'})) + ', ' + h;
+};
+async function envoyer(chemin, corps) {
+  try {
+    const r = await fetch(chemin, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps)});
+    if (!r.ok) throw 0;
+  } catch { alerte("Ça n'a pas marché. Vérifie que tu es sur le Wi-Fi de la maison."); }
+  await charger();
+}
+const alerte = t => { $('etat').textContent = t; };
+function bouton(texte, faire, appuye) {
+  const b = document.createElement('button');
+  b.textContent = texte;
+  b.onclick = faire;
+  if (appuye !== undefined) { b.setAttribute('aria-pressed', appuye); b.className = appuye ? 'fort' : ''; }
+  return b;
+}
+function deuxFois(b, faire) {
+  b.onclick = () => {
+    if (b.dataset.sur) return faire();
+    const avant = b.textContent;
+    b.dataset.sur = 1; b.textContent = 'Toucher encore pour effacer';
+    setTimeout(() => { delete b.dataset.sur; b.textContent = avant; }, 4000);
+  };
+}
+function passages() {
+  const cle = filtre + JSON.stringify(S.l);
+  if (cle === vu) return;
+  vu = cle;
+  $('filtres').replaceChildren(...Object.entries(FILTRES).map(([k, n]) => bouton(n, () => { filtre = k; passages(); }, k === filtre)));
+  const l = S.l.filter(garde);
+  $('vide').hidden = l.length > 0;
+  $('vide').textContent = S.l.length ? 'Rien de ce genre ces 7 derniers jours.' : "Personne n'est encore passé. Le premier passage s'affichera ici, avec sa photo.";
+  $('liste').replaceChildren(...l.map(r => {
+    const f = document.createElement('figure'), i = new Image(), c = document.createElement('figcaption'), s = document.createElement('span'), q = document.createElement('small');
+    i.loading = 'lazy'; i.alt = r.nom; i.src = `photo/${r.id}.jpg?${r.fin}`;
+    s.textContent = r.n > 1 && r.s === 'personne' ? `${r.n} personnes sont passées` : r.nom;
+    q.textContent = quand(r.t);
+    const b = bouton('Effacer');
+    deuxFois(b, () => envoyer('effacer', {id: r.id}));
+    s.append(q); c.append(s, b); f.append(i, c);
+    return f;
+  }));
+}
+async function charger() {
+  try { S = await (await fetch('etat.json')).json(); }
+  catch { return alerte('Le Mac ne répond pas. Cette page marche seulement sur le Wi-Fi de la maison.'); }
+  const R = S.reglages;
+  const m = Math.ceil(R.pause / 60);
+  alerte(m ? `En pause encore ${m > 90 ? Math.round(m / 60) + ' heures' : m + ' min'}. La caméra n'est pas regardée.`
+    : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.');
+  $('pause').textContent = m ? 'Reprendre' : 'Pause 2 heures';
+  $('pause').onclick = () => envoyer('reglages', {pause: m ? 0 : 7200});
+  $('ntfy').textContent = R.ntfy ? 'Dix minutes au moins entre deux alertes du même genre.' : "Les alertes ne sont pas encore reliées au téléphone.";
+  $('alertes').replaceChildren(...Object.entries(S.noms).map(([k, n]) => {
+    const l = document.createElement('label'), i = document.createElement('input');
+    i.type = 'checkbox'; i.checked = R.alertes[k];
+    i.onchange = () => envoyer('reglages', {alertes: {[k]: i.checked}});
+    l.append(n, i);
+    return l;
+  }));
+  $('grille').replaceChildren(...Array.from({length: S.zones[0] * S.zones[1]}, (_, k) => {
+    const b = document.createElement('button'), mis = R.masque.includes(k);
+    b.setAttribute('aria-pressed', mis);
+    b.setAttribute('aria-label', `Case ${k + 1}`);
+    b.onclick = () => envoyer('reglages', {masque: mis ? R.masque.filter(x => x !== k) : [...R.masque, k]});
+    return b;
+  }));
+  passages();
+}
+$('zones').onclick = () => {
+  const on = $('vue').classList.toggle('choix');
+  $('zones').textContent = on ? 'Terminé' : 'Masquer des zones';
+  $('zones').className = on ? 'fort' : '';
+  $('aide').hidden = !on;
+};
+deuxFois($('tout'), () => envoyer('effacer', {tout: true}));
+const image = () => { if (!document.hidden) $('direct').src = 'camera.jpg?' + Date.now(); };
+setInterval(image, 2000);
+setInterval(() => { if (!document.hidden) charger(); }, 10000);
+document.addEventListener('visibilitychange', () => { image(); if (!document.hidden) charger(); });
+image(); charger();
+</script>
+</html>

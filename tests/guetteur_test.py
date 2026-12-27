@@ -1,0 +1,192 @@
+"""python3 tests/guetteur_test.py (il faut numpy et pillow ; le modèle d'image n'est pas nécessaire)."""
+
+import json
+import os
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mac"))
+import guetteur as g
+
+rng = np.random.default_rng(1)
+DECOR = np.kron(rng.integers(60, 170, (30, 40, 3)), np.ones((20, 20, 1))).astype(np.int16)
+
+
+def scene(person=None, parcel=None, light=0):
+    """Un jardin 800 × 600, un peu de bruit, avec ou sans quelqu'un."""
+    a = np.clip(DECOR + light + rng.integers(-5, 6, DECOR.shape), 0, 255).astype(np.uint8)
+    im = Image.fromarray(a)
+    d = ImageDraw.Draw(im)
+    if parcel:
+        d.rectangle((parcel, 450, parcel + 90, 520), fill=(225, 190, 130))
+    if person is not None:
+        d.rectangle((person, 200, person + 120, 540), fill=(20, 20, 30))
+    im.person = person
+    return im
+
+
+def eye(im):
+    """Fausse reconnaissance : la vraie position de la personne."""
+    return [] if im.person is None else [("personne", 0.9, (im.person / 800, 200 / 600, (im.person + 120) / 800, 540 / 600))]
+
+
+class Passages(unittest.TestCase):
+    def setUp(self):
+        self.t, self.started, self.ended = 1_800_000_000.0, [], []
+        self.w = g.Watcher(lambda im: self.eye(im), self.start, self.ended.append)
+        self.eye = eye
+
+    def start(self, e):
+        e["id"] = len(self.started)
+        self.started.append(e)
+
+    def play(self, seconds, **k):
+        for _ in range(int(seconds / 1.5)):
+            self.w.see(scene(**k), self.t)
+            self.t += 1.5
+
+    def kinds(self):
+        return [e["sorte"] for e in self.started]
+
+    def test_personne(self):
+        self.play(60)
+        for x in range(0, 700, 60):
+            self.play(1.5, person=x)
+        self.play(60)
+        self.assertEqual(self.kinds(), ["personne"])
+        self.assertEqual(len(self.ended), 1)
+
+    def test_deux_passages(self):
+        self.play(60)
+        for _ in range(2):
+            self.play(9, person=300)
+            self.play(60)
+        self.assertEqual(self.kinds(), ["personne", "personne"])
+
+    def test_colis_depose_puis_repris(self):
+        self.play(60)
+        self.play(9, person=300)
+        self.play(90, parcel=330)
+        self.assertEqual(self.kinds(), ["personne", "depot"])
+        self.play(9, person=300, parcel=330)
+        self.play(90)
+        self.assertEqual(self.kinds(), ["personne", "depot", "personne", "repris"])
+
+    def test_colis_loin_de_la_personne_ignore(self):
+        self.play(60)
+        self.play(9, person=0)
+        self.play(60, parcel=650)
+        self.assertEqual(self.kinds(), ["personne"])
+
+    def test_lumiere(self):
+        self.play(60)
+        self.play(9, person=300)
+        self.play(60, light=18)
+        self.assertEqual(self.kinds(), ["personne"])
+
+    def test_statue_du_decor(self):
+        self.play(60)
+        self.eye = lambda im: [("personne", 0.6, (0.7, 0.3, 0.8, 0.6))]
+        self.w.last = None
+        self.play(30)
+        self.assertEqual(self.kinds(), [])
+
+    def test_apparition_douteuse(self):
+        self.play(60)
+        self.eye = lambda im: [("personne", 0.5, eye(im)[0][2])] if im.person is not None else []
+        self.play(1.5, person=300)
+        self.play(30)
+        self.assertEqual(self.kinds(), [])
+
+
+class Page(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.store = g.Store(self.dir.name)
+        self.guard = g.Web.guard = g.Guard(self.store, eye)
+        self.sent = []
+        self.guard.alert = lambda url, kind, t: self.sent.append(kind)
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), g.Web)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        self.dir.cleanup()
+
+    def ask(self, path, body=None, **headers):
+        if body is not None:
+            headers.setdefault("Content_Type", "application/json")
+        req = urllib.request.Request(f"http://127.0.0.1:{self.srv.server_port}{path}", None if body is None else json.dumps(body).encode(), {k.replace("_", "-"): v for k, v in headers.items()})
+        try:
+            with urllib.request.urlopen(req) as r:
+                raw = r.read()
+                return r.status, json.loads(raw) if "json" in r.headers["Content-Type"] else raw
+        except urllib.error.HTTPError as e:
+            e.close()
+            return e.code, None
+
+    def event(self, kind, t=None):
+        t = t or time.time()
+        e = {"sorte": kind, "debut": t, "fin": t, "n": 1, "image": scene()}
+        self.guard.start(e)
+        return e["id"]
+
+    def test_passage_photo_effacer(self):
+        a, b = self.event("personne"), self.event("depot")
+        self.assertNotEqual(a, b)
+        etat = self.ask("/etat.json")[1]
+        self.assertEqual([r["s"] for r in etat["l"]], ["depot", "personne"])
+        self.assertEqual(self.ask(f"/photo/{a}.jpg")[1][:2], b"\xff\xd8")
+        s = self.ask("/ecran.json")[1]
+        self.assertEqual((s["s"], s["colis"], s["n"]), ("personne", True, 1))
+        self.event("repris")
+        self.assertFalse(self.ask("/ecran.json")[1]["colis"])
+        self.ask("/effacer", {"id": a})
+        self.assertEqual(self.ask(f"/photo/{a}.jpg")[0], 404)
+        self.ask("/effacer", {"tout": True})
+        self.assertEqual((self.ask("/etat.json")[1]["l"], os.listdir(self.store.photos)), ([], []))
+
+    def test_vieux_passages_effaces(self):
+        old = self.event("personne", time.time() - 8 * 86400)
+        self.event("chat")
+        self.assertEqual([r["s"] for r in self.store.events], ["chat"])
+        self.assertFalse(os.path.exists(self.store.photo(old)))
+
+    def test_alertes(self):
+        self.store.set["ntfy"] = "https://exemple.invalid/secret"
+        now = time.time()
+        for dt in (0, 60, 700):
+            self.event("personne", now + dt)
+        self.event("chien")  # Roxy : pas d'alerte au départ
+        self.event("depot")
+        time.sleep(0.2)
+        self.assertEqual(sorted(self.sent), ["depot", "personne", "personne"])
+        self.assertNotIn("secret", json.dumps(self.ask("/etat.json")[1]))
+
+    def test_reglages(self):
+        r = self.ask("/reglages", {"alertes": {"chien": True, "x": True}, "masque": [0, 0, 99, "a"], "pause": 60, "ntfy": "http://pirate"})[1]
+        self.assertTrue(r["alertes"]["chien"] and "x" not in r["alertes"] and 50 < r["pause"] <= 60 and not r["ntfy"])
+        self.assertEqual(g.Store(self.dir.name).set["masque"], [0])
+        self.assertEqual(g.masked(scene(), [0]).getpixel((50, 50)), (0, 0, 0))
+
+    def test_autre_site_refuse(self):
+        self.assertEqual(self.ask("/etat.json", Host="pirate.example")[0], 403)
+        self.assertEqual(self.ask("/effacer", {"tout": True}, Origin="https://pirate.example")[0], 403)
+        self.assertEqual(self.ask("/effacer", {"tout": True}, Content_Type="text/plain")[0], 403)
+        self.assertEqual(self.ask("/photo/..%2f..%2freglages.json")[0], 404)
+        self.assertEqual(self.ask("/")[0], 200)
+
+
+if __name__ == "__main__":
+    unittest.main()
