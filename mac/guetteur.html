@@ -105,10 +105,12 @@ async function charger() {
   catch { return alerte('Le Mac ne répond pas. Cette page marche seulement sur le Wi-Fi de la maison.'); }
   const R = S.reglages;
   const m = Math.ceil(R.pause / 60);
-  alerte(m ? `En pause encore ${m > 90 ? Math.round(m / 60) + ' heures' : m + ' min'}. La caméra n'est pas regardée.`
-    : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.');
-  $('pause').textContent = m ? 'Reprendre' : 'Pause 2 heures';
-  $('pause').onclick = () => envoyer('reglages', {pause: m ? 0 : 7200});
+  const puce = S.puce === null ? '' : ` Sa puce est à ${S.puce} °C.`;
+  alerte((R.arret ? (S.puce >= 80 ? 'Arrêt : la caméra est trop chaude.' : "À l'arrêt. Touche « Reprendre » pour regarder à nouveau.")
+    : m ? `En pause encore ${m > 90 ? Math.round(m / 60) + ' heures' : m + ' min'}. La caméra n'est pas regardée.`
+    : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.') + puce);
+  $('pause').textContent = m || R.arret ? 'Reprendre' : 'Pause 2 heures';
+  $('pause').onclick = () => envoyer('reglages', {pause: m || R.arret ? 0 : 7200});
   $('miroir').onclick = () => envoyer('reglages', {miroir: !R.miroir}).then(image);
   $('ntfy').textContent = R.ntfy ? 'Dix minutes au moins entre deux alertes du même genre.' : "Les alertes ne sont pas encore reliées au téléphone.";
   $('alertes').replaceChildren(...Object.entries(S.noms).map(([k, n]) => {
