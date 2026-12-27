@@ -12,7 +12,7 @@ let total = 0;
 for (let i = 0; i < JOURS; i++) {
   const debut = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() + i);
   const fin = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() + i + 1);
-  const evts = (await CalendarEvent.between(debut, fin, [])).filter((e) => e.startDate < fin && e.endDate >= debut);
+  const evts = (await CalendarEvent.between(debut, fin, [])).filter((e) => e.startDate < fin && (e.startDate >= debut || e.endDate > debut));
   // 00:00 = toute la journée (aussi pour ce qui a commencé la veille)
   const lignes = evts.map((e) => {
     const h = e.isAllDay || e.startDate < debut ? "00:00" : `${deux(e.startDate.getHours())}:${deux(e.startDate.getMinutes())}`;
