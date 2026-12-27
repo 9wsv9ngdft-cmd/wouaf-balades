@@ -10,6 +10,8 @@ if [ "${1:-}" = arreter ]; then arreter $NOM; echo "Arrêté. Les balades resten
 PY=$(command -v python3) || { echo "Python 3 manque sur ce Mac."; exit 1; }
 MAC=$(scutil --get LocalHostName | tr 'A-Z' 'a-z').local
 mkdir -p "$DIR" "$HOME/Library/LaunchAgents"; chmod 700 "$DIR"
+# l'appli elle-même, si tout le dépôt est là (avant d'arrêter quoi que ce soit : si ça rate, rien n'a changé)
+if [ -f "$ICI/../../index.html" ]; then "$PY" "$ICI/fabriquer.py" "$ICI/../.." "$DIR/appli"; fi
 arreter $NOM; arreter $ESSAI   # l'essai du 27/12 utilisait les mêmes ports
 sleep 1
 for p in 8100 8443; do if lsof -nP -iTCP:$p -sTCP:LISTEN >/dev/null 2>&1; then echo "Le port $p est déjà pris."; exit 1; fi; done
@@ -33,4 +35,5 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST"
 sleep 2
 curl -fsS --cacert "$DIR/ca.crt" -H "Origin: https://9wsv9ngdft-cmd.github.io" -d '{"tel":"00000000000000000000000000000000"}' "https://$MAC:8443/wouaf/etat" && echo
 curl -fsS -o /dev/null "http://$MAC:8100/"
+if [ -d "$DIR/appli" ]; then curl -fsS -o /dev/null --cacert "$DIR/ca.crt" "https://$MAC:8443/"; fi
 echo "Prêt : https://$MAC:8443 · page d'aide : http://$MAC:8100"

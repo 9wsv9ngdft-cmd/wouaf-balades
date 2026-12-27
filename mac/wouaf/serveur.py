@@ -2,7 +2,8 @@
 """Wouaf Balades à la maison : garde les balades sur le Mac (hub), en plus de ce que l'appli faisait déjà.
 
   http  8100 : page d'aide (certificat à installer, adresse à copier), aucune donnée
-  https 8443 : POST /wouaf/etat   { tel } → ce que le Mac a déjà pour ce téléphone (numéros seulement)
+  https 8443 : GET  /             → l'appli entière (dossier appli/, fabriqué par fabriquer.py), gardée ensuite par le téléphone
+               POST /wouaf/etat   { tel } → ce que le Mac a déjà pour ce téléphone (numéros seulement)
                POST /wouaf/garder { tel, walker, traces, carnet, jeu, jour } → enregistre, renvoie les totaux
 
 `tel` = numéro secret tiré au hasard par chaque téléphone : sans lui, on ne peut rien lire, et aucun trajet ne ressort jamais d'ici.
@@ -25,6 +26,9 @@ DOSSIER = os.environ.get("WOUAF_DIR", os.path.expanduser("~/.wouaf-maison"))
 ORIGINE = os.environ.get("WOUAF_ORIGINE", "https://9wsv9ngdft-cmd.github.io")
 P_HTTP, P_HTTPS = int(os.environ.get("WOUAF_HTTP", 8100)), int(os.environ.get("WOUAF_HTTPS", 8443))
 BASE = os.path.join(DOSSIER, "wouaf.db")
+APPLI = os.path.join(DOSSIER, "appli")
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
+         ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2"}
 VOLUMES = os.environ.get("WOUAF_VOLUMES", "/Volumes")
 MAX = 3000000
 VERROU = threading.Lock()
@@ -41,7 +45,9 @@ code{display:block;padding:14px;border-radius:12px;background:#8882;font-size:17
 <h2>2. Installer</h2><p>Ouvre <b>Réglages</b>, touche <b>Profil téléchargé</b> tout en haut, puis <b>Installer</b>.</p>
 <h2>3. Faire confiance</h2><p>Réglages › <b>Général</b> › <b>Informations</b> › tout en bas <b>Réglages des certificats</b> : allume <b>Essai Wouaf</b>.</p>
 <h2>4. Copier l'adresse du Mac</h2><p>Garde le doigt dessus, puis « Copier » :</p><code>%s</code>
-<p style="margin-top:12px">Colle-la dans Wouaf Balades : Moi › Superviseur › Mac de la maison.</p></html>"""
+<p style="margin-top:12px">Colle-la dans Wouaf Balades : Moi › Superviseur › Mac de la maison.</p>
+<h2>Essai : l'appli entière sur le Mac</h2><a class="b" href="https://%s/">Ouvrir Wouaf Mac</a>
+<p style="margin-top:12px">Puis Partager › <b>Sur l'écran d'accueil</b>, et ouvre l'icône une fois ici, à la maison.</p></html>"""
 
 
 def ouvrir():
@@ -153,18 +159,35 @@ class Aide(Base):
             with open(os.path.join(DOSSIER, "ca.crt"), "rb") as f:
                 return self.rendre(200, f.read(), "application/x-x509-ca-cert")
         if self.path == "/":
-            return self.rendre(200, (AIDE % ("%s:%d" % (self.nom, P_HTTPS))).encode(), "text/html; charset=utf-8")
+            return self.rendre(200, (AIDE % (("%s:%d" % (self.nom, P_HTTPS),) * 2)).encode(), "text/html; charset=utf-8")
         self.rendre(404, b"", "text/plain")
 
 
 class Wouaf(Base):
     def json(self, code, o):
         self.rendre(code, json.dumps(o).encode(), "application/json", (
-            ("Access-Control-Allow-Origin", ORIGINE), ("Vary", "Origin"), ("Access-Control-Allow-Headers", "Content-Type"),
+            ("Access-Control-Allow-Origin", self.origine()), ("Vary", "Origin"), ("Access-Control-Allow-Headers", "Content-Type"),
             ("Access-Control-Allow-Methods", "POST"), ("Access-Control-Allow-Private-Network", "true")))
 
+    def origine(self):
+        """L'appli de GitHub, ou celle que le Mac sert lui-même."""
+        ici = "https://%s:%d" % (self.nom, P_HTTPS)
+        return ici if self.headers.get("Origin") == ici else ORIGINE
+
+    def do_GET(self):
+        nom = self.path.split("?")[0][1:] or "index.html"
+        typ = TYPES.get(os.path.splitext(nom)[1])
+        if not self.maison() or not typ or not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", nom):
+            return self.rendre(404, b"", "text/plain")
+        try:
+            with open(os.path.join(APPLI, nom), "rb") as f:
+                corps = f.read()
+        except OSError:
+            return self.rendre(404, b"", "text/plain")
+        self.rendre(200, corps, typ)
+
     def permis(self):
-        ok = self.maison() and self.headers.get("Origin") == ORIGINE
+        ok = self.maison() and self.headers.get("Origin") == self.origine()
         if not ok:
             self.close_connection = True
             self.json(403, {"error": "refus"})

@@ -1201,3 +1201,11 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - Étapes suivantes, chacune avec l'accord d'Éric : la famille (réécrire alors `PRIVACY_TXT`, qui dit que les trajets ne quittent jamais le téléphone), app qui s'ouvre sans Internet, partie Wouaf du Worker sur le Mac ; ne pas éteindre
   le Worker (brief, douches, météo, radio).
 - Tests : `tests/wouaf_mac_test.py` (Mac), `tests/e2e_v82.py` (navigateur).
+
+## 🏠 Wouaf entière servie par le Mac (essai, 27/12, demandé par Éric : « Je pensais que tout allait être sur le Mac »)
+- But final d'Éric : plus rien de Wouaf sur Internet. Essai **à côté** de l'appli actuelle : `https://<mac>.local:8443/`, icône « Wouaf Mac », vide au départ. L'appli de GitHub et le Worker ne changent pas.
+- `mac/wouaf/fabriquer.py` fabrique `~/.wouaf-maison/appli/` à partir de `index.html` (lancé par `installer.sh`, **à relancer après chaque changement de l'appli**) : bibliothèques et polices sur place, `PUSH_API` vide,
+  balades envoyées au Mac d'où vient la page, pas d'amendes pendant l'essai. Un remplacement introuvable arrête tout et le dit.
+- `appli-sw.js` : toute l'appli gardée dans le téléphone, **le téléphone d'abord** (l'ouverture n'attend jamais le Mac) ; nouvelle version prise à la maison (`?v=`). Météo, fond de carte et plan du quartier viennent encore d'Internet.
+- Pas encore : comptes, superviseur, famille, duels et trésor (sans Worker, cachés), reprise de l'historique de l'ancienne adresse, certificat durable.
+- Test : `tests/e2e_mac_appli.py` (vrai serveur, vrai https, Mac et Internet coupés).
