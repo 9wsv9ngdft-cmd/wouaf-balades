@@ -19,6 +19,8 @@ substitutions:
   tableau: "https://9wsv9ngdft-cmd.github.io/wouaf-balades/esphome/tableau/fonds"
   petits: "https://raw.githubusercontent.com/9wsv9ngdft-cmd/wouaf-balades/main/esphome/tableau/petits"
   code_wifi_secours: "bonjour-brief"   # affiché sur l'écran, sert seulement au réseau de réglage
+  prise_w: "sensor.machine_a_laver_puissance"       # prise de la machine à laver dans Home Assistant : watts du moment
+  prise_kwh: "sensor.machine_a_laver_energie"       # et son compteur d'énergie (kWh)
   cle: ""                              # seulement si le secret HOUSE_KEY existe un jour dans Cloudflare : la même clé
 
 esphome:
@@ -138,9 +140,10 @@ http_request:
   verify_ssl: false
   timeout: 15s
 
-# Home Assistant est facultatif : il donne seulement le thermomètre de dehors (Rubicson, 433 MHz) à la tuile Météo.
-# Sans lui, tout le reste marche et la tuile montre la température d'Internet.
+# Home Assistant est facultatif : il donne le thermomètre de dehors (Rubicson, 433 MHz) et la prise de la machine à laver.
+# Sans lui, tout le reste marche : température d'Internet, machine dessinée au repos. L'écran lit la prise, il ne la commande jamais.
 api:
+  id: ha
   reboot_timeout: 0s
   encryption:
 
@@ -158,7 +161,35 @@ sensor:
     on_value:
       - script.execute: tuile_meteo
 
+  - platform: homeassistant
+    id: lav_w
+    entity_id: ${prise_w}
+  - platform: homeassistant
+    id: lav_kwh
+    entity_id: ${prise_kwh}
+
 globals:
+  # 🧺 machine à laver : cycle en cours ou dernier cycle (heures en secondes ; gardés après une coupure de l'écran)
+  - id: lav_etat        # 0 au repos, 1 elle tourne, 2 elle s'est arrêtée
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: lav_debut
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: lav_fin         # dernière fois où elle consommait
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: lav_e0          # compteur au départ, puis à l'arrêt
+    type: float
+    restore_value: true
+    initial_value: "NAN"
+  - id: lav_e1
+    type: float
+    restore_value: true
+    initial_value: "NAN"
   - id: rappels         # tuiles à mettre en avant : 1 bit par tuile (0 Roxy, 1 Douches, 6 Agenda, 8 Bus)
     type: int
     restore_value: false
@@ -268,6 +299,9 @@ globals:
     initial_value: '""'
 
 interval:
+  - interval: 15s
+    then:
+      - script.execute: machine
   - interval: 15min
     startup_delay: 20s
     then:
@@ -674,6 +708,7 @@ script:
             lv_obj_set_style_image_recolor(o, lv_color_hex(o == id(m_dodo) ? 0x5A4030 : nuit ? 0x16264A : 0x8A4A58), 0);
             lv_obj_set_style_image_recolor_opa(o, o == id(m_dodo) ? (nuit ? 70 : 0) : nuit ? 120 : soir ? 46 : 0, 0);
           }
+          lv_obj_set_style_opa(id(m_lave), nuit ? 150 : soir ? 200 : 255, 0);
           // le Mac répond : son écran est allumé
           lv_obj_set_flag(id(m_mac), LV_OBJ_FLAG_HIDDEN, !pret || !id(mac_ms) || millis() - id(mac_ms) > 200000);
           // fumée quand il fait froid, pluie ou neige qui tombe (dans le jardin seulement), reflets sur la mare
@@ -708,6 +743,84 @@ script:
               if (k) anime(gou[i], 0, 440, (k == 2 ? 9000 : 1100) + (i * 7 % 5) * (k == 2 ? 900 : 90), i * (k == 2 ? 1100 : 130), [](void *o, int32_t v) { lv_obj_set_style_translate_y((lv_obj_t *) o, v, 0); });
             }
           }
+
+  # 🧺 machine à laver, d'après les watts de sa prise. Mêmes seuils que l'alerte de Home Assistant : elle tourne après 3 min
+  # au-dessus de 10 W, elle s'est arrêtée après 10 min en dessous. Si elle repart dans l'heure, c'est le même cycle (séchage qui refroidit).
+  - id: machine
+    then:
+      - lambda: |-
+          static uint32_t haut = 0, bas = 0, vu = 0;
+          const auto t = id(horloge).now();
+          const float w = id(lav_w).state;
+          const bool sait = t.is_valid() && id(ha).is_connected() && !std::isnan(w);
+          const uint32_t n = t.timestamp;
+          if (id(lav_etat) == 1 && !vu && t.is_valid() && n - id(lav_debut) > 14 * 3600) id(lav_etat) = 0;       // écran resté débranché : vieux cycle
+          if (sait) {
+            if (w > 10) {
+              bas = 0; if (!haut) haut = n;
+              if (id(lav_etat) == 1) vu = n;
+              else if (n - haut >= 180) {
+                if (id(lav_etat) != 2 || haut - id(lav_fin) > 3600) { id(lav_debut) = haut; id(lav_e0) = id(lav_kwh).state; }
+                id(lav_etat) = 1; vu = n;
+              }
+            } else {
+              haut = 0; if (!bas) bas = n;
+              if (id(lav_etat) == 1 && n - bas >= 600) { id(lav_etat) = vu ? 2 : 0; id(lav_fin) = vu; id(lav_e1) = id(lav_kwh).state; }   // jamais vue tourner depuis l'allumage : on ne sait pas quand elle a fini
+            }
+          } else haut = bas = 0;                       // on ne sait rien : ni départ, ni arrêt
+          // linge oublié : on ne le montre plus après 6 heures
+          if (id(lav_etat) == 2 && t.is_valid() && n - id(lav_fin) > 6 * 3600 && n > id(lav_fin)) id(lav_etat) = 0;
+          // le dessin : le linge tourne dans le hublot, puis reste posé au fond, voyant vert allumé
+          static lv_obj_t *linge[4] = {}, *voyant = nullptr;
+          static int montre = -1;
+          if (!voyant) {
+            static const uint32_t C[4] = { 0xE8785A, 0xF2D27A, 0x7FB6DC, 0xF4F0E8 };
+            for (int i = 0; i < 4; i++) {
+              linge[i] = lv_obj_create(id(m_lave)); lv_obj_remove_style_all(linge[i]); lv_obj_set_size(linge[i], 11, 8);
+              lv_obj_set_style_radius(linge[i], 5, 0); lv_obj_set_style_bg_opa(linge[i], 255, 0); lv_obj_set_style_bg_color(linge[i], lv_color_hex(C[i]), 0);
+              lv_obj_remove_flag(linge[i], LV_OBJ_FLAG_CLICKABLE);
+            }
+            voyant = lv_obj_create(id(m_vie)); lv_obj_remove_style_all(voyant); lv_obj_set_pos(voyant, 638, 336); lv_obj_set_size(voyant, 7, 7);
+            lv_obj_set_style_radius(voyant, 4, 0); lv_obj_set_style_bg_opa(voyant, 255, 0);
+            lv_obj_set_style_shadow_width(voyant, 8, 0); lv_obj_set_style_shadow_opa(voyant, 180, 0);
+          }
+          const int k = id(fond_vu).empty() || (id(lav_etat) == 1 && !sait) ? 0 : id(lav_etat);
+          if (k == montre) return;
+          montre = k;
+          lv_anim_delete(id(m_lave), nullptr);
+          lv_obj_set_flag(id(m_lave), LV_OBJ_FLAG_HIDDEN, !k);
+          lv_obj_set_flag(voyant, LV_OBJ_FLAG_HIDDEN, !k);
+          for (int q : { 0, 1 }) (q ? lv_obj_set_style_shadow_color : lv_obj_set_style_bg_color)(voyant, lv_color_hex(k == 2 ? 0x4FCB6B : 0xFFB43C), 0);
+          if (k == 1) {
+            lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, id(m_lave)); lv_anim_set_values(&a, 0, 628); lv_anim_set_duration(&a, 3200);
+            lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+            lv_anim_set_exec_cb(&a, [](void *, int32_t v) {
+              for (int i = 0; i < 4; i++) { const float r = v / 100.0f + i * 1.5708f, d = i % 2 ? 8 : 6; lv_obj_set_pos(linge[i], 8 + (int) lroundf(d * cosf(r)), 9 + (int) lroundf(d * sinf(r))); }
+            });
+            lv_anim_start(&a);
+          } else if (k == 2) {
+            static const int X[4] = { 3, 13, 8, 9 }, Y[4] = { 16, 16, 12, 19 };
+            for (int i = 0; i < 4; i++) lv_obj_set_pos(linge[i], X[i], Y[i]);
+          }
+
+  # sa fiche : seulement ce qu'on a mesuré
+  - id: carte_machine
+    then:
+      - lambda: |-
+          const auto t = id(horloge).now();
+          const float w = id(lav_w).state;
+          auto duree = [](uint32_t s) { char q[24]; const int m = (s + 30) / 60; if (m < 60) snprintf(q, sizeof q, "%d min", m); else snprintf(q, sizeof q, "%d h %02d", m / 60, m % 60); return std::string(q); };
+          auto energie = [](float a, float b, const char *suite) { char q[48] = ""; if (!std::isnan(a) && !std::isnan(b) && b - a >= 0.005f) { snprintf(q, sizeof q, ", %.2f kWh%s", b - a, suite); for (char *c = q + 1; *c; c++) if (*c == '.') *c = ','; } return std::string(q); };
+          std::string x;
+          if (!id(ha).is_connected()) x = "Home Assistant ne répond pas : je ne vois pas la prise.";
+          else if (std::isnan(w)) x = "Je ne vois pas la prise pour l'instant.";
+          else if (id(lav_etat) == 1) x = "Elle tourne depuis " + duree(t.timestamp - id(lav_debut)) + ".\n" + std::to_string((int) lroundf(w)) + " W" + energie(id(lav_e0), id(lav_kwh).state, " depuis le début") + ".";
+          else if (id(lav_etat) == 2) {
+            const auto f = ESPTime::from_epoch_local(id(lav_fin));
+            char q[40]; snprintf(q, sizeof q, "Arrêtée à %d h %02d, après ", f.hour, f.minute);
+            x = q + duree(id(lav_fin) - id(lav_debut)) + energie(id(lav_e0), id(lav_e1), "") + ".\nAprès un séchage, elle peut encore refroidir.";
+          } else x = "Au repos, " + std::to_string((int) lroundf(w)) + " W en ce moment.";
+          id(carte_objet).execute("La machine à laver", x);
 
   # petite carte d'un objet : son vrai état, ou « pas encore relié »
   - id: carte_objet
@@ -1752,6 +1865,18 @@ lvgl:
             styles: zone
             scrollable: false
             clickable: false
+        - obj:
+            id: m_lave
+            x: 604
+            y: 353
+            width: 28
+            height: 28
+            styles: zone
+            radius: 14
+            clip_corner: true
+            scrollable: false
+            hidden: true
+            clickable: false
         - image: { id: m_oiseau, x: 142, y: 207, src: o_pie, hidden: true, clickable: false }
         - image: { id: m_roxy, x: 192, y: 308, src: roxy_heureuse1, hidden: true, clickable: false }
         - image: { id: m_dodo, x: 470, y: 350, src: roxy_dodo1, hidden: true, clickable: false }
@@ -1866,10 +1991,7 @@ lvgl:
             scrollable: false
             clickable: true
             on_click:
-              - script.execute:
-                  id: carte_objet
-                  titre: "La machine à laver"
-                  texte: "Sa prise est dans Home Assistant, pas encore reliée à l'écran."
+              - script.execute: carte_machine
         - button:
             x: 680
             y: 10
