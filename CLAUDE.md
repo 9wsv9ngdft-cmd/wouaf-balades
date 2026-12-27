@@ -1169,6 +1169,8 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   après le départ d'une personne** (« colis » n'est pas reconnu en tant que tel), « repris » s'il disparaît. Page `http://192.168.1.101:8097` (Wi-Fi de la maison) : photos 7 jours, alertes par sorte, pause, zones masquées (noircies avant l'analyse).
   Alerte ntfy = une phrase, **jamais la photo** ; adresse lue dans les réglages de BirdNET-Go sur le Mac, jamais dans le dépôt. Pas de reconnaissance de visage. Écran : `/ecran.json`, scripts `dehors` et `devant` (personnage 10 min, chat ou traces 15 min,
   objet posé jusqu'à minuit) ; toucher l'allée = fiche. Test : `tests/guetteur_test.py` (numpy, pillow).
+- 🔁 **Image de dehors à l'endroit** (27/12, retour d'Eric : gauche et droite étaient échangées) : retournée sur le Mac, **un seul réglage** (`miroir`, allumé), bouton « Retourner l'image » de la page Dehors ; le hub et la web app Oiseaux
+  le lisent dans `/ecran.json`. Les zones masquées suivent. **À éteindre le jour où « Miroir » sera activé dans la caméra elle-même**, sinon l'image est retournée deux fois.
 - 🪞 **L'écran dans Safari** (27/12, demandé par Eric) : `http://ecran-brief.local:8000`, Wi-Fi de la maison seulement (l'agenda y est visible, jamais par Internet). `esphome/miroir.h`, **à garder à côté de `ecran-brief.yaml`** :
   petit serveur à part dans l'écran, qui envoie la mémoire d'image telle quelle (`/image`, RGB565, 768 Ko, 3 à 5 s par image en Wi-Fi, seulement si quelqu'un regarde ; pause après 10 min) et rejoue toucher / glisser (`POST /geste?x0,y0,x1,y1,ms`, en-tête `X-Ecran`).
   Écran éteint : image assombrie, le premier toucher le rallume (la vraie lumière aussi). Sur ordinateur, l'image vient de `/tmp/fb.raw`.

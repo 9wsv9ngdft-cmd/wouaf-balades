@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, urlunsplit
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 PORT = int(os.environ.get("GUETTEUR_PORT", "8097"))
 HOME = os.path.expanduser(os.environ.get("GUETTEUR_DIR", "~/.guetteur"))
@@ -53,7 +53,7 @@ NAMES = {
 }
 TAGS = {"personne": "bust_in_silhouette", "depot": "package", "repris": "package", "chat": "cat", "chien": "dog", "oiseau": "bird", "animal": "paw_prints"}
 # Roxy sort plusieurs fois par jour, et les oiseaux ont déjà leurs alertes au chant : notés, mais sans alerte au départ
-DEFAULT = {"alertes": {k: k in ("personne", "depot", "chat", "animal") for k in NAMES}, "masque": [], "pause": 0, "ntfy": ""}
+DEFAULT = {"alertes": {k: k in ("personne", "depot", "chat", "animal") for k in NAMES}, "masque": [], "pause": 0, "ntfy": "", "miroir": True}
 
 
 class Detector:
@@ -140,6 +140,11 @@ def blobs(mask):
                     todo.append(p)
         out.append((len(ys), (min(xs) / w, min(ys) / h, (max(xs) + 1) / w, (max(ys) + 1) / h)))
     return out
+
+
+def mirror(cells):
+    """Les mêmes zones, dans l'image retournée."""
+    return sorted(c - c % COLS + COLS - 1 - c % COLS for c in cells)
 
 
 def masked(image, cells):
@@ -266,6 +271,9 @@ class Store:
         self.events = self.load("passages.json", [])
         saved = self.load("reglages.json", {})
         self.set = {**DEFAULT, **saved, "alertes": {**DEFAULT["alertes"], **saved.get("alertes", {})}}
+        if saved and "miroir" not in saved:  # zones choisies avant que l'image soit retournée
+            self.set["masque"] = mirror(self.set["masque"])
+            self.write("reglages.json", self.set)
 
     def load(self, name, default):
         try:
@@ -316,12 +324,15 @@ class Store:
                 self.set["alertes"].update({k: bool(v) for k, v in new["alertes"].items() if k in NAMES})
             if isinstance(new.get("masque"), list):
                 self.set["masque"] = sorted({c for c in new["masque"] if type(c) is int and 0 <= c < COLS * ROWS})
+            if isinstance(new.get("miroir"), bool) and new["miroir"] != self.set["miroir"]:
+                self.set["miroir"] = new["miroir"]
+                self.set["masque"] = mirror(self.set["masque"])  # la rue cachée le reste
             if type(new.get("pause")) in (int, float):
                 self.set["pause"] = time.time() + min(max(new["pause"], 0), 7 * 86400)
             self.write("reglages.json", self.set)
 
     def public(self):
-        return {"alertes": self.set["alertes"], "masque": self.set["masque"], "pause": max(0, int(self.set["pause"] - time.time())), "ntfy": bool(self.set["ntfy"])}
+        return {"alertes": self.set["alertes"], "miroir": self.set["miroir"], "masque": self.set["masque"], "pause": max(0, int(self.set["pause"] - time.time())), "ntfy": bool(self.set["ntfy"])}
 
 
 def ipv4(url):
@@ -368,7 +379,7 @@ class Guard:
 
     def run(self):
         errors = 0
-        mask = None
+        view = None
         while True:
             if self.store.set["pause"] > time.time():  # en pause, on ne regarde pas du tout
                 self.watcher.reset()
@@ -385,10 +396,12 @@ class Guard:
                 time.sleep(min(5 * errors, 60))
                 continue
             took = time.monotonic() - start
-            if mask != self.store.set["masque"]:
-                mask = list(self.store.set["masque"])
+            with self.store.lock:
+                now = (self.store.set["miroir"], list(self.store.set["masque"]))
+            if view != now:
+                view = now
                 self.watcher.reset()
-            image = masked(image, mask)
+            image = masked(ImageOps.mirror(image) if view[0] else image, view[1])
             out = io.BytesIO()
             image.save(out, "JPEG", quality=80)
             self.jpeg, self.last_ok = out.getvalue(), time.time()
@@ -409,7 +422,8 @@ def lan_ip():
 def screen(store, now):
     """Pour l'écran de la maison : le dernier passage de chaque sorte, et un objet posé aujourd'hui et pas repris."""
     rows, today = store.events, datetime.fromtimestamp(now).date()
-    out = {"n": sum(r["s"] == "personne" and datetime.fromtimestamp(r["t"]).date() == today for r in rows)}
+    # « miroir » : le hub et la web app Oiseaux retournent aussi l'image, avec ce seul réglage
+    out = {"miroir": store.set["miroir"], "n": sum(r["s"] == "personne" and datetime.fromtimestamp(r["t"]).date() == today for r in rows)}
     for kind in ("personne", "chat", "animal"):
         last = next((r for r in reversed(rows) if r["s"] == kind), None)
         out[kind] = {"age": int(now - last["fin"]), "h": hour(last["t"])} if last else None  # âge en secondes

@@ -180,6 +180,18 @@ class Page(unittest.TestCase):
         self.assertEqual(g.Store(self.dir.name).set["masque"], [0])
         self.assertEqual(g.masked(scene(), [0]).getpixel((50, 50)), (0, 0, 0))
 
+    def test_image_retournee(self):
+        self.assertTrue(self.ask("/ecran.json")[1]["miroir"])
+        self.ask("/reglages", {"masque": [0, 10]})
+        r = self.ask("/reglages", {"miroir": False})[1]
+        self.assertEqual((r["miroir"], r["masque"]), (False, [7, 13]))
+        self.assertEqual(self.ask("/reglages", {"miroir": False})[1]["masque"], [7, 13])
+        # réglages d'avant : les zones suivent l'image, une seule fois
+        old = {k: v for k, v in self.store.set.items() if k != "miroir"}
+        self.store.write("reglages.json", old)
+        for _ in range(2):
+            self.assertEqual(g.Store(self.dir.name).set["masque"], [0, 10])
+
     def test_autre_site_refuse(self):
         self.assertEqual(self.ask("/etat.json", Host="pirate.example")[0], 403)
         self.assertEqual(self.ask("/effacer", {"tout": True}, Origin="https://pirate.example")[0], 403)

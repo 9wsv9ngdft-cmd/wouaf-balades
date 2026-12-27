@@ -42,6 +42,7 @@ MAX = 60_000
 DAYS = 31
 BIRDNET = os.environ.get("HUB_BIRDNET", "http://127.0.0.1:8080/api/v2")
 CAMERA = os.environ.get("HUB_CAMERA", "http://oiseaux.local/photo.jpg")
+GUETTEUR = os.environ.get("HUB_GUETTEUR", "http://127.0.0.1:8097/ecran.json")
 PHOTOS = os.path.join(os.path.dirname(FILE), "photos")
 PHOTO_SIZE = "320:240"  # la place sur l'écran, et la taille des photos de BirdNET-Go
 CAMERA_SIZE = "528:396"
@@ -141,10 +142,19 @@ def ffmpeg(raw, *args):
     return done.stdout
 
 
-def frame(raw, size):
+def frame(raw, size, before=""):
     """Remplit le cadre de l'écran sans déformer ; coupe plutôt le bas (la tête de l'oiseau est en haut)."""
-    crop = f"scale={size}:force_original_aspect_ratio=increase,crop={size}:(iw-ow)/2:(ih-oh)/3"
+    crop = f"{before}scale={size}:force_original_aspect_ratio=increase,crop={size}:(iw-ow)/2:(ih-oh)/3"
     return ffmpeg(raw, "-frames:v", "1", "-vf", crop, "-pix_fmt", "yuvj420p", "-q:v", "4", "-f", "mjpeg")
+
+
+def camera():
+    """Image de dehors, à l'endroit : la page du guetteur dit s'il faut échanger gauche et droite."""
+    try:
+        flip = json.loads(download(GUETTEUR)).get("miroir", True)
+    except (OSError, ValueError):
+        flip = True
+    return frame(download(ipv4(CAMERA)), CAMERA_SIZE, "hflip," if flip else "")
 
 
 def cached(name, ending, make):
@@ -418,7 +428,7 @@ class Hub(BaseHTTPRequestHandler):
                     return self.reply(400, {"error": "sp"})
                 return self.reply(200, species_story(name))
             if url.path == "/camera.jpg":
-                return self.send(200, "image/jpeg", frame(download(ipv4(CAMERA)), CAMERA_SIZE))
+                return self.send(200, "image/jpeg", camera())
             if url.path == "/oiseau.wav":
                 clip = parse_qs(url.query).get("id", [""])[0]
                 if not CLIP.fullmatch(clip):
