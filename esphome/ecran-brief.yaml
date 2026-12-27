@@ -9,6 +9,7 @@
 # RIEN À REMPLIR DANS CE FICHIER. Wi-Fi : au premier démarrage, l'écran crée le réseau « Ecran-Brief » (le code s'affiche dessus) ;
 # on le rejoint avec le téléphone et on choisit le Wi-Fi de la maison. Il le retient.
 # Téléphones : chacun s'abonne sur https://9wsv9ngdft-cmd.github.io/briefing-matinal/ (« Activer »).
+# 🪞 Dans Safari, sur le Wi-Fi de la maison : http://ecran-brief.local:8000 montre l'écran en direct et accepte les gestes (miroir.h, à garder à côté de ce fichier).
 # Toucher l'heure = éteindre l'écran ; toucher l'écran éteint = le rallumer. Toucher l'actualité = la suivante.
 # Le soir (du coucher au lever du soleil) : fond noir et textes doux. La nuit, l'écran s'éteint et se rallume seul (heures ci-dessous) ;
 # un toucher le rallume, puis il s'éteint au bout de 2 minutes. La lumière de cette carte n'a pas de réglage : allumée ou éteinte.
@@ -25,10 +26,13 @@ esphome:
   name: ecran-brief
   friendly_name: Écran Brief
   min_version: "2025.11.0"
+  includes:
+    - miroir.h
   on_boot:
     priority: -100
     then:
       - script.execute: maj_heure
+      - lambda: miroir::demarrer(id(ecran_7));   # 🪞 l'écran dans Safari, port 8000
 
 #<materiel>
 esp32:
@@ -51,6 +55,8 @@ esp32:
       CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y
       CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "4096"
       CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: "49152"
+      # la page de l'écran (miroir.h) garde jusqu'à 5 connexions
+      CONFIG_LWIP_MAX_SOCKETS: "24"
 
 psram:
   mode: octal
@@ -354,6 +360,19 @@ globals:
     initial_value: '""'
 
 interval:
+  # 🪞 gestes faits depuis Safari : ils comptent comme un doigt (retour à la maison, nuit) ; écran éteint = le premier le rallume
+  - interval: 200ms
+    then:
+      - lambda: |-
+          miroir::allume = id(retroeclairage).current_values.is_on();
+          if (miroir::geste) id(touche) = millis();
+      - if:
+          condition:
+            lambda: return miroir::reveil.exchange(false);
+          then:
+            - lambda: id(touche) = millis();
+            - light.turn_on: retroeclairage
+            - lvgl.resume:
   - interval: 15s
     then:
       - script.execute: machine
