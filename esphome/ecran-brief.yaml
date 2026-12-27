@@ -233,6 +233,8 @@ globals:
   - { id: deh_o, type: bool, initial_value: "false" }
   - { id: deh_ms, type: uint32_t, initial_value: "0" }
   - { id: deh_txt, type: std::string, initial_value: "\"Personne n'est passé aujourd'hui.\"" }
+  - { id: tv_etat, type: int, initial_value: "0" }       # télé : 0 éteinte, 1 allumée, 2 en pause
+  - { id: tv_ms, type: uint32_t, initial_value: "0" }
   - id: style_tableau   # 0 Monet, 1 livre illustré (retenu)
     type: int
     restore_value: true
@@ -376,7 +378,7 @@ interval:
           static int tour = 0; tour++;
           if (!id(retroeclairage).current_values.is_on()) return;
           if (id(page) != 12 && millis() - id(touche) >= 300000) { id(aller).execute(12); return; }
-          if (id(page) == 12) { if (tour % 3 == 1) id(roxy).execute(); if (tour % 3 == 2) id(oiseaux).execute(); id(dehors).execute(); return; }
+          if (id(page) == 12) { if (tour % 3 == 1) id(roxy).execute(); if (tour % 3 == 2) id(oiseaux).execute(); id(dehors).execute(); id(tele).execute(); return; }
           if (id(page) == 1) { id(bus).execute(); if (tour % 3 == 0) id(agenda).execute(); }
           if (id(page) == 4) id(avions).execute();
           if (id(page) == 5 && tour % 3 == 0) { id(roxy).execute(); id(oiseaux).execute(); }
@@ -682,7 +684,7 @@ script:
       - if: { condition: { lambda: "return n == 10;" }, then: [ { lvgl.page.show: p_met }, { script.execute: dessiner_meteo }, { delay: 50ms }, { script.execute: charger_meteo } ] }
       - if: { condition: { lambda: "return n == 11;" }, then: [ { lvgl.page.show: p_ois }, { lambda: "id(ois_i) = 0; lv_label_set_text(id(op_e), \"\"); id(montrer_oiseau).execute();" }, { delay: 50ms }, { script.execute: oiseaux } ] }
       - if: { condition: { lambda: "return n == 13;" }, then: [ { lvgl.page.show: p_vue }, { delay: 50ms }, { script.execute: charger_vue } ] }
-      - if: { condition: { lambda: "return n == 12;" }, then: [ { lvgl.page.show: p_maison }, { script.execute: tableau }, { delay: 50ms }, { script.execute: roxy }, { script.execute: oiseaux }, { script.execute: dehors } ] }
+      - if: { condition: { lambda: "return n == 12;" }, then: [ { lvgl.page.show: p_maison }, { script.execute: tableau }, { delay: 50ms }, { script.execute: roxy }, { script.execute: oiseaux }, { script.execute: dehors }, { script.execute: tele } ] }
   - id: glisser
     parameters:
       sens: int
@@ -853,6 +855,59 @@ script:
           montre(id(m_chat), id(deh_c), 160);
           montre(id(m_traces), id(deh_a), 0);
           montre(id(m_colis), id(deh_o), 0);
+
+  # 📺 la télé, d'après la télécommande de la maison (sur le Mac) : l'image bouge dans le salon quand elle est allumée
+  - id: tele
+    mode: single
+    then:
+      - http_request.get:
+          url: http://${mac}:8098/tele/etat.json
+          capture_response: true
+          max_response_buffer_size: 512
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code == 200) json::parse_json(body, [&](JsonObject r) -> bool {
+                    if (!r["tele"].is<bool>()) return false;
+                    id(tv_etat) = !r["tele"].as<bool>() ? 0 : (r["pause"] | false) ? 2 : 1; id(tv_ms) = millis();
+                    return true;
+                  });
+                  id(tele_dessin).execute();
+          on_error:
+            - script.execute: tele_dessin
+  - id: tele_dessin
+    then:
+      - lambda: |-
+          static lv_obj_t *tache[3] = {}, *barre[2] = {};
+          static int montre = -1;
+          auto rond = [&](int x, int y, int l, int h, int r, uint32_t c) -> lv_obj_t * {
+            lv_obj_t *o = lv_obj_create(id(m_tele));
+            lv_obj_remove_style_all(o); lv_obj_set_pos(o, x, y); lv_obj_set_size(o, l, h);
+            lv_obj_set_style_radius(o, r, 0); lv_obj_set_style_bg_opa(o, 255, 0); lv_obj_set_style_bg_color(o, lv_color_hex(c), 0);
+            lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+            return o;
+          };
+          if (!tache[0]) {
+            tache[0] = rond(-8, 28, 56, 30, 28, 0x3F8F6A); tache[1] = rond(34, 32, 60, 30, 28, 0x2F6F62); tache[2] = rond(56, 7, 12, 12, 6, 0xFFE08A);
+            barre[0] = rond(33, 15, 6, 18, 2, 0xFFFFFF); barre[1] = rond(43, 15, 6, 18, 2, 0xFFFFFF);
+          }
+          const int k = id(fond_vu).empty() || !id(tv_ms) || millis() - id(tv_ms) > 180000 ? 0 : id(tv_etat);
+          if (k == montre) return;
+          montre = k;
+          lv_anim_delete(id(m_tele), nullptr);
+          lv_obj_set_flag(id(m_tele), LV_OBJ_FLAG_HIDDEN, !k);
+          for (auto *b : barre) lv_obj_set_flag(b, LV_OBJ_FLAG_HIDDEN, k != 2);
+          lv_obj_set_style_opa(id(m_tele), 255, 0);
+          if (k != 1) return;
+          // un paysage qui défile et dont la lumière change
+          lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, id(m_tele)); lv_anim_set_values(&a, 0, 628); lv_anim_set_duration(&a, 14000);
+          lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+          lv_anim_set_exec_cb(&a, [](void *o, int32_t v) {
+            const float r = v / 100.0f;
+            lv_obj_set_style_bg_color((lv_obj_t *) o, lv_color_mix(lv_color_hex(0xF2A66E), lv_color_hex(0x6FB7E8), (uint8_t) (110 + 100 * sinf(r))), 0);
+            lv_obj_set_x(tache[0], -8 + (int) (12 * sinf(r))); lv_obj_set_x(tache[1], 34 - (int) (10 * sinf(r))); lv_obj_set_pos(tache[2], 38 + (int) (26 * cosf(r)), 8 - (int) (4 * sinf(r)));
+          });
+          lv_anim_start(&a);
 
   # 🧺 machine à laver, d'après les watts de sa prise. Mêmes seuils que l'alerte de Home Assistant : elle tourne après 3 min
   # au-dessus de 10 W, elle s'est arrêtée après 10 min en dessous. Si elle repart dans l'heure, c'est le même cycle (séchage qui refroidit).
@@ -2172,6 +2227,20 @@ lvgl:
             hidden: true
             clickable: false
         - obj:
+            id: m_tele
+            x: 352
+            y: 312
+            width: 82
+            height: 46
+            styles: zone
+            bg_color: 0x6FB7E8
+            bg_opa: 100%
+            radius: 2
+            clip_corner: true
+            scrollable: false
+            hidden: true
+            clickable: false
+        - obj:
             id: m_vie
             x: 0
             y: 0
@@ -2287,7 +2356,8 @@ lvgl:
               - script.execute:
                   id: carte_objet
                   titre: "La télé"
-                  texte: "Pas encore reliée à l'écran."
+                  texte: !lambda |-
+                    return std::string(!id(tv_ms) || millis() - id(tv_ms) > 180000 ? "Je ne sais pas : le Mac ne répond pas." : id(tv_etat) == 2 ? "Elle est en pause." : id(tv_etat) ? "Elle est allumée." : "Elle est éteinte.");
         - obj:
             x: 450
             y: 330
