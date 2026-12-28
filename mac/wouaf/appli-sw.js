@@ -5,7 +5,7 @@ self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.add
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith("wouaf-") && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/api/")) return;
   const page = e.request.mode === "navigate";
   if (!page && u.searchParams.has("v")){   // l'appli cherche une nouvelle version : si le Mac répond en entier, elle est gardée pour la prochaine ouverture
     e.respondWith((async () => {

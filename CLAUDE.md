@@ -1206,8 +1206,11 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 
 ## 🏠 Wouaf entière servie par le Mac (essai, 27/12, demandé par Éric : « Je pensais que tout allait être sur le Mac »)
 - But final d'Éric : plus rien de Wouaf sur Internet. Essai **à côté** de l'appli actuelle : `https://<mac>.local:8443/`, icône « Wouaf Mac », vide au départ. L'appli de GitHub et le Worker ne changent pas.
-- `mac/wouaf/fabriquer.py` fabrique `~/.wouaf-maison/appli/` à partir de `index.html` (lancé par `installer.sh`, **à relancer après chaque changement de l'appli**) : bibliothèques et polices sur place, `PUSH_API` vide,
+- `mac/wouaf/fabriquer.py` fabrique `~/.wouaf-maison/appli/` à partir de `index.html` (lancé par `installer.sh`, **à relancer après chaque changement de l'appli**) : bibliothèques et polices sur place, `PUSH_API` = `/api` du Mac,
   balades envoyées au Mac d'où vient la page, pas d'amendes pendant l'essai. Un remplacement introuvable arrête tout et le dit.
 - `appli-sw.js` : toute l'appli gardée dans le téléphone, **le téléphone d'abord** (l'ouverture n'attend jamais le Mac) ; nouvelle version prise à la maison (`?v=`). Météo, fond de carte et plan du quartier viennent encore d'Internet.
-- Pas encore : comptes, superviseur, famille, duels et trésor (sans Worker, cachés), reprise de l'historique de l'ancienne adresse, certificat durable.
+- 🔑 **Partie serveur sur le Mac** (28/12, Éric : « j'ai pas mon compte superviseur ») : `mac/wouaf/maison.mjs` fait tourner **le même `worker/wouaf-rappels.js`** (Node pris sur nodejs.org dans `~/.wouaf-maison`, somme vérifiée ;
+  LaunchAgent `fr.maison.wouaf-serveur`, port 8444 sur le Mac seulement) ; sa KV = table `kv` de `wouaf.db`, donc dans la copie de chaque jour. L'appli l'appelle par `/api/…` (`serveur.py` relaie ; douches, brief, météo, écrans et radio refusés : ils restent chez Cloudflare).
+  Départ à vide : prénom Éric à la maison = superviseur, sans code. Dehors, `api` abandonne après 5 s. Après un changement du Worker, relancer `installer.sh`.
+- Pas encore : comptes (écran sauté, `wouaf-acc-skip`), famille, notifications, reprise de l'historique de l'ancienne adresse, certificat durable.
 - Test : `tests/e2e_mac_appli.py` (vrai serveur, vrai https, Mac et Internet coupés).

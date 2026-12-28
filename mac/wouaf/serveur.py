@@ -3,6 +3,7 @@
 
   http  8100 : page d'aide (certificat à installer, adresse à copier), aucune donnée
   https 8443 : GET  /             → l'appli entière (dossier appli/, fabriqué par fabriquer.py), gardée ensuite par le téléphone
+               /api/…           → la partie serveur (maison.mjs, même code que le Worker), sur ce Mac seulement
                POST /wouaf/etat   { tel } → ce que le Mac a déjà pour ce téléphone (numéros seulement)
                POST /wouaf/garder { tel, walker, traces, carnet, jeu, jour } → enregistre, renvoie les totaux
 
@@ -19,12 +20,17 @@ import ssl
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DOSSIER = os.environ.get("WOUAF_DIR", os.path.expanduser("~/.wouaf-maison"))
 ORIGINE = os.environ.get("WOUAF_ORIGINE", "https://9wsv9ngdft-cmd.github.io")
 P_HTTP, P_HTTPS = int(os.environ.get("WOUAF_HTTP", 8100)), int(os.environ.get("WOUAF_HTTPS", 8443))
+P_MAISON = int(os.environ.get("WOUAF_MAISON", 8444))
+PAS_WOUAF = ("douches", "radio", "brief", "brief.json", "ecran", "ecran.json", "meteo", "meteo.json")   # restent chez Cloudflare
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 BASE = os.path.join(DOSSIER, "wouaf.db")
 APPLI = os.path.join(DOSSIER, "appli")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
@@ -174,7 +180,27 @@ class Wouaf(Base):
         ici = "https://%s:%d" % (self.nom, P_HTTPS)
         return ici if self.headers.get("Origin") == ici else ORIGINE
 
+    def api(self, corps=None):
+        """Demande passée telle quelle à maison.mjs."""
+        code, typ, r = 503, "application/json", b'{"error":"maison"}'
+        chemin = self.path[4:]
+        if chemin.split("?")[0].split("/")[1] in PAS_WOUAF:
+            return self.rendre(404, b'{"error":"not found"}', typ)
+        try:
+            with DIRECT.open(urllib.request.Request("http://127.0.0.1:%d%s" % (P_MAISON, chemin), corps), timeout=15) as x:
+                code, typ, r = x.status, x.headers.get("Content-Type", typ), x.read()
+        except urllib.error.HTTPError as e:
+            code, typ, r = e.code, e.headers.get("Content-Type", typ), e.read()
+        except (OSError, ValueError) as e:
+            print("maison :", e, file=sys.stderr, flush=True)
+        self.rendre(code, r, typ)
+
     def do_GET(self):
+        if self.path.startswith("/api/"):
+            # une autre page web n'a rien à lire ici
+            if not self.maison() or self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
+                return self.rendre(403, b"{}", "application/json")
+            return self.api()
         nom = self.path.split("?")[0][1:] or "index.html"
         typ = TYPES.get(os.path.splitext(nom)[1])
         if not self.maison() or not typ or not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", nom):
@@ -202,6 +228,8 @@ class Wouaf(Base):
             return
         try:
             n = int(self.headers.get("Content-Length", 0))
+            if self.path.startswith("/api/") and 0 <= n <= MAX:
+                return self.api(self.rfile.read(n))
             if self.path not in ("/wouaf/etat", "/wouaf/garder") or not 0 < n <= MAX:
                 raise ValueError("demande")
             b = json.loads(self.rfile.read(n))

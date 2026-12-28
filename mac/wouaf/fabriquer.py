@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fabrique la copie de Wouaf Balades servie par le Mac : python3 fabriquer.py <dossier du dépôt> <dossier de sortie>
 
-C'est la même appli (index.html), avec quelques remplacements : bibliothèques et polices gardées sur place, aucun serveur Cloudflare,
+C'est la même appli (index.html), avec quelques remplacements : bibliothèques et polices gardées sur place, partie serveur sur le Mac (/api, maison.mjs) au lieu de Cloudflare,
 balades envoyées au Mac d'où vient la page, appli gardée dans le téléphone (appli-sw.js). Un texte introuvable arrête tout, et le dit.
 Internet sert ici une seule fois, pour télécharger les bibliothèques (gardées ensuite dans <sortie>.biblio).
 """
@@ -26,6 +26,7 @@ AVANT = """<script>
     const m = JSON.parse(localStorage.getItem("wouaf-mac") || "null");
     if (!m || m.host !== location.host) localStorage.setItem("wouaf-mac", JSON.stringify({ host: location.host, tel: m && m.tel || Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, "0")).join("") }));
   }catch(e){}
+  try{ localStorage.setItem("wouaf-acc-skip", "1"); }catch(e){}   // essai : pas encore de comptes, seulement le superviseur (prénom Éric)
   window.__OPT = Object.assign({ fine: false }, window.__OPT);   // essai : pas d'amendes
 </script>
 """
@@ -100,9 +101,11 @@ def main(depot, sortie):
     t = changer(t, '<link rel="preconnect" href="https://fonts.googleapis.com">\n', "")
     for nom, url in BIBLIO.items():
         t = changer(t, url, nom)
-    t = re.sub(r'(const PUSH_API = ")https://[^"]+(")', r"\1\2", t)
-    if 'const PUSH_API = ""' not in t:
+    t = re.sub(r'const PUSH_API = "https://[^"]+"', "const PUSH_API = location.origin + \"/api\"", t)
+    if 'const PUSH_API = location.origin' not in t:
         raise SystemExit("Introuvable dans index.html : PUSH_API")
+    # dehors, le Mac ne répond pas : ne jamais attendre plus de 5 s
+    t = changer(t, 'headers: body ? { "Content-Type":"text/plain" } : {} });', 'headers: body ? { "Content-Type":"text/plain" } : {}, signal: AbortSignal.timeout(5000) });')
     t = changer(t, "macBusy = macSend(m).then(() => true,", "macBusy = macSend(m).then(() => { try{ window.__macOk(macCfg()); }catch(e){} return true; },")
     t = changer(t, 'content="Wouaf Balades"', 'content="Wouaf Mac"')
     t = changer(t, "</head>", AVANT + "</head>")
