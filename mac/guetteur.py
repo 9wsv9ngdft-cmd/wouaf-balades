@@ -8,7 +8,8 @@ Les zones que l'on masque sur la page sont noircies avant l'analyse et avant l'e
                                  et bouton « Enregistrer » : une vidéo avec le son, 2 minutes au plus, gardée jusqu'à ce qu'on l'efface
   http://<mac>:8097/ecran.json   dernier passage, pour l'écran 7 pouces (esphome/ecran-brief.yaml), sans photo
 
-Une image toutes les 1,5 s, moins si la caméra peine : elle sert d'abord à écouter les oiseaux.
+Deux images par seconde pour des petites vidéos fluides, moins si la caméra peine : elle sert d'abord à écouter les oiseaux.
+La reconnaissance, plus lourde pour le Mac, n'en regarde qu'une par seconde.
 Installation : sh installer-guetteur.sh. Tests : python3 tests/guetteur_test.py
 """
 
@@ -37,7 +38,9 @@ HOME = os.path.expanduser(os.environ.get("GUETTEUR_DIR", "~/.guetteur"))
 CAMERA = os.environ.get("GUETTEUR_CAMERA", "http://oiseaux.local/photo.jpg")
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "yolox_tiny.onnx")
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guetteur.html")
-EVERY = 1.5  # secondes entre deux images
+EVERY = float(os.environ.get("GUETTEUR_CADENCE", "0.5"))  # secondes entre deux images
+LOOK = 1  # secondes entre deux images analysées
+SLOW = 0.8  # image reçue en plus de temps que ça : la caméra ou le Wi-Fi peine
 KEEP_DAYS, KEEP_MAX = 7, 500
 ALERT_GAP = 600  # une alerte par sorte de passage toutes les 10 minutes
 HOT, COOL = 80, 72  # puce de la caméra, en °C : trop chaude, puis de nouveau normale (62 à 66 d'habitude, 113 le 27/12)
@@ -382,9 +385,9 @@ class Store:
 
 class Clips:
     """Petite vidéo de chaque passage, faite avec les images déjà reçues pour la surveillance : rien de plus n'est demandé à la caméra.
-    Les dernières secondes restent en mémoire, jamais sur le disque tant que personne ne passe. Environ une image par seconde, sans le son."""
+    Les dernières secondes restent en mémoire, jamais sur le disque tant que personne ne passe. Sans le son."""
 
-    RATE = 5  # images par seconde du fichier : chacune est répétée le temps qu'il faut pour garder la vraie vitesse
+    RATE = 10  # images par seconde du fichier : chacune est répétée le temps qu'il faut pour garder la vraie vitesse
 
     def __init__(self, store):
         self.store = store
@@ -704,7 +707,7 @@ class Guard:
             return Image.open(io.BytesIO(r.read(4_000_000))).convert("RGB")
 
     def run(self):
-        errors = 0
+        errors, looked = 0, 0
         view = None
         while True:
             if self.resting(time.time()):  # en pause ou trop chaud, on ne regarde pas du tout
@@ -735,10 +738,12 @@ class Guard:
             image.save(out, "JPEG", quality=80)
             self.jpeg, self.last_ok = out.getvalue(), time.time()
             self.clips.add(self.jpeg, self.last_ok)
-            self.watcher.see(image, self.last_ok)
+            if start - looked >= LOOK - EVERY / 2:
+                looked = start
+                self.watcher.see(image, self.last_ok)
             self.clips.tick(self.last_ok)
             # caméra lente = Wi-Fi faible : on lui laisse deux fois le temps qu'elle a pris, le son passe avant
-            time.sleep(max(EVERY - (time.monotonic() - start), 2 * took, 0.2))
+            time.sleep(max(EVERY - (time.monotonic() - start), 2 * took if took > SLOW else 0, 0.05))
 
 
 def lan_ip():
