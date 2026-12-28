@@ -1176,6 +1176,7 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 📺 Toucher la télé = chaîne, heure de fin, émission (`emission` de `/tele/etat.json`) ; seulement « allumée » si la télé ne les donne pas.
 - ⏺ **Enregistrer la caméra en un clic** (27/12, demandé par Eric) : page Dehors et fiche de la caméra dans la maison (`filmer`, `POST /filmer`). `Film` de `mac/guetteur.py` : ffmpeg, image + son, zones masquées noircies, 2 min au plus,
   coupé à 80 °C ; `~/.guetteur/videos`, gardées jusqu'à ce qu'on les efface, « Garder » = copie sur l'iPhone. Marche aussi quand la surveillance est arrêtée. Étiquette REC sous la caméra.
+  macOS interdit à ffmpeg le réseau de la maison (28/12) : le guetteur lit lui-même la caméra et lui passe le flux par une adresse du Mac (`Relay`). Même règle pour tout autre programme lancé par un service du Mac.
 - 🌡️ **La caméra ne doit plus chauffer** (27/12 : puce à 113 °C avec un Wi-Fi à -92 dBm, 66 °C une fois rapprochée) : le guetteur lit sa température chaque minute, même à l'arrêt. À 80 °C, il ne regarde plus l'image et envoie une alerte ;
   il ne reprend que si on touche « Reprendre ». Température inconnue depuis 5 min = il ne regarde pas non plus. Le son des oiseaux, lui, continue : si elle reste chaude, il faut la débrancher.
   Wi-Fi de la caméra sous -85 dBm (28/12) : il ne regarde plus l'image non plus, pour laisser la place au son ; reprend tout seul au-dessus de -80. Pastille rouge « Rapproche-la de la box ».

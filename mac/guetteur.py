@@ -360,6 +360,41 @@ class Store:
         return {"alertes": self.set["alertes"], "miroir": self.set["miroir"], "masque": self.set["masque"], "pause": max(0, int(self.set["pause"] - time.time())), "ntfy": bool(self.set["ntfy"]), "arret": self.set["arret"], "debranchee": bool(self.set["debranchee"])}
 
 
+class Relay:
+    """Passe à ffmpeg un flux de la caméra par une adresse du Mac lui-même : macOS interdit à ffmpeg d'aller sur le réseau de la maison."""
+
+    def __init__(self, host, port):
+        self.to = (host, port)
+        self.door = socket.create_server(("127.0.0.1", 0))  # joignable depuis ce Mac seulement
+        self.door.settimeout(1)  # pour voir qu'on a fini
+        self.on = True
+        self.url = f"http://127.0.0.1:{self.door.getsockname()[1]}"
+        threading.Thread(target=self.wait, daemon=True).start()
+
+    def wait(self):
+        with self.door:
+            while self.on:
+                try:
+                    near, _ = self.door.accept()
+                except OSError:  # personne depuis une seconde
+                    continue
+                threading.Thread(target=self.serve, args=(near,), daemon=True).start()
+
+    def serve(self, near):
+        with near:
+            try:
+                with socket.create_connection(self.to, timeout=8) as far:
+                    near.settimeout(8)
+                    far.sendall(near.recv(8192))  # la demande de ffmpeg, courte
+                    while data := far.recv(65536):
+                        near.sendall(data)
+            except OSError:  # caméra muette, ou ffmpeg a fini
+                pass
+
+    def close(self):
+        self.on = False
+
+
 class Film:
     """Enregistre la caméra (image et son) quand on le demande. Les zones masquées sont noircies, l'image est retournée comme sur la page."""
 
@@ -397,25 +432,31 @@ class Film:
             if self.job:
                 self.job["stop"].set()
 
-    def command(self, host, sound, out):
+    def command(self, image, sound, out):
         with self.store.lock:
             flip, mask = self.store.set["miroir"], list(self.store.set["masque"])
         look = ["setpts=(RTCTIME-RTCSTART)/(TB*1000000)"]  # la caméra n'envoie pas d'heure, et son rythme varie avec le Wi-Fi
         look += (["hflip"] if flip else []) + [f"drawbox=x=iw*{c % COLS}/{COLS}:y=ih*{c // COLS}/{ROWS}:w=iw/{COLS}+1:h=ih/{ROWS}+1:color=black:t=fill" for c in mask]
         look.append("scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p")
         cut = ["-rw_timeout", "8000000", "-probesize", "200000", "-analyzeduration", "1", "-fpsprobesize", "0"]  # commence tout de suite, au lieu d'examiner 5 s de flux
-        args = [FFMPEG, "-nostats", "-loglevel", "error", "-y", *cut, "-threads", "1", "-f", "mpjpeg", "-i", f"http://{host}:81/"]
+        args = [FFMPEG, "-nostats", "-loglevel", "error", "-y"]
+        if sound:  # avant l'image : le son commence avec l'enregistrement
+            args += [*cut, "-i", f"{sound}/son.wav"]
+        args += [*cut, "-threads", "1", "-f", "mpjpeg", "-i", f"{image}/"]
         if sound:
-            args += [*cut, "-i", f"http://{host}:82/son.wav", "-map", "0:v", "-map", "1:a", "-af", "aresample=async=1", "-c:a", "aac", "-b:a", "96k"]
+            args += ["-map", "1:v", "-map", "0:a", "-af", "aresample=async=1", "-c:a", "aac", "-b:a", "96k"]
         return args + ["-vf", ",".join(look), "-r", "10", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-t", str(FILM_MAX), "-movflags", "+faststart", out]
 
     def film(self, job):
         part = os.path.join(self.dir, f"{job['id']}.part.mp4")
-        good = False
+        good, relays = False, []
         try:
             host = urlsplit(ipv4(CAMERA)).hostname
-            for sound in (True, False):  # micro déjà pris par trop d'écoutes : l'image seule vaut mieux que rien
-                p = subprocess.Popen(self.command(host, sound, part), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for port in (81, 82):
+                relays.append(Relay(host, port))
+            image, micro = (r.url for r in relays)
+            for sound in (micro, None):  # micro déjà pris par trop d'écoutes : l'image seule vaut mieux que rien
+                p = subprocess.Popen(self.command(image, sound, part), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 end = time.monotonic() + FILM_MAX + 20
                 while p.poll() is None and not job["stop"].is_set() and time.monotonic() < end:
                     time.sleep(0.2)
@@ -433,6 +474,8 @@ class Film:
         except (OSError, ValueError) as x:
             print("vidéo :", type(x).__name__, file=sys.stderr)
             good = False
+        for r in relays:
+            r.close()
         if not good and os.path.exists(part):
             os.remove(part)
         with self.lock:
