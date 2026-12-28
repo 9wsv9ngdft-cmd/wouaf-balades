@@ -29,12 +29,19 @@ header>div,main{max-width:980px;margin:0 auto}
 @media(min-width:760px){.filtres{flex-wrap:wrap}header>div{padding:0 16px}}
 header h1{font-size:29px;margin-bottom:12px}
 header label{display:block}
-#cherche{width:100%;border:0;border-radius:14px;padding:12px 15px;background:#fff;color:#1c2a20;font-size:17px}
+#cherche,#chercheP{width:100%;border:0;border-radius:14px;padding:12px 15px;background:#fff;color:#1c2a20;font-size:17px}
 main{padding:14px 16px calc(env(safe-area-inset-bottom) + 110px)}
 .filtres{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 6px;padding:3px 16px 8px;scrollbar-width:none}
 .filtres::-webkit-scrollbar{display:none}
 .filtres button{flex:none;border-radius:23px;font-size:15px;background:none;border:1.5px solid var(--line)}
 .filtres button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on)}
+#versFrigo{margin-bottom:12px;background:var(--soft)}
+.gros{font-size:28px;margin-bottom:14px}#chercheP{border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.part{font-size:20px;margin:24px 0 10px}
+.puces{display:flex;flex-wrap:wrap;gap:8px}
+.puces button{font-size:16px;background:var(--card);border:1.5px solid var(--line);border-radius:23px;text-align:left}
+.puces button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on)}
+.puces small{display:block;font-weight:400;font-size:13px}
 .liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
 .rec{display:flex;align-items:center;gap:14px;text-align:left;background:var(--card);border-radius:18px;padding:12px 14px;font-weight:400;min-height:78px;width:100%}
 .rec i{font-style:normal;font-size:34px;line-height:1;flex:none;width:40px;text-align:center}
@@ -99,8 +106,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const VERSION = "__VERSION__";
 const UNIVERS = {express:"Express", quotidien:"Quotidien", bistrot:"Bistrot et monde", etoile:"Étoilé", sucre:"Sucré et bases"};
-let data = {recettes:[], carnet:[], favoris:[]}, etat = {carnet:0, cours:null, minuteurs:[]}, recu = 0, charge = false;
-let filtre = "tout", mots = "", pers = {}, coches = {}, ouvert = false, coupe = false, dirty = false;
+let data = {recettes:[], carnet:[], favoris:[]}, frigo = {produits:[], recettes:[]}, etat = {carnet:0, cours:null, minuteurs:[]}, recu = 0, charge = false;
+let finie = null, filtre = "tout", mots = "", pers = {}, coches = {}, ouvert = false, coupe = false, dirty = false;
 
 const toutes = () => [...data.carnet, ...data.recettes];
 const trouve = id => toutes().find(r => r.id === id);
@@ -134,7 +141,7 @@ async function cuisine(ordre) {
   catch { mot("Le Mac n'a pas répondu. Réessaie."); return false; }
   finally { envois--; }
 }
-async function charger() { data = await demande("recettes.json"); charge = true; }
+async function charger() { [data, frigo] = await Promise.all([demande("recettes.json"), demande("frigo.json")]); charge = true; }
 function recois(e) {
   const avant = JSON.stringify([etat.cours, etat.minuteurs.map(m => m.id)]);
   etat = e; recu = performance.now();
@@ -150,6 +157,7 @@ async function sonder() {
     if (envois !== n) return;
     if (e.version !== VERSION && VERSION[0] !== "_" && !e.cours && !location.hash.startsWith("#/ecrire")) return location.reload();
     if (e.carnet !== etat.carnet || !charge) { await charger(); if (!location.hash.startsWith("#/ecrire")) page(); etat.cours = null; }
+    else if (e.frigo !== etat.frigo) { const f = await demande("frigo.json"); if (envois !== n) return; frigo = f; garnir(); }
     recois(e); sonder.rate = 0;
   } catch { if (++sonder.rate === 3) mot("Le Mac ne répond plus. Es-tu sur le Wi-Fi de la maison ?"); if (!charge) page(); }
 }
@@ -159,13 +167,14 @@ sonder.rate = 0;
 function page() {
   const [, quoi, id] = location.hash.split("/");
   const r = id && trouve(decodeURIComponent(id));
-  if (quoi === "ecrire") ecrire(r); else if (quoi === "recette" && r) fiche(r); else accueil();
+  if (quoi === "ecrire") ecrire(r); else if (quoi === "frigo") pageFrigo(id === "choix"); else if (quoi === "recette" && r) fiche(r); else accueil();
   barre();
 }
 function accueil() {
   document.title = "L'Atelier Végétal";
   $("#page").innerHTML = `<header><div><h1>L'Atelier Végétal</h1><label><input id="cherche" type="search" placeholder="Recette ou ingrédient" aria-label="Chercher une recette ou un ingrédient" autocomplete="off"></label></div></header>
-  <main><div class="filtres"></div><div class="liste"></div><div class="rang" id="outils" hidden></div></main>`;
+  <main><button class="rec" id="versFrigo"><i aria-hidden="true">🧺</i><span><b>Avec ce que j'ai</b><small></small></span></button><div class="filtres"></div><div class="liste"></div><div class="rang" id="outils" hidden></div></main>`;
+  $("#versFrigo").onclick = () => location.hash = "#/frigo"; resume();
   $("#cherche").value = mots;
   $("#cherche").oninput = e => { mots = e.target.value; liste(); };
   $(".filtres").innerHTML = Object.entries({tout:"Tout", favoris:"♥ Favoris", perso:"Mon carnet", rapide:"20 min ou moins", ajout:"Nouvelles", ...UNIVERS}).map(([k, n]) => `<button data-f="${k}">${n}</button>`).join("");
@@ -186,27 +195,30 @@ function liste() {
   });
   const vide = !charge ? "Je cherche les recettes sur le Mac…" : mots ? "Rien avec ces mots. Essaie un seul ingrédient." : filtre === "favoris" ? "Ouvre une recette et touche ♡ pour la garder ici." : "Ton carnet est vide. Écris ta première recette.";
   $(".liste").innerHTML = l.map(r => `<button class="rec" data-id="${esc(r.id)}"><i aria-hidden="true">${esc(r.emoji)}</i><span><b>${esc(r.nom)}</b><small>${temps(r)}${r.niveau ? " · " + esc(r.niveau) : ""}${data.favoris.includes(r.id) ? " · ♥" : ""}</small></span></button>`).join("") || `<p class="vide">${vide}</p>`;
-  $(".liste").onclick = e => { const b = e.target.closest(".rec"); if (b) { scrollTo.y = scrollY; location.hash = "#/recette/" + encodeURIComponent(b.dataset.id); } };
+  $(".liste").onclick = e => { const b = e.target.closest(".rec"); if (b) { scrollTo.y = scrollY; retourF = false; location.hash = "#/recette/" + encodeURIComponent(b.dataset.id); } };
 }
-const ingredients = (r, n) => `<div class="ing">${r.ingredients.map((i, k) => `<label><input type="checkbox" data-k="${k}" ${(coches[r.id] || new Set).has(k) ? "checked" : ""}><span>${esc(ligne(i, n / r.pers))}</span></label>`).join("")}</div>`;
-function cocher(boite, r) {
-  boite.onchange = e => { if (e.target.dataset.k == null) return; const s = coches[r.id] ||= new Set; e.target.checked ? s.add(+e.target.dataset.k) : s.delete(+e.target.dataset.k); };
+const ingredients = (r, n, coches) => `<div class="ing">${r.ingredients.map((i, k) => `<label><input type="checkbox" data-k="${k}" ${coches.has(k) ? "checked" : ""}><span>${esc(ligne(i, n / r.pers))}</span></label>`).join("")}</div>`;
+function cocher(boite, s) {
+  boite.onchange = e => { if (e.target.dataset.k == null) return; e.target.checked ? s.add(+e.target.dataset.k) : s.delete(+e.target.dataset.k); };
 }
 function fiche(r) {
   document.title = r.nom;
+  /* ce que « Mon frigo » connaît est coché d'avance ; en cuisine, les cases servent à autre chose : ce qui est sorti */
+  const s = coches[r.id] ||= new Set(maison().length ? r.ingredients.map((_, k) => k).filter(k => !faisable(r.id).absents.includes(k)) : []);
   const n = pers[r.id] || r.pers, fav = data.favoris.includes(r.id);
-  $("#page").innerHTML = `<main><div class="haut"><button id="retour">← Recettes</button><button id="fav" aria-pressed="${fav}">${fav ? "♥ Favori" : "♡ Favori"}</button></div>
+  $("#page").innerHTML = `<main><div class="haut"><button id="retour">← ${retourF ? "Avec ce que j'ai" : "Recettes"}</button><button id="fav" aria-pressed="${fav}">${fav ? "♥ Favori" : "♡ Favori"}</button></div>
   <div class="titre"><i aria-hidden="true">${esc(r.emoji)}</i><div><h2>${esc(r.nom)}</h2><span class="note">${temps(r)}${r.niveau ? " · " + esc(r.niveau) : ""}</span></div></div>
-  <div class="deux"><section class="carte"><div class="pers"><span>Pour ${n} ${portion(r, n)}</span><button id="moins" aria-label="Moins" ${n < 2 ? "disabled" : ""}>−</button><button id="plus" aria-label="Plus" ${n > 29 ? "disabled" : ""}>+</button></div>
-  <p class="note" style="margin:0 0 6px">Coche ce que tu as déjà.</p>${ingredients(r, n)}<div class="rang"><button id="courses">Copier ce qui manque</button></div></section>
+  ${finie === r.id ? vider(r) : ""}<div class="deux"><section class="carte"><div class="pers"><span>Pour ${n} ${portion(r, n)}</span><button id="moins" aria-label="Moins" ${n < 2 ? "disabled" : ""}>−</button><button id="plus" aria-label="Plus" ${n > 29 ? "disabled" : ""}>+</button></div>
+  <p class="note" style="margin:0 0 6px">Coche ce que tu as déjà.</p>${ingredients(r, n, s)}<div class="rang"><button id="courses">Copier ce qui manque</button></div></section>
   <section class="carte"><h3>Les étapes</h3><ol>${r.etapes.map(e => `<li>${esc(e.texte)}${e.min && !lisEtape(e.texte).min ? ` <small>· ${duree(e.min)}</small>` : ""}</li>`).join("")}</ol></section></div>
   ${r.univers === "perso" ? `<div class="rang"><button id="modif">Modifier</button><button id="suppr" class="rouge">Supprimer</button></div>` : `<div class="rang"><button id="copie">Adapter dans mon carnet</button></div>${r.source ? `<p class="note">Réécrite d'après une recette de ${esc(r.source)}</p>` : ""}`}</main>`;
-  $("#retour").onclick = () => location.hash = "#/";
+  $("#retour").onclick = () => location.hash = retourF ? "#/frigo" : "#/";
   $("#fav").onclick = async () => { try { await demande("carnet", {favori:r.id, oui:!fav}); await charger(); page(); } catch { mot("Le Mac n'a pas répondu. Réessaie."); } };
   $("#moins").onclick = () => { pers[r.id] = n - 1; fiche(r); }; $("#plus").onclick = () => { pers[r.id] = n + 1; fiche(r); };
-  cocher($(".ing"), r);
+  cocher($(".ing"), s);
+  if ($("#vides")) $("#vides").onclick = e => { if (e.target.id === "vidOk") { finie = null; fiche(r); } else touche(e); };
   $("#courses").onclick = () => {
-    const l = r.ingredients.filter((_, k) => !(coches[r.id] || new Set).has(k)).map(i => "- " + ligne(i, n / r.pers));
+    const l = r.ingredients.filter((_, k) => !s.has(k)).map(i => "- " + ligne(i, n / r.pers));
     if (!l.length) return mot("Tu as déjà tout.");
     mot(copier(`${r.nom} (pour ${n} ${portion(r, n)})\n${l.join("\n")}`) ? "Copié. Colle la liste dans Notes ou dans un message." : "La copie n'a pas marché.");
   };
@@ -216,6 +228,67 @@ function fiche(r) {
     if (!e.target.dataset.sur) { e.target.dataset.sur = 1; e.target.textContent = "Toucher encore pour supprimer"; return; }
     try { await demande("carnet", {supprimer:r.id}); await charger(); location.hash = "#/"; } catch { mot("Le Mac n'a pas répondu. Réessaie."); }
   };
+}
+/* ---------- mon frigo ---------- */
+const sortis = r => coches["sorti " + r.id] ||= new Set;
+const maison = () => frigo.produits.filter(p => p.la && !p.base);
+const faisable = id => frigo.recettes.find(x => x.id === id) || {manque:[], sans:[], prend:[], absents:[]};
+const depuis = p => p.depuis > 1 ? `depuis ${p.depuis} jours` : p.depuis ? "depuis hier" : "";
+const puce = p => `<button data-p="${p.id}" aria-pressed="${p.la}">${esc(p.nom)}${p.finir ? `<small>${depuis(p)}</small>` : ""}</button>`;
+let cherP = "";
+function resume() {
+  const n = maison().length, f = frigo.recettes.filter(x => !x.manque.length).length;
+  $("#versFrigo small").textContent = !charge ? "" : n ? f ? `${f} recette${f > 1 ? "s" : ""} sans rien acheter` : "Il manque toujours un petit quelque chose" : "Dis ce qu'il y a dans ton frigo, vois quoi cuisiner";
+}
+/* le frigo a changé : on redessine la page ouverte sans perdre ce qui est en train d'être tapé */
+function garnir() {
+  for (const k in coches) if (!k.startsWith("sorti ")) delete coches[k];
+  const [, quoi, id] = location.hash.split("/");
+  if (quoi === "frigo") { if ($("#puces")) { puces(); barre(); } else { const y = scrollY; page(); scrollTo(0, y); } }
+  else if (quoi === "recette") { const y = scrollY; page(); scrollTo(0, y); }
+  else if ($("#versFrigo")) resume();
+}
+async function touche(e) {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  const p = frigo.produits.find(x => x.id === b.dataset.p); p.la = !p.la; b.setAttribute("aria-pressed", p.la);
+  envois++;
+  try { frigo = await demande("frigo", {produit:p.id, la:p.la}); if (!p.la && !$("#puces")) mot(`${p.nom} : retiré.`); }
+  catch { p.la = !p.la; mot("Le Mac n'a pas répondu. Réessaie."); }
+  finally { envois--; }
+  if (!envois) garnir();
+}
+function vider(r) {
+  const l = frigo.produits.filter(p => "depuis" in p && faisable(r.id).prend.includes(p.id));
+  return l.length ? `<section class="carte" id="vides" style="margin-bottom:14px"><h3>Qu'est-ce qui est fini ?</h3><p class="note" style="margin:0 0 10px">Touche ce qu'il n'y a plus dans le frigo.</p><div class="puces">${l.map(puce).join("")}</div><div class="rang"><button class="plein" id="vidOk">C'est tout</button></div></section>` : "";
+}
+function pageFrigo(choix) {
+  document.title = "Avec ce que j'ai";
+  choix ||= charge && !maison().length;
+  const haut = b => `<div class="haut"><button id="retour">← Recettes</button>${b}</div><h2 class="gros">${choix ? "Qu'est-ce que tu as ?" : "Avec ce que j'ai"}</h2>`;
+  if (choix) {
+    $("#page").innerHTML = `<main>${haut("")}<label><input id="chercheP" type="search" placeholder="Chercher un ingrédient" aria-label="Chercher un ingrédient" autocomplete="off"></label><div id="puces"></div></main>`;
+    $("#chercheP").value = cherP; $("#chercheP").oninput = e => { cherP = e.target.value; puces(); };
+    $("#puces").onclick = touche; puces();
+  } else {
+    const l = maison(), vite = l.filter(p => p.finir), nom = id => frigo.produits.find(p => p.id === id).nom;
+    const carte = x => { const r = trouve(x.id), f = vite.filter(p => x.prend.includes(p.id)); if (!r) return "";
+      const d = [x.manque.length && `<span class="rouge">manque : ${esc(x.manque.join(", "))}</span>`, f.length && `finit ${esc(f.map(p => p.nom.split(",")[0].toLowerCase()).join(", "))}`, x.sans.length && `sans ${esc(x.sans.slice(0, 2).join(", "))}${x.sans.length > 2 ? "…" : ""}`].filter(Boolean);
+      return `<button class="rec" data-id="${esc(x.id)}"><i aria-hidden="true">${esc(r.emoji)}</i><span><b>${esc(r.nom)}</b><small>${[temps(r), ...d].join(" · ")}</small></span></button>`; };
+    const bloc = (titre, n, max) => { const t = frigo.recettes.filter(x => x.manque.length === n && x.prend.length), m = plusDe.has(n) ? t.length : max; return t.length ? `<h3 class="part">${titre}</h3><div class="liste">${t.slice(0, m).map(carte).join("")}</div>${t.length > m ? `<div class="rang"><button data-plus="${n}">Voir les ${t.length - m} autres</button></div>` : ""}` : ""; };
+    $("#page").innerHTML = `<main>${haut(`<button id="modifF">Changer ce que j'ai</button>`)}
+    ${vite.length ? `<section class="carte"><h3>À cuisiner bientôt</h3><p class="note" style="margin:0 0 10px">Touche ce qui est déjà fini.</p><div class="puces" id="vite">${vite.map(puce).join("")}</div></section>` : ""}
+    ${charge ? (bloc("Tu as tout", 0, 12) || `<p class="note">Aucune recette complète pour l'instant : regarde celles où il manque peu de chose.</p>`) + bloc("Il manque une chose", 1, 8) + bloc("Il manque deux choses", 2, 6) : `<p class="vide">Je cherche sur le Mac…</p>`}</main>`;
+    $("#modifF").onclick = () => location.hash = "#/frigo/choix";
+    if ($("#vite")) $("#vite").onclick = touche;
+    $("#page main").onclick = e => { const b = e.target.closest(".rec"), p = e.target.closest("[data-plus]"); if (b) { retourF = true; location.hash = "#/recette/" + encodeURIComponent(b.dataset.id); } if (p) { plusDe.add(+p.dataset.plus); const y = scrollY; page(); scrollTo(0, y); } };
+  }
+  $("#retour").onclick = () => location.hash = "#/";
+}
+const plusDe = new Set; let retourF = false;
+function puces() {
+  const q = plat(cherP.trim()).replace(/[sx]$/, ""), groupes = {};
+  for (const p of frigo.produits) if (plat(p.nom).includes(q)) (groupes[p.groupe] ||= []).push(p);
+  $("#puces").innerHTML = Object.entries(groupes).map(([g, l]) => `<h3 class="part">${esc(g)}</h3>${l[0].base ? `<p class="note" style="margin:0 0 8px">Déjà coché : enlève seulement ce qui manque.</p>` : ""}<div class="puces">${l.map(puce).join("")}</div>`).join("") || `<p class="vide">${charge ? "Je ne connais pas cet ingrédient." : "Je cherche sur le Mac…"}</p>`;
 }
 /* navigator.clipboard demande une page https : on copie à l'ancienne */
 function copier(t) { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;top:0;opacity:0"; document.body.append(a); a.select(); a.setSelectionRange(0, t.length); const ok = document.execCommand("copy"); a.remove(); return ok; }
@@ -296,8 +369,10 @@ function barre() {
   let h = ouvert ? "" : minuteurs();
   if (c) h += `<button class="suite plein" id="reprendre"><span>${esc(c.nom)}</span><span>Reprendre</span></button>`;
   if (r && (!c || c.id !== r.id)) h += `<button class="suite ${c ? "" : "plein"}" id="cuisiner"><span>${c ? "Cuisiner celle-ci à la place" : "Cuisiner"}</span><span>→</span></button>`;
+  if (quoi === "frigo" && $("#puces") && maison().length) { const f = frigo.recettes.filter(x => !x.manque.length && x.prend.length).length; h += `<button class="suite plein" id="voir"><span>Voir les recettes</span><span>${f} complète${f > 1 ? "s" : ""}</span></button>`; }
   $("#barre").hidden = !h || quoi === "ecrire"; $("#barre>div").innerHTML = h;
   if ($("#reprendre")) $("#reprendre").onclick = () => { reveil(); ouvert = true; plan(); barre(); };
+  if ($("#voir")) $("#voir").onclick = () => { if (location.hash === "#/frigo") { page(); scrollTo(0, 0); } else location.hash = "#/frigo"; };
   if ($("#cuisiner")) $("#cuisiner").onclick = async () => { reveil(); ouvert = true; if (await cuisine({id:r.id, etape:r.ingredients.length ? -1 : 0, pers:pers[r.id] || r.pers})) { plan(); barre(); } else ouvert = false; };
   tic();
 }
@@ -312,8 +387,8 @@ function plan() {
   const cle = JSON.stringify([c, r]);
   if (cle !== dessine) {
     dessine = cle;
-    $("#texte").innerHTML = e ? `<h2>Étape ${c.etape + 1} sur ${r.etapes.length}</h2><p>${esc(e.texte)}</p><div class="rang">${durees(e).map(m => `<button class="plein" data-lancer="${m}">Lancer ${duree(m)}</button>`).join("")}</div>` : `<h2>Pour ${c.pers} ${portion(r, c.pers)}, sors tout ça</h2>${ingredients(r, c.pers)}`;
-    $("#texte").scrollTop = 0; $("#texte").onchange = null; if (!e) cocher($("#texte"), r);
+    $("#texte").innerHTML = e ? `<h2>Étape ${c.etape + 1} sur ${r.etapes.length}</h2><p>${esc(e.texte)}</p><div class="rang">${durees(e).map(m => `<button class="plein" data-lancer="${m}">Lancer ${duree(m)}</button>`).join("")}</div>` : `<h2>Pour ${c.pers} ${portion(r, c.pers)}, sors tout ça</h2>${ingredients(r, c.pers, sortis(r))}`;
+    $("#texte").scrollTop = 0; $("#texte").onchange = null; if (!e) cocher($("#texte"), sortis(r));
     for (const b of document.querySelectorAll("[data-lancer]")) b.onclick = () => { reveil(); cuisine({minuteur:b.dataset.lancer * 60, nom:`Étape ${c.etape + 1} · ${r.nom}`.slice(0, 60)}); };
   }
   $("#minuteurs").innerHTML = minuteurs();
@@ -321,7 +396,13 @@ function plan() {
   tic();
 }
 $("#cFermer").onclick = () => { ouvert = false; plan(); barre(); };
-const finir = async () => { if (await cuisine({fin:true})) { ouvert = false; plan(); barre(); } };
+const finir = async () => {
+  const id = etat.cours && etat.cours.id, bout = id && etat.cours.etape === trouve(id).etapes.length - 1;
+  if (!await cuisine({fin:true})) return;
+  ouvert = false; delete coches["sorti " + id]; plan();
+  if (bout && vider(trouve(id))) { finie = id; const h = "#/recette/" + encodeURIComponent(id); if (location.hash === h) { page(); scrollTo(0, 0); } else location.hash = h; }
+  barre();
+};
 $("#cFin").onclick = e => {
   if (etat.minuteurs.length && !e.target.dataset.sur) { e.target.dataset.sur = 1; mot("Un minuteur tourne encore. Touche « Fini » encore une fois pour tout arrêter."); setTimeout(() => delete e.target.dataset.sur, 4000); return; }
   finir();

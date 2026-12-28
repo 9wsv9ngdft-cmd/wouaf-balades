@@ -5,17 +5,21 @@ Python seul, rien à installer, aucune sortie sur Internet. Tout le monde voit l
 
   GET  /atelier/               la page
   GET  /atelier/recettes.json  { recettes, carnet, favoris }
-  GET  /atelier/etat.json      { version, carnet (numéro), cours: { id, etape, pers } | null, minuteurs: [{ id, nom, reste }] }
+  GET  /atelier/frigo.json     { produits: [{ id, nom, groupe, la, base?, depuis?, finir? }],
+                                 recettes: [{ id, nom, minutes, manque: [noms], sans: [petits plus], prend: [produits], absents: [n° d'ingrédient] }] }
+                               (les plus faisables d'abord ; depuis en jours, finir = à cuisiner bientôt)
+  GET  /atelier/etat.json      { version, carnet (numéro), frigo (numéro), cours: { id, etape, pers } | null, minuteurs: [{ id, nom, reste }] }
   Pour l'écran Waveshare, des réponses courtes aux textes déjà mis en forme :
-  GET  /atelier/liste.json     [{ id, nom, univers, minutes, repos, niveau?, favori }]
+  GET  /atelier/liste.json     [{ id, nom, univers, minutes, repos, niveau?, favori, manque }]   (manque = nombre d'ingrédients à acheter d'après le frigo)
   GET  /atelier/recette.json?id=…&pers=…  { id, nom, …, pers, portion, ingredients: [texte], etapes: [{ texte, durees }] }
   GET  /atelier/ecran.json     { cours: null | { id, nom, pers, portion, etape, total, texte, durees, ingredients }, minuteurs }
                                (etape -1 = les ingrédients, remplis seulement à ce moment-là ; durees en minutes)
   POST /atelier/carnet         { recette: {…} } | { supprimer: id } | { favori: id, oui: true | false }
+  POST /atelier/frigo          { produit: id, la: true | false }
   POST /atelier/cours          { id, etape?, pers? } | { pas: 1 | -1 } | { fin: true }
                                | { minuteur: secondes, nom? } | { arreter: numéro }
 
-Les recettes livrées sont dans recettes.json ; le carnet et les favoris dans ~/.atelier/carnet.json (jamais écrasé).
+Les recettes livrées sont dans recettes.json, les ingrédients reconnus dans produits.json ; le carnet, les favoris et le frigo dans ~/.atelier/carnet.json (jamais écrasé).
 """
 
 import hashlib
@@ -26,6 +30,9 @@ import re
 import sys
 import threading
 import time
+import unicodedata
+from datetime import date
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -96,6 +103,39 @@ def clean_recipe(raw):
     return recipe
 
 
+def either(names):
+    return " ou ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
+
+
+def plain(words):
+    words = re.sub(r"\((s|x)\)", "", words).replace("œ", "oe").replace("Œ", "oe")
+    return "".join(c for c in unicodedata.normalize("NFD", words) if not unicodedata.combining(c)).lower()
+
+
+with open(os.path.join(HERE, "produits.json"), encoding="utf-8") as f:
+    PRODUCTS = {p["id"]: p for p in json.load(f)}
+WORDS = {word: p["id"] for p in PRODUCTS.values() for word in p["mots"]}
+WORDS["eau"] = None  # reconnue, toujours là
+# les mots les plus longs d'abord : « lait de coco » avant « lait », « pomme de terre » avant « pomme »
+WORD = re.compile(r"\b(?:" + "|".join(
+    f"({'[sx]? '.join(map(re.escape, w.split()))}[sx]?)" for w in sorted(WORDS, key=len, reverse=True)) + r")\b")
+BY_LENGTH = [WORDS[w] for w in sorted(WORDS, key=len, reverse=True)]
+
+
+@lru_cache(maxsize=4096)
+def needs(name):
+    """Les produits d'un ingrédient : une liste de choix possibles (« A ou B » = un choix), None s'il n'est pas reconnu."""
+    words, choices, known = plain(name), [], False
+    if re.match(r"option|ou ", words):
+        return []
+    for part in re.split(r"\+|&|,(?!.*\bou\b)", words):
+        found = [BY_LENGTH[m.lastindex - 1] for m in WORD.finditer(part)]
+        known = known or bool(found)
+        found = list(dict.fromkeys(p for p in found if p))
+        choices += [found] if re.search(r"\bou\b", part) and found else [[p] for p in found]
+    return choices if known else None
+
+
 class Workshop:
     def __init__(self):
         with open(os.path.join(HERE, "recettes.json"), encoding="utf-8") as f:
@@ -106,25 +146,26 @@ class Workshop:
         self.timers = []
         self.count = 0
         self.notebook, self.favorites = [], []
-        self.edition = 1
+        self.fridge = {p: None for p, product in PRODUCTS.items() if product.get("base")}  # produit : jour où il est arrivé
+        self.edition = self.fridge_edition = 1
         try:
             with open(NOTEBOOK, encoding="utf-8") as f:
                 saved = json.load(f)
             self.notebook, self.favorites = saved["carnet"], saved["favoris"]
+            self.fridge = saved.get("frigo", self.fridge)
         except FileNotFoundError:
             pass
         # un fichier abîmé arrête le programme : mieux qu'un carnet vide enregistré par-dessus
 
-    def save(self, notebook, favorites):
+    def save(self, notebook, favorites, fridge):
         os.makedirs(os.path.dirname(NOTEBOOK), exist_ok=True)
         temporary = NOTEBOOK + ".nouveau"
         with open(temporary, "w", encoding="utf-8") as f:
-            json.dump({"carnet": notebook, "favoris": favorites}, f, ensure_ascii=False, indent=1)
+            json.dump({"carnet": notebook, "favoris": favorites, "frigo": fridge}, f, ensure_ascii=False, indent=1)
             f.flush()
             os.fsync(f.fileno())
         os.replace(temporary, NOTEBOOK)
-        self.notebook, self.favorites = notebook, favorites
-        self.edition += 1
+        self.notebook, self.favorites, self.fridge = notebook, favorites, fridge
 
     def find(self, key):
         return next((r for r in self.recipes + self.notebook if r["id"] == key), None)
@@ -146,6 +187,7 @@ class Workshop:
             return {
                 "version": VERSION,
                 "carnet": self.edition,
+                "frigo": self.fridge_edition,
                 "cours": dict(self.current) if self.current else None,
                 "minuteurs": [{"id": t["id"], "nom": t["name"], "reste": round(t["end"] - now, 1)} for t in self.timers],
             }
@@ -179,8 +221,61 @@ class Workshop:
                 if not self.find(key) or not isinstance(order["oui"], bool):
                     raise ValueError
                 favorites = [f for f in favorites if f != key] + ([key] if order["oui"] else [])
-            self.save(notebook, favorites)
+            self.save(notebook, favorites, self.fridge)
+            self.edition += 1
+            self.fridge_edition += 1  # les recettes du carnet comptent aussi dans « Mon frigo »
             return answer
+
+    def change_fridge(self, order):
+        with self.lock:
+            key, here = order["produit"], order["la"]
+            if key not in PRODUCTS or not isinstance(here, bool):
+                raise ValueError
+            fridge = {p: day for p, day in self.fridge.items() if p != key or here}
+            if here:
+                fridge.setdefault(key, date.today().isoformat())
+            if fridge != self.fridge:
+                self.save(self.notebook, self.favorites, fridge)
+                self.fridge_edition += 1
+            return self.kitchen()
+
+    def kitchen(self):
+        """Ce qu'il y a à la maison, et les recettes, les plus faisables d'abord."""
+        with self.lock:
+            fridge, recipes = self.fridge, self.notebook + self.recipes
+        products, soon = [], set()
+        for key, product in PRODUCTS.items():
+            line = {"id": key, "nom": product["nom"], "groupe": product["groupe"], "la": key in fridge}
+            if product.get("base"):
+                line["base"] = True
+            if fridge.get(key) and "jours" in product:
+                line["depuis"] = max(0, (date.today() - date.fromisoformat(fridge[key])).days)
+                if line["depuis"] >= max(1, product["jours"] - 2):
+                    line["finir"] = True
+                    soon.add(key)
+            products.append(line)
+        found = []
+        for recipe in recipes:
+            missing, extras, used, absent = [], [], [], []
+            for place, item in enumerate(recipe["ingredients"]):
+                choices = needs(item["nom"])
+                if choices is None:
+                    missing.append(plural(item["nom"], False))
+                    absent.append(place)
+                    continue
+                for choice in choices:
+                    here = [p for p in choice if p in fridge]
+                    used += here
+                    if not here:
+                        absent.append(place)
+                        extra = any(PRODUCTS[p].get("plus") for p in choice)
+                        (extras if extra else missing).append(either([PRODUCTS[p]["court"] for p in choice]))
+            missing, extras, used = (list(dict.fromkeys(x)) for x in (missing, extras, used))
+            used = [p for p in used if not PRODUCTS[p].get("base")]
+            order = (len(missing), -len(soon.intersection(used)), -len(used), recipe["minutes"])
+            found.append((order, {"id": recipe["id"], "nom": recipe["nom"], "minutes": recipe["minutes"], "manque": missing,
+                                  "sans": extras, "prend": used, "absents": sorted(set(absent))}))
+        return {"produits": products, "recettes": [line for _, line in sorted(found, key=lambda x: x[0])]}
 
     def cook(self, order):
         with self.lock:
@@ -217,8 +312,9 @@ class Workshop:
 
     def catalog(self):
         with self.lock:
+            missing = {line["id"]: len(line["manque"]) for line in self.kitchen()["recettes"]}
             return [{"id": r["id"], "nom": r["nom"], "univers": r["univers"], "minutes": r["minutes"], "repos": r.get("repos", 0),
-                     **({"niveau": r["niveau"]} if "niveau" in r else {}), "favori": r["id"] in self.favorites}
+                     **({"niveau": r["niveau"]} if "niveau" in r else {}), "favori": r["id"] in self.favorites, "manque": missing[r["id"]]}
                     for r in self.notebook + self.recipes]
 
     def sheet(self, key, people):
@@ -327,6 +423,8 @@ class Site(BaseHTTPRequestHandler):
             return self.reply(200, workshop.all())
         if path == "/atelier/etat.json":
             return self.reply(200, workshop.state())
+        if path == "/atelier/frigo.json":
+            return self.reply(200, workshop.kitchen())
         if path == "/atelier/ecran.json":
             return self.reply(200, workshop.screen())
         if path == "/atelier/liste.json":
@@ -349,7 +447,7 @@ class Site(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.home():
             return self.reply(403, {"error": "maison"})
-        actions = {"/atelier/carnet": workshop.change_notebook, "/atelier/cours": workshop.cook}
+        actions = {"/atelier/carnet": workshop.change_notebook, "/atelier/frigo": workshop.change_fridge, "/atelier/cours": workshop.cook}
         # exiger du JSON empêche un site ouvert sur un téléphone de toucher au carnet à son insu
         if self.path not in actions or self.headers.get_content_type() != "application/json":
             return self.reply(404, {"error": "?"})

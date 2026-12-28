@@ -5596,5 +5596,1093 @@
   ],
   "niveau": "Facile",
   "ajout": true
+ },
+ {
+  "id": "pates-aux-legumes-du-frigo-sauce-tomate",
+  "nom": "Pâtes aux légumes du frigo, sauce tomate",
+  "emoji": "🍝",
+  "univers": "quotidien",
+  "minutes": 25,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "pâtes"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "courgette, poivron, aubergine ou champignons"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "tomates concassées"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Couper les légumes et l'oignon en petits dés. Les faire revenir dans l'huile à feu vif 8 min."
+   },
+   {
+    "texte": "Ajouter l'ail haché, puis les tomates. Saler, poivrer et laisser mijoter 10 min."
+   },
+   {
+    "texte": "Pendant ce temps, cuire les pâtes al dente. Garder une louche d'eau de cuisson."
+   },
+   {
+    "texte": "Mélanger les pâtes à la sauce avec un peu d'eau de cuisson pour qu'elle les enrobe."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "pates-creme-et-champignons",
+  "nom": "Pâtes crème et champignons",
+  "emoji": "🍄",
+  "univers": "express",
+  "minutes": 20,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "pâtes"
+   },
+   {
+    "q": 300,
+    "u": "g",
+    "nom": "champignons"
+   },
+   {
+    "q": 1,
+    "nom": "échalote(s)"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 150,
+    "u": "ml",
+    "nom": "crème de soja"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "sauce soja"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "poivre, persil"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Mettre les pâtes à cuire. Émincer les champignons et l'échalote."
+   },
+   {
+    "texte": "Saisir les champignons dans l'huile à feu vif 8 min, sans les saler, pour qu'ils dorent."
+   },
+   {
+    "texte": "Ajouter l'échalote et l'ail hachés, cuire 2 min, puis verser la sauce soja et la crème."
+   },
+   {
+    "texte": "Mélanger aux pâtes égouttées, poivrer et parsemer de persil."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "pates-a-la-fondue-de-poireaux",
+  "nom": "Pâtes à la fondue de poireaux",
+  "emoji": "🥬",
+  "univers": "quotidien",
+  "minutes": 25,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "pâtes"
+   },
+   {
+    "q": 2,
+    "nom": "poireau(x)"
+   },
+   {
+    "q": 150,
+    "u": "ml",
+    "nom": "crème de soja"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "moutarde"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Laver les poireaux et les émincer finement."
+   },
+   {
+    "texte": "Les faire fondre à couvert dans l'huile, à feu doux, avec une pincée de sel, 15 min."
+   },
+   {
+    "texte": "Cuire les pâtes pendant ce temps et garder un peu de leur eau."
+   },
+   {
+    "texte": "Ajouter la crème et la moutarde aux poireaux, poivrer, puis mélanger avec les pâtes."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "pates-au-brocoli-ail-et-citron",
+  "nom": "Pâtes au brocoli, ail et citron",
+  "emoji": "🥦",
+  "univers": "express",
+  "minutes": 20,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "pâtes"
+   },
+   {
+    "q": 1,
+    "nom": "brocoli"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 0.5,
+    "nom": "citron(s)"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, piment"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Couper le brocoli en petits bouquets, et la tige épluchée en dés."
+   },
+   {
+    "texte": "Cuire les pâtes. Ajouter le brocoli dans la même eau pour les 5 min de la fin."
+   },
+   {
+    "texte": "Faire blondir l'ail émincé et le piment dans l'huile à feu doux 2 min."
+   },
+   {
+    "texte": "Y verser les pâtes et le brocoli avec un peu d'eau de cuisson. Finir avec le zeste et le jus du citron."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "soupe-du-bac-a-legumes-et-tartines",
+  "nom": "Soupe du bac à légumes et tartines",
+  "emoji": "🍲",
+  "univers": "quotidien",
+  "minutes": 35,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 600,
+    "u": "g",
+    "nom": "carottes, poireaux, courgettes ou brocoli"
+   },
+   {
+    "q": 300,
+    "u": "g",
+    "nom": "pommes de terre"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 1,
+    "u": "l",
+    "nom": "bouillon de légumes"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 4,
+    "u": "tranche(s)",
+    "nom": "pain"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Couper tous les légumes en morceaux de même taille."
+   },
+   {
+    "texte": "Faire suer l'oignon dans l'huile 5 min, puis ajouter les légumes."
+   },
+   {
+    "texte": "Couvrir de bouillon chaud et cuire à petits frémissements 20 min."
+   },
+   {
+    "texte": "Mixer, goûter, saler et poivrer. Servir avec le pain grillé frotté d'huile d'olive."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "soupe-de-lentilles-et-carottes",
+  "nom": "Soupe de lentilles et carottes",
+  "emoji": "🥣",
+  "univers": "quotidien",
+  "minutes": 40,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "lentilles vertes"
+   },
+   {
+    "q": 3,
+    "nom": "carotte(s)"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 1.2,
+    "u": "l",
+    "nom": "bouillon de légumes"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "cumin"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Faire revenir l'oignon et les carottes en dés dans l'huile 5 min."
+   },
+   {
+    "texte": "Ajouter l'ail, le cumin et les lentilles rincées. Remuer une minute."
+   },
+   {
+    "texte": "Verser le bouillon et cuire à feu doux 30 min, jusqu'à ce que les lentilles soient tendres."
+   },
+   {
+    "texte": "Mixer la moitié de la soupe et la remettre dans la casserole. Saler à la fin."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "salade-de-lentilles-et-crudites",
+  "nom": "Salade de lentilles et crudités",
+  "emoji": "🥗",
+  "univers": "express",
+  "minutes": 25,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "lentilles vertes"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "carottes, tomates, concombre ou radis"
+   },
+   {
+    "q": 1,
+    "nom": "échalote(s)"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "moutarde"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "vinaigre"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, persil"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Cuire les lentilles dans trois fois leur volume d'eau non salée 20 min."
+   },
+   {
+    "texte": "Fouetter la moutarde, le vinaigre, le sel et l'huile avec l'échalote ciselée."
+   },
+   {
+    "texte": "Égoutter les lentilles et les mélanger encore tièdes à la sauce."
+   },
+   {
+    "texte": "Ajouter les crudités en petits dés et le persil."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "taboule-maison",
+  "nom": "Taboulé maison",
+  "emoji": "🥙",
+  "univers": "express",
+  "minutes": 20,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "semoule"
+   },
+   {
+    "q": 3,
+    "nom": "tomate(s)"
+   },
+   {
+    "q": 1,
+    "nom": "concombre(s)"
+   },
+   {
+    "q": 1,
+    "nom": "citron(s)"
+   },
+   {
+    "q": 4,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 1,
+    "u": "bouquet(s)",
+    "nom": "menthe et persil"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Couper les tomates et le concombre en tout petits dés. Saler et garder le jus."
+   },
+   {
+    "texte": "Verser sur la semoule 250 ml d'eau bouillante salée, couvrir 5 min, puis égrener à la fourchette."
+   },
+   {
+    "texte": "Mélanger la semoule, les légumes avec leur jus, le citron pressé et l'huile."
+   },
+   {
+    "texte": "Ajouter les herbes ciselées. Meilleur après 1 h au frais."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "grande-salade-du-frigo-aux-pois-chiches-grilles",
+  "nom": "Grande salade du frigo aux pois chiches grillés",
+  "emoji": "🥗",
+  "univers": "express",
+  "minutes": 15,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 1,
+    "nom": "salade"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "tomates, concombre, carottes ou betterave"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "pois chiches cuits"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "paprika"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "moutarde"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "vinaigre"
+   },
+   {
+    "q": 4,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Sécher les pois chiches et les faire dorer à la poêle avec une cuillère d'huile et le paprika 8 min."
+   },
+   {
+    "texte": "Laver et essorer la salade. Couper les crudités."
+   },
+   {
+    "texte": "Fouetter la moutarde, le vinaigre, le sel et le reste d'huile."
+   },
+   {
+    "texte": "Tout mélanger et poser les pois chiches encore chauds dessus."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "chou-poele-aux-pommes-de-terre",
+  "nom": "Chou poêlé aux pommes de terre",
+  "emoji": "🥬",
+  "univers": "quotidien",
+  "minutes": 35,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 0.5,
+    "nom": "chou"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "pommes de terre"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "huile"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "paprika fumé"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "sauce soja"
+   },
+   {
+    "nom": "poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Émincer le chou et l'oignon. Couper les pommes de terre en petits dés."
+   },
+   {
+    "texte": "Faire dorer les pommes de terre dans l'huile à feu moyen 12 min."
+   },
+   {
+    "texte": "Ajouter l'oignon et le chou. Cuire 15 min en remuant, jusqu'à ce que les bords colorent."
+   },
+   {
+    "texte": "Assaisonner avec le paprika, la sauce soja et du poivre."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "haricots-verts-et-pommes-de-terre-sautees-a-l-ail",
+  "nom": "Haricots verts et pommes de terre sautées à l'ail",
+  "emoji": "🫛",
+  "univers": "quotidien",
+  "minutes": 30,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "haricots verts"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "pommes de terre"
+   },
+   {
+    "q": 3,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, poivre, persil"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Cuire les haricots équeutés dans l'eau bouillante salée 7 min, puis les passer sous l'eau froide."
+   },
+   {
+    "texte": "Couper les pommes de terre en dés, les rincer et bien les sécher."
+   },
+   {
+    "texte": "Les faire dorer dans l'huile, à feu moyen, 15 min."
+   },
+   {
+    "texte": "Ajouter les haricots, l'ail haché et le persil. Sauter 3 min et servir."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "poireaux-fondants-et-pommes-de-terre-a-la-creme",
+  "nom": "Poireaux fondants et pommes de terre à la crème",
+  "emoji": "🥔",
+  "univers": "quotidien",
+  "minutes": 35,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 3,
+    "nom": "poireau(x)"
+   },
+   {
+    "q": 500,
+    "u": "g",
+    "nom": "pommes de terre"
+   },
+   {
+    "q": 150,
+    "u": "ml",
+    "nom": "crème de soja"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "moutarde"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, poivre, muscade"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Cuire les pommes de terre entières à l'eau salée 20 à 25 min."
+   },
+   {
+    "texte": "Pendant ce temps, faire fondre les poireaux émincés dans l'huile, à couvert et à feu doux, 15 min."
+   },
+   {
+    "texte": "Ajouter la crème, la moutarde et la muscade aux poireaux. Laisser épaissir 3 min."
+   },
+   {
+    "texte": "Couper les pommes de terre en deux et les napper de poireaux."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "ratatouille-et-semoule",
+  "nom": "Ratatouille et semoule",
+  "emoji": "🍆",
+  "univers": "quotidien",
+  "minutes": 50,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 2,
+    "nom": "courgette(s)"
+   },
+   {
+    "q": 1,
+    "nom": "aubergine(s)"
+   },
+   {
+    "q": 1,
+    "nom": "poivron(s)"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "tomates ou tomates concassées"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 3,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 5,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "semoule"
+   },
+   {
+    "nom": "sel, thym"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Couper tous les légumes en dés de 2 cm."
+   },
+   {
+    "texte": "Faire dorer l'aubergine dans la moitié de l'huile 8 min et la réserver."
+   },
+   {
+    "texte": "Faire revenir l'oignon, le poivron et la courgette dans le reste d'huile 8 min."
+   },
+   {
+    "texte": "Ajouter l'ail, les tomates, le thym et l'aubergine. Mijoter à feu doux 30 min."
+   },
+   {
+    "texte": "Verser 250 ml d'eau bouillante salée sur la semoule, couvrir 5 min, égrener et servir."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "gratin-dauphinois-vegetal",
+  "nom": "Gratin dauphinois végétal",
+  "emoji": "🥔",
+  "univers": "bistrot",
+  "minutes": 75,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 1,
+    "u": "kg",
+    "nom": "pommes de terre"
+   },
+   {
+    "q": 400,
+    "u": "ml",
+    "nom": "crème de soja"
+   },
+   {
+    "q": 300,
+    "u": "ml",
+    "nom": "lait végétal"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "fécule de maïs"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "levure maltée"
+   },
+   {
+    "nom": "sel, poivre, muscade"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Préchauffer le four à 180 °C. Frotter le plat avec une gousse d'ail et hacher l'autre."
+   },
+   {
+    "texte": "Couper les pommes de terre en rondelles de 3 mm, sans les rincer."
+   },
+   {
+    "texte": "Fouetter la fécule dans le lait froid. Chauffer avec la crème, l'ail, la muscade, le sel et le poivre."
+   },
+   {
+    "texte": "Ajouter les pommes de terre et cuire à feu doux 10 min, en remuant doucement."
+   },
+   {
+    "texte": "Verser dans le plat, parsemer de levure et cuire au four 45 min. Laisser reposer 10 min."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "gratin-de-chou-fleur-bechamel-vegetale",
+  "nom": "Gratin de chou-fleur, béchamel végétale",
+  "emoji": "🥦",
+  "univers": "quotidien",
+  "minutes": 45,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 1,
+    "nom": "chou(x)-fleur(s)"
+   },
+   {
+    "q": 50,
+    "u": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 50,
+    "u": "ml",
+    "nom": "huile"
+   },
+   {
+    "q": 600,
+    "u": "ml",
+    "nom": "lait végétal"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "chapelure"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "moutarde"
+   },
+   {
+    "nom": "sel, poivre, muscade"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Cuire le chou-fleur en bouquets dans l'eau bouillante salée 8 min, puis bien l'égoutter."
+   },
+   {
+    "texte": "Chauffer l'huile, ajouter la farine et remuer 2 min."
+   },
+   {
+    "texte": "Verser le lait petit à petit en fouettant. Laisser épaissir 5 min, puis ajouter la moutarde et la muscade."
+   },
+   {
+    "texte": "Napper le chou-fleur, couvrir de chapelure et cuire à 200 °C pendant 25 min."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "lasagnes-aux-legumes-et-aux-lentilles",
+  "nom": "Lasagnes aux légumes et aux lentilles",
+  "emoji": "🍝",
+  "univers": "bistrot",
+  "minutes": 80,
+  "pers": 6,
+  "ingredients": [
+   {
+    "q": 12,
+    "u": "feuille(s)",
+    "nom": "de lasagnes sans œufs"
+   },
+   {
+    "q": 600,
+    "u": "g",
+    "nom": "courgettes, épinards, aubergine ou champignons"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "lentilles cuites"
+   },
+   {
+    "q": 800,
+    "u": "g",
+    "nom": "tomates concassées"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 50,
+    "u": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 700,
+    "u": "ml",
+    "nom": "lait végétal"
+   },
+   {
+    "q": 6,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, origan, muscade"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Faire revenir l'oignon et les légumes en dés dans 2 cuillères d'huile 10 min."
+   },
+   {
+    "texte": "Ajouter l'ail, les lentilles, les tomates et l'origan. Mijoter 15 min et saler."
+   },
+   {
+    "texte": "Chauffer le reste d'huile avec la farine 2 min, verser le lait en fouettant et laisser épaissir 5 min. Ajouter la muscade."
+   },
+   {
+    "texte": "Monter le plat : sauce aux légumes, lasagnes, un peu de béchamel, et recommencer. Finir par la béchamel."
+   },
+   {
+    "texte": "Cuire à 180 °C pendant 40 min. Laisser reposer 10 min avant de couper."
+   }
+  ],
+  "niveau": "Moyen",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "tortilla-de-pommes-de-terre-sans-oeufs",
+  "nom": "Tortilla de pommes de terre sans œufs",
+  "emoji": "🥔",
+  "univers": "bistrot",
+  "minutes": 40,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 600,
+    "u": "g",
+    "nom": "pommes de terre"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 120,
+    "u": "g",
+    "nom": "farine de pois chiche"
+   },
+   {
+    "q": 220,
+    "u": "ml",
+    "nom": "eau"
+   },
+   {
+    "q": 5,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Couper les pommes de terre en fines lamelles et émincer l'oignon."
+   },
+   {
+    "texte": "Les cuire dans l'huile à feu moyen et à couvert 15 min. Elles doivent être tendres, pas grillées."
+   },
+   {
+    "texte": "Fouetter la farine de pois chiche, l'eau et le sel. Laisser reposer, puis y mélanger les pommes de terre."
+   },
+   {
+    "texte": "Verser dans une poêle antiadhésive huilée et cuire à feu doux et à couvert 10 min."
+   },
+   {
+    "texte": "Retourner la tortilla à l'aide d'une assiette et cuire l'autre face 6 min. Attendre qu'elle tiédisse pour la couper."
+   }
+  ],
+  "niveau": "Moyen",
+  "ajout": true,
+  "source": "Bouffe"
+ },
+ {
+  "id": "quiche-aux-legumes-appareil-au-tofu-soyeux",
+  "nom": "Quiche aux légumes, appareil au tofu soyeux",
+  "emoji": "🥧",
+  "univers": "bistrot",
+  "minutes": 55,
+  "pers": 6,
+  "ingredients": [
+   {
+    "q": 1,
+    "nom": "pâte(s) feuilletée(s) ou brisée(s) sans beurre"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "poireaux, épinards, courgette, champignons ou brocoli"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "tofu soyeux"
+   },
+   {
+    "q": 100,
+    "u": "ml",
+    "nom": "crème de soja"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "fécule de maïs"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "levure maltée"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "moutarde"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "sel, poivre, muscade"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Préchauffer le four à 180 °C. Émincer les légumes et les faire revenir dans l'huile 10 min, jusqu'à ce qu'ils ne rendent plus d'eau."
+   },
+   {
+    "texte": "Mixer le tofu, la crème, la fécule, la levure, la moutarde, le sel et la muscade."
+   },
+   {
+    "texte": "Étaler la pâte dans un moule, la piquer et la cuire à blanc 10 min."
+   },
+   {
+    "texte": "Répartir les légumes, verser l'appareil et cuire 35 min. Laisser tiédir : la quiche se tient mieux."
+   }
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "source": "Bouffe"
  }
 ]

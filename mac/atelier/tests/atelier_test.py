@@ -22,6 +22,7 @@ class AtelierTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         shutil.copy(os.path.join(SOURCE, "atelier.py"), self.dir)
+        shutil.copy(os.path.join(SOURCE, "produits.json"), self.dir)
         os.mkdir(os.path.join(self.dir, "app"))
         with open(os.path.join(self.dir, "app", "index.html"), "w") as f:
             f.write("<title>__VERSION__</title>")
@@ -102,7 +103,7 @@ class AtelierTest(unittest.TestCase):
 
     def test_wall_screen(self):
         self.assertEqual(self.get("ecran.json"), {"cours": None, "minuteurs": []})
-        self.assertEqual(self.get("liste.json"), [{"id": "dahl", "nom": "Dahl", "univers": "quotidien", "minutes": 30, "repos": 0, "favori": False}])
+        self.assertEqual(self.get("liste.json"), [{"id": "dahl", "nom": "Dahl", "univers": "quotidien", "minutes": 30, "repos": 0, "favori": False, "manque": 1}])
         self.post("cours", {"id": "dahl", "etape": 1})
         self.post("cours", {"minuteur": 1, "nom": "Pâtes"})
         screen = self.get("ecran.json")
@@ -113,6 +114,36 @@ class AtelierTest(unittest.TestCase):
         self.assertLessEqual(timer["reste"], 0)
         self.post("cours", {"arreter": timer["id"]})
         self.assertEqual(self.get("ecran.json")["minuteurs"], [])
+
+    def test_fridge(self):
+        def dahl():
+            return next(r for r in self.get("frigo.json")["recettes"] if r["id"] == "dahl")
+        self.assertEqual((dahl()["manque"], dahl()["absents"]), (["lentilles corail"], [0]))  # le sel est là d'office
+        before = self.get("etat.json")
+        self.assertEqual(self.post("frigo", {"produit": "lentilles-corail", "la": True})[0], 200)
+        self.assertEqual((dahl()["manque"], dahl()["prend"]), ([], ["lentilles-corail"]))
+        after = self.get("etat.json")
+        self.assertEqual(after["carnet"], before["carnet"])
+        self.assertGreater(after["frigo"], before["frigo"])
+        self.post("frigo", {"produit": "sel", "la": False})
+        for body in ({"produit": "rien", "la": True}, {"produit": "sel", "la": 1}, {"produit": [], "la": True}, {}):
+            self.assertEqual(self.post("frigo", body)[0], 400, body)
+        self.stop()
+        path = os.path.join(self.dir, "carnet.json")
+        with open(path) as f:
+            saved = json.load(f)
+        saved["frigo"]["epinards"] = "2026-01-01"
+        with open(path, "w") as f:
+            json.dump(saved, f)
+        self.start()
+        self.assertEqual(dahl()["manque"], ["sel"])
+        spinach = next(p for p in self.get("frigo.json")["produits"] if p["id"] == "epinards")
+        self.assertTrue(spinach["finir"])
+
+    def test_every_supplied_ingredient_is_recognised(self):
+        code = "import atelier, json, sys; print(json.dumps([i['nom'] for r in json.load(open(sys.argv[1])) for i in r['ingredients'] if atelier.needs(i['nom']) is None]))"
+        out = subprocess.run([sys.executable, "-c", code, os.path.join(SOURCE, "recettes.json")], cwd=self.dir, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [])
 
     def test_recipe_sheet_follows_the_portions(self):
         def sheet(query):

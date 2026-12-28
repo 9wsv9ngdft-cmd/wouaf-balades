@@ -9,7 +9,7 @@ PLIST="$HOME/Library/LaunchAgents/$NOM.plist"
 PY=$(command -v python3) || { echo "Python 3 manque sur ce Mac."; exit 1; }
 mkdir -p "$HOME/.atelier/app" "$HOME/Library/LaunchAgents"
 chmod 700 "$HOME/.atelier"
-cp "$ICI/atelier.py" "$ICI/recettes.json" "$HOME/.atelier/"
+cp "$ICI/atelier.py" "$ICI/recettes.json" "$ICI/produits.json" "$HOME/.atelier/"
 cp "$ICI"/app/* "$HOME/.atelier/app/"
 cat > "$PLIST" <<FIN
 <?xml version="1.0" encoding="UTF-8"?>
