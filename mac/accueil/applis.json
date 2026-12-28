@@ -10,7 +10,7 @@
   {"id":"chants","nom":"Chants","emoji":"🎶","url":"http://{mac}:8080/","note":"Tous les chants"},
   {"id":"vrai-ecran","nom":"Vrai écran","emoji":"🖼️","url":"http://ecran-brief.local:8000/","note":"Celui du salon"},
   {"id":"ha","nom":"Réglages","emoji":"⚙️","url":"http://192.168.1.12/","note":"Home Assistant"},
-  {"id":"relais","nom":"Relais","emoji":"📶","url":"http://relais-oiseaux.local:8090/","note":"Pour la caméra"},
+  {"id":"relais","nom":"Relais","emoji":"📶","url":"http://oiseaux.local:8090/","sinon":["http://relais-oiseaux.local:8090/"],"note":"Pour la caméra"},
   {"id":"radio","nom":"Radio","emoji":"📻","url":"https://9wsv9ngdft-cmd.github.io/kiwi-ecoute/","internet":true},
   {"id":"brief","nom":"Brief du matin","emoji":"☕","url":"https://9wsv9ngdft-cmd.github.io/briefing-matinal/","internet":true}
 ]

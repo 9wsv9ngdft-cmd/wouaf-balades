@@ -68,9 +68,10 @@ function el(genre, texte, classe) {
   if (classe) e.className = classe;
   return e;
 }
+const adresse = u => u.replace("{mac}", location.hostname);
 function bouton(a) {
   const l = el("a"), e = el("span", a.emoji, "e");
-  l.href = a.url.replace("{mac}", location.hostname);
+  l.href = adresse(a.url);
   l.dataset.id = a.id;
   e.setAttribute("aria-hidden", "true");
   if (a.internet) { l.append(e, el("span", a.nom)); return l; }
@@ -106,6 +107,8 @@ async function rafraichir() {
     document.querySelectorAll("a[data-id]").forEach(l => {
       const non = etat[l.dataset.id] === false;
       l.classList.toggle("non", non);
+      // une appli peut avoir deux adresses : on ouvre celle qui répond
+      if (etat[l.dataset.id]) l.href = adresse(etat[l.dataset.id]);
       const s = l.querySelector("small");
       if (s) { s.textContent = non ? "Ne répond pas" : l.dataset.note; muets += non; }
     });

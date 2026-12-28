@@ -56,9 +56,9 @@ class Etats:
     """Sait quelles applis répondent. On ouvre seulement la porte (TCP), sans charger la page : la caméra a un Wi-Fi fragile."""
 
     def __init__(self):
-        self.verrou = threading.Lock()
+        self.verrou = threading.Condition()
         self.vus = {}       # url -> (répond, heure)
-        self.en_cours = {}  # url -> fil
+        self.en_cours = set()
 
     def _essai(self, url):
         u = urlsplit(url.replace("{mac}", "127.0.0.1").replace("{nom}", "127.0.0.1"))
@@ -72,25 +72,24 @@ class Etats:
             ok = False
         with self.verrou:
             self.vus[url] = (ok, time.monotonic())
-            self.en_cours.pop(url, None)
+            self.en_cours.discard(url)
+            self.verrou.notify_all()
 
-    def lire(self, urls):
-        fils = []
+    def lire(self, groupes):
+        """Pour chaque appli (une ou plusieurs adresses possibles) : la première adresse qui répond, sinon False."""
         with self.verrou:
-            for url in urls:
+            for url in {u for g in groupes for u in g}:
                 vu = self.vus.get(url)
-                if vu and time.monotonic() - vu[1] < FRAIS:
-                    continue
-                if url not in self.en_cours:
-                    self.en_cours[url] = threading.Thread(target=self._essai, args=(url,), daemon=True)
-                    self.en_cours[url].start()
-                fils.append(self.en_cours[url])
-        fin = time.monotonic() + 4
-        for f in fils:
-            f.join(max(0, fin - time.monotonic()))
-        with self.verrou:
-            # pas encore de réponse au bout de 4 s = ne répond pas
-            return {u: False if u in self.en_cours else self.vus[u][0] for u in urls}
+                if url not in self.en_cours and not (vu and time.monotonic() - vu[1] < FRAIS):
+                    self.en_cours.add(url)
+                    threading.Thread(target=self._essai, args=(url,), daemon=True).start()
+
+            def bonne(g):
+                return next((u for u in g if u not in self.en_cours and self.vus[u][0]), False)
+
+            # une adresse qui répond suffit ; au bout de 4 s sans réponse = ne répond pas
+            self.verrou.wait_for(lambda: all(bonne(g) or not self.en_cours.intersection(g) for g in groupes), 4)
+            return [bonne(g) for g in groupes]
 
 
 ETATS = Etats()
@@ -104,8 +103,8 @@ class Page(BaseHTTPRequestHandler):
                 return self.json({"version": version(), "applis": [{**a, "url": a["url"].replace("{nom}", NOM)} for a in lire()]})
             if chemin == "/etat.json":
                 applis = lire()
-                vus = ETATS.lire([a["url"] for a in applis])
-                return self.json({a["id"]: vus[a["url"]] for a in applis})
+                vus = ETATS.lire([[a["url"], *a.get("sinon", [])] for a in applis])
+                return self.json({a["id"]: v and v.replace("{nom}", NOM) for a, v in zip(applis, vus)})
             if chemin not in FICHIERS:
                 return self.envoyer(404, "text/plain; charset=utf-8", "Rien ici.".encode())
             f, genre = FICHIERS[chemin]
@@ -143,6 +142,7 @@ def commande():
     for n in ("id", "nom", "emoji", "url"):
         a.add_argument("--" + n, required=True)
     a.add_argument("--note", default="")
+    a.add_argument("--sinon", action="append", default=[], help="autre adresse à essayer si la première ne répond pas")
     a.add_argument("--avant", help="id du bouton devant lequel le placer")
     a.add_argument("--internet", action="store_true", help="ne marche qu'avec Internet")
     o = p.parse_args()
@@ -153,9 +153,11 @@ def commande():
             sys.exit("Aucun bouton « %s »." % o.id)
         ecrire(reste)
     elif o.quoi == "ajouter":
-        if not re.match(r"https?://[^/]", o.url):
+        if not all(re.match(r"https?://[^/]", u) for u in [o.url, *o.sinon]):
             sys.exit("L'adresse doit commencer par http:// ou https://")
         neuf = {"id": o.id, "nom": o.nom, "emoji": o.emoji, "url": o.url}
+        if o.sinon:
+            neuf["sinon"] = o.sinon
         if o.note:
             neuf["note"] = o.note
         if o.internet:

@@ -9,6 +9,7 @@ Une fenêtre par appli, allumée quand l'appli répond ; les nuages ont besoin d
 
 - `{mac}` = le Mac, quelle que soit son adresse. `{nom}` = son nom en .local, pour une page en https.
 - `--internet` si l'appli ne marche pas sans Internet. `--avant oiseaux` pour choisir la place.
+- `--sinon 'http://…'` : autre adresse, ouverte si la première ne répond pas (le relais de la caméra change de nom).
 - Le même `--id` met le bouton à jour. `liste` montre tout, `retirer --id plantes` enlève.
 - La vraie liste est `~/.accueil/applis.json` sur le Mac. `applis.json` ici sert seulement à la première installation : y reporter les ajouts.
 

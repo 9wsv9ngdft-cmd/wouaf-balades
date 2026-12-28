@@ -38,7 +38,8 @@ try:
         assert get(p)
     x = json.loads(get("/applis.json"))
     assert x["applis"][0]["url"].startswith("http://{mac}:") and "{nom}" not in x["applis"][1]["url"]
-    assert json.loads(get("/etat.json")) == {"a": True, "b": False}
+    a_url = "http://{mac}:%d/" % vivant.getsockname()[1]
+    assert json.loads(get("/etat.json")) == {"a": a_url, "b": False}
     # un ajout se voit sans relancer, à la place demandée
     assert cmd("ajouter", "--id", "c", "--nom", "C", "--emoji", "🌿", "--url", "http://{mac}:1/", "--avant", "b").returncode == 0
     ids = lambda: [a["id"] for a in json.loads(get("/applis.json"))["applis"]]
@@ -48,6 +49,9 @@ try:
     assert ids() == ["a", "c", "b"] and json.loads(get("/applis.json"))["applis"][1]["nom"] == "C2"
     assert cmd("ajouter", "--id", "z", "--nom", "Z", "--emoji", "z", "--url", "javascript:alert(1)").returncode
     assert cmd("ajouter", "--id", "z", "--nom", "Z", "--emoji", "z", "--url", "http://x/", "--avant", "rien").returncode
+    # deux adresses possibles : celle qui répond
+    assert cmd("ajouter", "--id", "c", "--nom", "C", "--emoji", "c", "--url", "http://{mac}:%d/" % mort, "--sinon", a_url).returncode == 0
+    assert json.loads(get("/etat.json"))["c"] == a_url
     assert cmd("retirer", "--id", "rien").returncode and cmd("retirer", "--id", "c").returncode == 0 and ids() == ["a", "b"]
     try:
         get("/../accueil.py")
