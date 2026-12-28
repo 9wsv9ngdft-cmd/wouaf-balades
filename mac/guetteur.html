@@ -15,6 +15,9 @@ h2{font:600 20px/1.2 ui-rounded,-apple-system,sans-serif;margin:30px 0 10px}
 p{margin:4px 0 12px;color:var(--doux)}
 .vue{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#000;margin:14px 0 10px}
 .vue img{width:100%;height:100%;object-fit:contain;display:block}
+.vue img[hidden]{display:none}
+#noir{position:absolute;inset:0;margin:0;display:grid;place-content:center;padding:24px;text-align:center;color:#dfe6e0}
+#noir[hidden]{display:none}
 #grille{position:absolute;inset:0;display:none;grid-template:repeat(6,1fr)/repeat(8,1fr)}
 .choix #grille{display:grid}
 #grille button{border:1px solid #fff5;border-radius:0;background:none;padding:0;min-height:0}
@@ -43,7 +46,7 @@ figcaption a{color:var(--vif);font-weight:600;text-decoration:none;padding:12px 
 </style>
 <h1>Dehors</h1>
 <p id="etat" role="status">Je regarde…</p>
-<div class="vue" id="vue"><img id="direct" alt="Ce que voit la caméra"><div id="grille"></div></div>
+<div class="vue" id="vue"><img id="direct" alt="Ce que voit la caméra" hidden><p id="noir">J'attends l'image…</p><div id="grille"></div></div>
 <button id="filmer">Enregistrer</button>
 <div class="rang"><button id="pause"></button><button id="prise"></button><button id="zones">Masquer des zones</button><button id="miroir">Retourner l'image</button></div>
 <p id="aide" hidden>Touche les cases à cacher, par exemple la rue ou chez le voisin. Elles ne sont ni regardées ni gardées en photo.</p>
@@ -145,6 +148,7 @@ async function charger() {
     : m ? `En pause encore ${m > 90 ? Math.round(m / 60) + ' heures' : m + ' min'}. La caméra n'est pas regardée.`
     : S.faible ? "Le Wi-Fi de la caméra est trop faible : je laisse la place au son. Rapproche-la de la box, je reprendrai tout seul."
     : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.') + puce + (S.film.erreur ? ' ' + S.film.erreur : ''));
+  $('noir').textContent = m || R.arret ? "Image en pause, pour ne pas chauffer la caméra. « Enregistrer » marche quand même." : "Pas d'image pour l'instant.";
   $('pause').textContent = m || R.arret ? 'Reprendre' : 'Pause 2 heures';
   $('pause').onclick = () => envoyer('reglages', {pause: m || R.arret ? 0 : 7200});
   $('prise').textContent = R.debranchee ? 'Elle est branchée' : 'Je la débranche';
@@ -175,6 +179,9 @@ $('zones').onclick = () => {
 };
 deuxFois($('tout'), () => envoyer('effacer', {tout: true}));
 const image = () => { if (!document.hidden) $('direct').src = 'camera.jpg?' + Date.now(); };
+// pas d'image (en pause, débranchée) : une phrase, au lieu du carré « ? » de Safari
+$('direct').onload = () => { $('direct').hidden = false; $('noir').hidden = true; };
+$('direct').onerror = () => { $('direct').hidden = true; $('noir').hidden = false; };
 setInterval(image, 2000);
 setInterval(() => { if (S && S.film.on) film(); }, 1000);
 setInterval(() => { if (!document.hidden) charger(); }, 10000);
