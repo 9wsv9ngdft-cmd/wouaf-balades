@@ -19,6 +19,7 @@
 #include <WebServer.h>
 #include <ESP_I2S.h>
 #include <Preferences.h>
+#include <atomic>
 #include "esp_camera.h"
 #include "lwip/sockets.h"
 
@@ -64,6 +65,7 @@ struct Auditeur {
 Auditeur aud[MAX_AUDITEURS];
 
 bool cameraOk = false, microOk = false;
+bool imageOk = false;                            // la dernière image demandée est arrivée
 // Boutons de la page, gardés en mémoire :
 bool retournee = false;                          // image tournée de 180°
 bool miroir = false;                             // gauche et droite échangées
@@ -126,23 +128,54 @@ void envoyerPage() {
   page.send(200, "text/html; charset=utf-8", p);
 }
 
-void envoyerPhoto() {
+// Toutes les images passent par ici. Après 3 échecs de suite, le capteur est relancé (une fois par minute
+// au plus, le son continue), mais jamais pendant qu'une image est en cours d'envoi.
+bool demarrerCamera();
+SemaphoreHandle_t verrouImage = xSemaphoreCreateMutex();
+std::atomic<int> imagesSorties{0};
+
+camera_fb_t *prendreImage() {
+  static int echecs = 0;
+  static uint32_t relance = 0;
+  xSemaphoreTake(verrouImage, portMAX_DELAY);
   camera_fb_t *f = cameraOk ? esp_camera_fb_get() : nullptr;
+  imageOk = f;
+  if (f) {
+    echecs = 0;
+    imagesSorties++;
+  } else if (++echecs >= 3 && !imagesSorties && (!relance || millis() - relance > 60000)) {
+    Serial.println("Plus d'image : capteur relancé");
+    if (cameraOk) esp_camera_deinit();
+    cameraOk = imageOk = demarrerCamera();
+    relance = millis();
+    echecs = 0;
+  }
+  xSemaphoreGive(verrouImage);
+  return f;
+}
+
+void rendreImage(camera_fb_t *f) {
+  esp_camera_fb_return(f);
+  imagesSorties--;
+}
+
+void envoyerPhoto() {
+  camera_fb_t *f = prendreImage();
   if (!f) {
     page.send(503, "text/plain; charset=utf-8", "Caméra indisponible");
     return;
   }
   page.sendHeader("Cache-Control", "no-store");
   page.send_P(200, "image/jpeg", (const char *)f->buf, f->len);
-  esp_camera_fb_return(f);
+  rendreImage(f);
 }
 
 bool surRelais = false;                          // la caméra passe par le relais
 
 void envoyerEtat() {
   char s[200];
-  snprintf(s, sizeof s, "{\"camera\":%s,\"micro\":%s,\"puce_c\":%.0f,\"wifi_dbm\":%d,\"relais\":%s,\"psram_libre\":%u}",
-           cameraOk ? "true" : "false", microOk ? "true" : "false", temperatureRead(), WiFi.RSSI(),
+  snprintf(s, sizeof s, "{\"camera\":%s,\"image_ok\":%s,\"micro\":%s,\"puce_c\":%.0f,\"wifi_dbm\":%d,\"relais\":%s,\"psram_libre\":%u}",
+           cameraOk ? "true" : "false", imageOk ? "true" : "false", microOk ? "true" : "false", temperatureRead(), WiFi.RSSI(),
            surRelais ? "true" : "false", (unsigned)ESP.getFreePsram());
   page.send(200, "application/json", s);
 }
@@ -191,7 +224,7 @@ void tacheImage(void *) {
       for (int k = 0; k < MAX_SPECTATEURS; k++)
         if (!vus[k].connected()) place = k;
       lireDemande(n);
-      if (place < 0 || !cameraOk) {
+      if (place < 0) {
         n.print("HTTP/1.1 503 Occupe\r\nConnection: close\r\n\r\n");
         n.stop();
       } else {
@@ -209,7 +242,7 @@ void tacheImage(void *) {
       continue;
     }
     derniere = millis();
-    camera_fb_t *f = esp_camera_fb_get();
+    camera_fb_t *f = prendreImage();
     if (!f) {
       delay(100);
       continue;
@@ -221,7 +254,7 @@ void tacheImage(void *) {
       if (!envoyerTout(v, (uint8_t *)tete, l) || !envoyerTout(v, f->buf, f->len) || !envoyerTout(v, (const uint8_t *)"\r\n", 2))
         v.stop();
     }
-    esp_camera_fb_return(f);
+    rendreImage(f);
   }
 }
 
@@ -316,7 +349,9 @@ void orienterImage() {
 void changerOrientation(bool &reglage, const char *nom) {
   if (!cameraOk) return page.send(503, "text/plain; charset=utf-8", "Caméra indisponible");
   reglage = !reglage;
-  orienterImage();
+  xSemaphoreTake(verrouImage, portMAX_DELAY);
+  if (cameraOk) orienterImage();
+  xSemaphoreGive(verrouImage);
   Preferences m;
   m.begin("oiseaux", false);
   m.putBool(nom, reglage);
@@ -438,7 +473,7 @@ void setup() {
     retournee = m.getBool("retournee", false);
     miroir = m.getBool("miroir", false);
     m.end();
-    cameraOk = demarrerCamera();
+    cameraOk = imageOk = demarrerCamera();
     for (auto &a : aud) a.reserve = (uint8_t *)ps_malloc(RESERVE);
   }
   micro.setPinsPdmRx(MICRO_HORLOGE, MICRO_DONNEES);
