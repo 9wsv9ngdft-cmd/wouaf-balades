@@ -470,6 +470,7 @@ class Guard:
         self.last_ok, self.jpeg, self.url = 0, b"", None
         self.temp, self.temp_at, self.hot = None, 0, False
         self.weak = False
+        self.blind = False
         self.since = time.time()
         self.film = Film(store)
 
@@ -523,6 +524,8 @@ class Guard:
                     state = json.loads(r.read(5000))
                 self.heat(float(state["puce_c"]), time.time())
                 self.signal(float(state["wifi_dbm"]))
+                # la caméra peut répondre et donner le son sans plus envoyer d'image (28/12) ; champ absent = ancien programme
+                self.blind = state.get("image_ok") is False
             except (OSError, ValueError, KeyError, TypeError):
                 pass
             time.sleep(15 if self.film.job else 60)
@@ -548,6 +551,8 @@ class Guard:
             return {"pb": True, "oeil": False, "t": f"Elle chauffe trop : {self.temp:.0f} °C.\nDébranche-la un moment."}
         if self.weak:
             return {"pb": True, "oeil": False, "t": "Son Wi-Fi est trop faible.\nRapproche-la de la box."}
+        if self.blind:
+            return {"pb": True, "oeil": False, "t": "Elle n'envoie plus d'image.\nDébranche-la 10 secondes."}
         off = self.resting(now)
         return {"pb": False, "oeil": not off, "t": f"Tout va bien, puce à {self.temp:.0f} °C.\n" + ("Elle ne surveille pas." if off else "Elle surveille l'entrée.")}
 
