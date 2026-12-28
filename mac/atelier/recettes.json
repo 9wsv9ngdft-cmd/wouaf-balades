@@ -1,5 +1,3713 @@
 [
  {
+  "id": "pates-citron",
+  "nom": "Pâtes crémeuses citron-ail",
+  "emoji": "🍋",
+  "univers": "express",
+  "minutes": 12,
+  "pers": 2,
+  "niveau": "Facile",
+  "mots": [
+   "rapide",
+   "pâtes",
+   "citron",
+   "ail"
+  ],
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "pâtes courtes"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail émincées"
+   },
+   {
+    "q": 1,
+    "nom": "citron(s) bio (zeste + jus)"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "Sel, poivre noir, persil"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Cuire les pâtes al dente dans eau salée. Réserver 1 louche d'eau de cuisson."
+   },
+   {
+    "texte": "Chauffer l'huile à feu doux. Dorer l'ail haché 1 min sans le brûler."
+   },
+   {
+    "texte": "Ajouter pâtes égouttées, zeste, jus de citron et un trait d'eau de cuisson."
+   },
+   {
+    "texte": "Remuer 1 min pour émulsionner la sauce. Poivrer généreusement et servir."
+   }
+  ]
+ },
+ {
+  "id": "nouilles-sesame",
+  "nom": "Nouilles sautées sésame-gingembre",
+  "emoji": "🍜",
+  "univers": "express",
+  "minutes": 15,
+  "pers": 2,
+  "niveau": "Facile",
+  "mots": [
+   "rapide",
+   "asiatique",
+   "sésame",
+   "nouilles"
+  ],
+  "ingredients": [
+   {
+    "q": 180,
+    "u": "g",
+    "nom": "nouilles udon ou blé"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "sauce soja"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "huile de sésame grillé"
+   },
+   {
+    "q": 15,
+    "u": "g",
+    "nom": "gingembre frais râpé"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail + ciboule"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "graines de sésame"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Cuire les nouilles selon le paquet puis égoutter en gardant 2 c. à s. d'eau."
+   },
+   {
+    "texte": "Mélanger sauce soja, huile de sésame, gingembre râpé et ail haché."
+   },
+   {
+    "texte": "Sauter les nouilles 2 min à feu vif avec la sauce et l'eau de cuisson."
+   },
+   {
+    "texte": "Parsemer de ciboule ciselée et graines de sésame. Servir aussitôt."
+   }
+  ]
+ },
+ {
+  "id": "tartines-avocat-zaatar",
+  "nom": "Tartines avocat, radis & zaatar",
+  "emoji": "🥑",
+  "univers": "express",
+  "minutes": 8,
+  "pers": 2,
+  "niveau": "Facile",
+  "mots": [
+   "brunch",
+   "rapide",
+   "sans cuisson",
+   "avocat"
+  ],
+  "ingredients": [
+   {
+    "q": 4,
+    "u": "tranche(s)",
+    "nom": "pain au levain"
+   },
+   {
+    "q": 2,
+    "nom": "avocat(s) mûr(s)"
+   },
+   {
+    "q": 6,
+    "nom": "radis rose(s) en fines rondelles"
+   },
+   {
+    "q": 0.5,
+    "nom": "citron(s) (jus)"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "zaatar + fleur de sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Griller les tranches de pain au levain 2 min pour une croûte dorée."
+   },
+   {
+    "texte": "Écraser l'avocat à la fourchette avec jus de citron et fleur de sel."
+   },
+   {
+    "texte": "Tartiner généreusement, disposer les rondelles de radis en éventail."
+   },
+   {
+    "texte": "Terminer par un filet d'huile d'olive et une pincée de zaatar."
+   }
+  ]
+ },
+ {
+  "id": "tofu-brouille",
+  "nom": "Tofu brouillé curcuma & ciboulette",
+  "emoji": "🍳",
+  "univers": "express",
+  "minutes": 10,
+  "pers": 2,
+  "niveau": "Facile",
+  "mots": [
+   "protéiné",
+   "brunch",
+   "tofu",
+   "rapide"
+  ],
+  "ingredients": [
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "tofu ferme égoutté"
+   },
+   {
+    "q": 0.5,
+    "u": "c. à c.",
+    "nom": "curcuma"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "levure maltée"
+   },
+   {
+    "q": 4,
+    "u": "c. à s.",
+    "nom": "lait végétal nature"
+   },
+   {
+    "q": 0.5,
+    "u": "c. à c.",
+    "nom": "sel kala namak (ou sel)"
+   },
+   {
+    "nom": "Ciboulette, poivre, huile"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Émietter le tofu avec les doigts dans un bol (morceaux irréguliers)."
+   },
+   {
+    "texte": "Chauffer un filet d'huile et saisir le tofu 3 min avec curcuma et poivre."
+   },
+   {
+    "texte": "Ajouter levure maltée, lait végétal et sel kala namak hors du feu."
+   },
+   {
+    "texte": "Remuer 1 min pour une texture moelleuse et parsemer de ciboulette."
+   }
+  ]
+ },
+ {
+  "id": "salade-chiches-herbes",
+  "nom": "Salade tiède pois chiches & herbes",
+  "emoji": "🥗",
+  "univers": "express",
+  "minutes": 12,
+  "pers": 2,
+  "niveau": "Facile",
+  "mots": [
+   "frais",
+   "pois chiches",
+   "herbes",
+   "rapide"
+  ],
+  "ingredients": [
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "pois chiches cuits"
+   },
+   {
+    "q": 0.5,
+    "nom": "concombre(s) en dés"
+   },
+   {
+    "q": 120,
+    "u": "g",
+    "nom": "tomates cerises"
+   },
+   {
+    "q": 0.5,
+    "nom": "bouquet(s) persil + menthe"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "cumin"
+   },
+   {
+    "q": 0.5,
+    "nom": "citron(s) (jus)"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Poêler les pois chiches égouttés 4 min avec huile d'olive et cumin."
+   },
+   {
+    "texte": "Couper tomates cerises en deux, concombre en petits dés et ciseler les herbes."
+   },
+   {
+    "texte": "Réunir pois chiches tièdes et légumes croquants dans un grand bol."
+   },
+   {
+    "texte": "Assaisonner de jus de citron, sel, poivre et filet d'huile d'olive."
+   }
+  ]
+ },
+ {
+  "id": "quesadillas-haricots",
+  "nom": "Quesadillas haricots rouges & maïs",
+  "emoji": "🌮",
+  "univers": "express",
+  "minutes": 15,
+  "pers": 2,
+  "niveau": "Facile",
+  "mots": [
+   "mexicain",
+   "croustillant",
+   "haricots",
+   "rapide"
+  ],
+  "ingredients": [
+   {
+    "q": 4,
+    "nom": "tortilla(s) de blé ou maïs"
+   },
+   {
+    "q": 180,
+    "u": "g",
+    "nom": "haricots rouges cuits"
+   },
+   {
+    "q": 80,
+    "u": "g",
+    "nom": "maïs doux égoutté"
+   },
+   {
+    "q": 0.5,
+    "u": "c. à c.",
+    "nom": "paprika fumé + cumin"
+   },
+   {
+    "q": 0.5,
+    "nom": "avocat(s) + coriandre fraîche"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Écraser grossièrement les haricots rouges avec paprika fumé, cumin et sel."
+   },
+   {
+    "texte": "Étaler sur 2 tortillas, ajouter le maïs et quelques feuilles de coriandre."
+   },
+   {
+    "texte": "Refermer avec les 2 autres tortillas et dorer 2 min par face à sec."
+   },
+   {
+    "texte": "Couper en triangles et servir avec tranches d'avocat et citron vert."
+   }
+  ]
+ },
+ {
+  "id": "soupe-miso-minute",
+  "nom": "Soupe miso minute & shiitakés",
+  "emoji": "🥣",
+  "univers": "express",
+  "minutes": 12,
+  "pers": 2,
+  "niveau": "Facile",
+  "mots": [
+   "japonais",
+   "léger",
+   "miso",
+   "rapide"
+  ],
+  "ingredients": [
+   {
+    "q": 600,
+    "u": "ml",
+    "nom": "eau filtrée"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "pâte de miso blanc"
+   },
+   {
+    "q": 100,
+    "u": "g",
+    "nom": "tofu soyeux en dés"
+   },
+   {
+    "q": 80,
+    "u": "g",
+    "nom": "champignons émincés"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "algue wakamé sèche"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s) nouveau(x) ciselé(s)"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Réhydrater le wakamé dans l'eau chaude et cuire les champignons 5 min."
+   },
+   {
+    "texte": "Baisser le feu au minimum (ne plus faire bouillir pour préserver le miso)."
+   },
+   {
+    "texte": "Délayer la pâte de miso dans une louche de bouillon puis verser dans la casserole."
+   },
+   {
+    "texte": "Ajouter dés de tofu soyeux et oignon nouveau. Servir bien chaud."
+   }
+  ]
+ },
+ {
+  "id": "gnocchis-sauge",
+  "nom": "Gnocchis poêlés sauge & épinards",
+  "emoji": "🥟",
+  "univers": "express",
+  "minutes": 14,
+  "pers": 2,
+  "niveau": "Facile",
+  "mots": [
+   "italien",
+   "confort",
+   "poêlé",
+   "rapide"
+  ],
+  "ingredients": [
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "gnocchis frais (sans œuf)"
+   },
+   {
+    "q": 8,
+    "u": "feuille(s)",
+    "nom": "de sauge fraîche"
+   },
+   {
+    "q": 100,
+    "u": "g",
+    "nom": "pousses d'épinards"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive ou margarine"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail + jus de citron"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Saisir les gnocchis directement dans l'huile chaude 6 min sans trop remuer."
+   },
+   {
+    "texte": "Quand ils sont bien dorés, ajouter ail haché et sauge ciselée 1 min."
+   },
+   {
+    "texte": "Incorporer les épinards et laisser tomber 2 min en mélangeant."
+   },
+   {
+    "texte": "Finir avec quelques gouttes de citron, sel et poivre concassé."
+   }
+  ]
+ },
+ {
+  "id": "dahl-lentilles",
+  "nom": "Dahl express lentilles corail",
+  "emoji": "🍛",
+  "univers": "quotidien",
+  "minutes": 20,
+  "pers": 3,
+  "niveau": "Facile",
+  "mots": [
+   "indien",
+   "protéiné",
+   "lentilles",
+   "curry"
+  ],
+  "ingredients": [
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "lentilles corail"
+   },
+   {
+    "q": 200,
+    "u": "ml",
+    "nom": "lait de coco"
+   },
+   {
+    "q": 200,
+    "u": "ml",
+    "nom": "tomate concassée"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "curry doux + sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Rincer les lentilles corail jusqu'à ce que l'eau soit claire."
+   },
+   {
+    "texte": "Faire revenir l'oignon émincé 4 min, puis ajouter ail et curry 1 min."
+   },
+   {
+    "texte": "Verser lentilles, tomate, lait de coco et 200 ml d'eau. Couvrir."
+   },
+   {
+    "texte": "Mijoter 15 min à feu doux en remuant souvent. Saler et servir avec riz."
+   }
+  ]
+ },
+ {
+  "id": "curry-pois-chiches",
+  "nom": "Curry pois chiches & coco",
+  "emoji": "🍲",
+  "univers": "quotidien",
+  "minutes": 18,
+  "pers": 3,
+  "niveau": "Facile",
+  "mots": [
+   "indien",
+   "pois chiches",
+   "coco",
+   "épinards"
+  ],
+  "ingredients": [
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "pois chiches cuits"
+   },
+   {
+    "q": 200,
+    "u": "ml",
+    "nom": "lait de coco"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 15,
+    "u": "g",
+    "nom": "gingembre"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "cumin + curcuma"
+   },
+   {
+    "q": 1,
+    "nom": "grosse(s) poignée(s) d'épinards"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Dorer l'oignon émincé 4 min. Ajouter gingembre et épices 1 min."
+   },
+   {
+    "texte": "Verser les pois chiches rincés et le lait de coco. Saler."
+   },
+   {
+    "texte": "Mijoter 10 min à feu moyen jusqu'à obtenir une sauce nappante."
+   },
+   {
+    "texte": "Incorporer les épinards 2 min hors du feu. Servir avec du riz basmati."
+   }
+  ]
+ },
+ {
+  "id": "chili-sin-carne",
+  "nom": "Chili sin carne fumé",
+  "emoji": "🌶️",
+  "univers": "quotidien",
+  "minutes": 35,
+  "pers": 4,
+  "niveau": "Facile",
+  "mots": [
+   "mijoté",
+   "haricots",
+   "épicé",
+   "batch"
+  ],
+  "ingredients": [
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "haricots rouges cuits"
+   },
+   {
+    "q": 120,
+    "u": "g",
+    "nom": "maïs"
+   },
+   {
+    "q": 1,
+    "nom": "poivron(s) rouge(s)"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "tomates concassées"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "paprika fumé + cumin"
+   },
+   {
+    "q": 1,
+    "u": "carré(s)",
+    "nom": "chocolat noir 70% (secret chef)"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Faire suer oignon et poivron en dés 6 min avec un filet d'huile."
+   },
+   {
+    "texte": "Ajouter ail, cumin et paprika fumé et torréfier 1 min."
+   },
+   {
+    "texte": "Verser tomates, haricots et 100 ml d'eau. Mijoter 20 min à couvert."
+   },
+   {
+    "texte": "Ajouter maïs et 1 carré de chocolat noir 3 min pour arrondir la sauce."
+   }
+  ]
+ },
+ {
+  "id": "risotto-champignons",
+  "nom": "Risotto crémeux aux champignons",
+  "emoji": "🍄",
+  "univers": "quotidien",
+  "minutes": 30,
+  "pers": 2,
+  "niveau": "Moyen",
+  "mots": [
+   "italien",
+   "risotto",
+   "champignons",
+   "confort"
+  ],
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "riz Arborio ou Carnaroli"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "champignons de Paris ou cremini"
+   },
+   {
+    "q": 800,
+    "u": "ml",
+    "nom": "bouillon de légumes chaud"
+   },
+   {
+    "q": 1,
+    "nom": "échalote(s)"
+   },
+   {
+    "q": 80,
+    "u": "ml",
+    "nom": "vin blanc sec"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "levure maltée + persil"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Saisir les champignons émincés 5 min à feu vif, saler et réserver."
+   },
+   {
+    "texte": "Suer l'échalote 3 min, nacrer le riz 2 min puis déglacer au vin blanc."
+   },
+   {
+    "texte": "Ajouter le bouillon chaud louche par louche pendant 18 min en remuant."
+   },
+   {
+    "texte": "Hors feu, lier avec levure maltée, huile d'olive et champignons. Couvrir 2 min."
+   }
+  ]
+ },
+ {
+  "id": "bolognese-lentilles",
+  "nom": "Bolognese de lentilles vertes",
+  "emoji": "🍝",
+  "univers": "quotidien",
+  "minutes": 35,
+  "pers": 4,
+  "niveau": "Facile",
+  "mots": [
+   "italien",
+   "pâtes",
+   "lentilles",
+   "familial"
+  ],
+  "ingredients": [
+   {
+    "q": 180,
+    "u": "g",
+    "nom": "lentilles vertes sèches"
+   },
+   {
+    "q": 1,
+    "nom": "carotte(s)"
+   },
+   {
+    "q": 1,
+    "u": "branche(s)",
+    "nom": "céleri"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "pulpe de tomate + laurier"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "sauce soja + thym"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Tailler carotte, céleri et oignon en brunoise fine. Suer 6 min dans l'huile."
+   },
+   {
+    "texte": "Ajouter ail, thym et laurier 1 min, puis les lentilles rincées."
+   },
+   {
+    "texte": "Verser tomate, sauce soja et 400 ml d'eau. Couvrir et mijoter 25 min."
+   },
+   {
+    "texte": "Retirer le laurier, rectifier l'assaisonnement et napper vos pâtes."
+   }
+  ]
+ },
+ {
+  "id": "gratin-courge",
+  "nom": "Gratin de courge & crème d'avoine",
+  "emoji": "🎃",
+  "univers": "quotidien",
+  "minutes": 40,
+  "pers": 4,
+  "niveau": "Facile",
+  "mots": [
+   "four",
+   "automne",
+   "gratin",
+   "courge"
+  ],
+  "ingredients": [
+   {
+    "q": 600,
+    "u": "g",
+    "nom": "courge butternut en tranches"
+   },
+   {
+    "q": 200,
+    "u": "ml",
+    "nom": "crème d'avoine ou soja"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail + noix de muscade"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "chapelure + levure maltée"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive, sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Préchauffer le four à 190°C. Disposer les tranches de courge dans un plat."
+   },
+   {
+    "texte": "Mélanger crème d'avoine, ail pressé, muscade, sel et poivre."
+   },
+   {
+    "texte": "Verser sur la courge et parsemer de chapelure et levure maltée."
+   },
+   {
+    "texte": "Enfourner 35 min jusqu'à croûte dorée et courge tendre à la pointe."
+   }
+  ]
+ },
+ {
+  "id": "parmentier-patate-douce",
+  "nom": "Parmentier champignons & patate douce",
+  "emoji": "🍠",
+  "univers": "quotidien",
+  "minutes": 45,
+  "pers": 4,
+  "niveau": "Moyen",
+  "mots": [
+   "four",
+   "comfort food",
+   "patate douce"
+  ],
+  "ingredients": [
+   {
+    "q": 700,
+    "u": "g",
+    "nom": "patates douces"
+   },
+   {
+    "q": 350,
+    "u": "g",
+    "nom": "champignons hachés fin"
+   },
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "lentilles cuites"
+   },
+   {
+    "q": 1,
+    "nom": "échalote(s)"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "tamari"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "huile d'olive + thym"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Cuire les dés de patate douce 15 min à l'eau ou vapeur puis écraser à l'huile."
+   },
+   {
+    "texte": "Saisir échalote et champignons 8 min avec thym jusqu'à évaporation."
+   },
+   {
+    "texte": "Mélanger champignons, lentilles cuites et tamari; tasser dans un plat."
+   },
+   {
+    "texte": "Recouvrir de purée, rayer à la fourchette et gratiner 18 min à 200°C."
+   }
+  ]
+ },
+ {
+  "id": "veloute-potimarron",
+  "nom": "Velouté potimarron rôti & noisettes",
+  "emoji": "🥣",
+  "univers": "quotidien",
+  "minutes": 35,
+  "pers": 4,
+  "niveau": "Facile",
+  "mots": [
+   "soupe",
+   "hiver",
+   "rôti",
+   "noisettes"
+  ],
+  "ingredients": [
+   {
+    "q": 800,
+    "u": "g",
+    "nom": "potimarron bio (un petit)"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail en chemise"
+   },
+   {
+    "q": 600,
+    "u": "ml",
+    "nom": "bouillon de légumes"
+   },
+   {
+    "q": 100,
+    "u": "ml",
+    "nom": "crème végétale"
+   },
+   {
+    "q": 30,
+    "u": "g",
+    "nom": "noisettes torréfiées concassées"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Couper le potimarron en quartiers (garder la peau). Rôtir 25 min à 200°C."
+   },
+   {
+    "texte": "Faire suer l'oignon 4 min puis ajouter courge rôtie et ail pressé."
+   },
+   {
+    "texte": "Verser le bouillon chaud et mixer longuement jusqu'à texture veloutée."
+   },
+   {
+    "texte": "Incorporer la crème, rectifier le sel et garnir de noisettes concassées."
+   }
+  ]
+ },
+ {
+  "id": "pad-thai",
+  "nom": "Pad thaï végétal au tofu croustillant",
+  "emoji": "🍜",
+  "univers": "bistrot",
+  "minutes": 25,
+  "pers": 2,
+  "niveau": "Moyen",
+  "mots": [
+   "thaï",
+   "nouilles",
+   "tofu",
+   "cacahuète"
+  ],
+  "ingredients": [
+   {
+    "q": 160,
+    "u": "g",
+    "nom": "nouilles de riz plates"
+   },
+   {
+    "q": 180,
+    "u": "g",
+    "nom": "tofu ferme en cubes"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "sauce tamarin (ou citron vert)"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "sauce soja"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "sucre"
+   },
+   {
+    "q": 80,
+    "u": "g",
+    "nom": "germes de soja + cacahuètes"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Tremper les nouilles de riz 10 min dans l'eau tiède puis égoutter."
+   },
+   {
+    "texte": "Dorer les cubes de tofu 6 min à la poêle jusqu'à croûte croustillante."
+   },
+   {
+    "texte": "Mélanger tamarin, sauce soja et sucre. Sauter nouilles + sauce 3 min."
+   },
+   {
+    "texte": "Ajouter tofu, germes de soja, cacahuètes pilées et quartier de citron vert."
+   }
+  ]
+ },
+ {
+  "id": "ramen-tahini",
+  "nom": "Ramen crémeux au tahini & sésame",
+  "emoji": "🍜",
+  "univers": "bistrot",
+  "minutes": 25,
+  "pers": 2,
+  "niveau": "Moyen",
+  "mots": [
+   "japonais",
+   "bouillon",
+   "tahini",
+   "épicé"
+  ],
+  "ingredients": [
+   {
+    "q": 2,
+    "u": "portion(s)",
+    "nom": "nouilles ramen"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "tahini"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "miso"
+   },
+   {
+    "q": 700,
+    "u": "ml",
+    "nom": "bouillon de légumes"
+   },
+   {
+    "q": 100,
+    "u": "g",
+    "nom": "bok choy ou épinards"
+   },
+   {
+    "nom": "Huile pimentée, ail, gingembre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Suer ail et gingembre 2 min, ajouter le bouillon et chauffer à frémissement."
+   },
+   {
+    "texte": "Fouetter tahini et miso dans chaque bol avec 2 louches de bouillon."
+   },
+   {
+    "texte": "Cuire les nouilles 3 min et blanchir le bok choy 2 min."
+   },
+   {
+    "texte": "Verser bouillon chaud, nouilles, légumes et filet d'huile pimentée."
+   }
+  ]
+ },
+ {
+  "id": "mafe-legumes",
+  "nom": "Mafé africain légumes & cacahuète",
+  "emoji": "🥜",
+  "univers": "bistrot",
+  "minutes": 35,
+  "pers": 4,
+  "niveau": "Facile",
+  "mots": [
+   "africain",
+   "cacahuète",
+   "mijoté",
+   "généreux"
+  ],
+  "ingredients": [
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "beurre de cacahuète pur"
+   },
+   {
+    "q": 2,
+    "nom": "carotte(s)"
+   },
+   {
+    "q": 1,
+    "nom": "patate(s) douce(s)"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "tomate concassée"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail + gingembre"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "concentré de tomate"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Faire revenir oignon, ail et gingembre 4 min puis concentré de tomate 1 min."
+   },
+   {
+    "texte": "Ajouter légumes en cubes, tomate concassée et 400 ml d'eau. Saler."
+   },
+   {
+    "texte": "Mijoter 18 min à couvert jusqu'à ce que la patate douce soit tendre."
+   },
+   {
+    "texte": "Délayer le beurre de cacahuète dans la sauce et cuire encore 8 min."
+   }
+  ]
+ },
+ {
+  "id": "tacos-choufleur",
+  "nom": "Tacos chou-fleur rôti & sauce citron",
+  "emoji": "🌮",
+  "univers": "bistrot",
+  "minutes": 30,
+  "pers": 3,
+  "niveau": "Facile",
+  "mots": [
+   "mexicain",
+   "rôti",
+   "tacos",
+   "épices"
+  ],
+  "ingredients": [
+   {
+    "q": 0.5,
+    "nom": "chou(x)-fleur(s) en petits bouquets"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "paprika + cumin + ail semoule"
+   },
+   {
+    "q": 6,
+    "nom": "petite(s) tortilla(s) de maïs"
+   },
+   {
+    "q": 100,
+    "u": "g",
+    "nom": "chou rouge émincé fin"
+   },
+   {
+    "nom": "Sauce: yaourt soja, citron vert, sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Enrober le chou-fleur d'huile et d'épices. Rôtir 22 min à 210°C."
+   },
+   {
+    "texte": "Mélanger le yaourt soja avec jus de citron vert, zeste et pincée de sel."
+   },
+   {
+    "texte": "Chauffer les tortillas 30 s par face à la poêle sèche."
+   },
+   {
+    "texte": "Garnir de chou rouge croquant, chou-fleur rôti et sauce citronnée."
+   }
+  ]
+ },
+ {
+  "id": "couscous-express",
+  "nom": "Couscous express aux légumes & pois chiches",
+  "emoji": "🥕",
+  "univers": "bistrot",
+  "minutes": 35,
+  "pers": 4,
+  "niveau": "Facile",
+  "mots": [
+   "maghrébin",
+   "semoule",
+   "légumes",
+   "épices"
+  ],
+  "ingredients": [
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "semoule moyenne"
+   },
+   {
+    "q": 2,
+    "nom": "carotte(s)"
+   },
+   {
+    "q": 2,
+    "nom": "courgette(s)"
+   },
+   {
+    "q": 1,
+    "nom": "navet(s)"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "pois chiches cuits"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "ras el hanout + cannelle"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "tomates concassées + raisins secs"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Faire revenir oignon et épices 3 min, ajouter légumes en gros dés et tomates."
+   },
+   {
+    "texte": "Couvrir d'eau à hauteur et mijoter 20 min; ajouter pois chiches à mi-cuisson."
+   },
+   {
+    "texte": "Gonfler la semoule avec un volume égal de bouillon chaud et huile d'olive 5 min."
+   },
+   {
+    "texte": "Égrainer à la fourchette et servir avec bouillon parfumé et raisins secs."
+   }
+  ]
+ },
+ {
+  "id": "bibimbap-vegetal",
+  "nom": "Bibimbap végétal & gochujang doux",
+  "emoji": "🍚",
+  "univers": "bistrot",
+  "minutes": 30,
+  "pers": 2,
+  "niveau": "Moyen",
+  "mots": [
+   "coréen",
+   "bol",
+   "riz",
+   "légumes"
+  ],
+  "ingredients": [
+   {
+    "q": 180,
+    "u": "g",
+    "nom": "riz rond cuit chaud"
+   },
+   {
+    "q": 1,
+    "nom": "carotte(s) râpée"
+   },
+   {
+    "q": 0.5,
+    "nom": "courgette(s)"
+   },
+   {
+    "q": 100,
+    "u": "g",
+    "nom": "épinards + champignons"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "pâte gochujang (ou sriracha)"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "huile de sésame + vinaigre riz"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Poêler séparément carottes, courgettes, champignons et épinards 2-3 min."
+   },
+   {
+    "texte": "Mélanger gochujang, 1 c. à s. d'eau, vinaigre de riz et filet de sirop d'érable."
+   },
+   {
+    "texte": "Disposer le riz chaud au fond des bols et arranger les légumes par couleur."
+   },
+   {
+    "texte": "Arroser d'huile de sésame, sauce épicée et graines de sésame."
+   }
+  ]
+ },
+ {
+  "id": "shakshouka-verte",
+  "nom": "Shakshouka verte épinards & chiches",
+  "emoji": "🥬",
+  "univers": "bistrot",
+  "minutes": 25,
+  "pers": 2,
+  "niveau": "Facile",
+  "mots": [
+   "méditerranéen",
+   "épinards",
+   "poêle"
+  ],
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "épinards frais"
+   },
+   {
+    "q": 1,
+    "nom": "poivron(s) vert(s)"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "pois chiches cuits"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "cumin + coriandre moulue"
+   },
+   {
+    "q": 100,
+    "u": "ml",
+    "nom": "lait de coco ou crème soja"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Émincer oignon et poivron vert; faire fondre 7 min à l'huile d'olive."
+   },
+   {
+    "texte": "Ajouter ail, cumin et coriandre 1 min puis les pois chiches égouttés."
+   },
+   {
+    "texte": "Incorporer les épinards et la crème végétale; cuire 5 min à feu doux."
+   },
+   {
+    "texte": "Parsemer d'herbes fraîches, zeste de citron et servir avec du pain chaud."
+   }
+  ]
+ },
+ {
+  "id": "tajine-aubergines",
+  "nom": "Tajine aubergines, abricots & amandes",
+  "emoji": "🍆",
+  "univers": "bistrot",
+  "minutes": 40,
+  "pers": 4,
+  "niveau": "Moyen",
+  "mots": [
+   "sucré-salé",
+   "mijoté",
+   "aubergine"
+  ],
+  "ingredients": [
+   {
+    "q": 2,
+    "nom": "aubergine(s) en gros cubes"
+   },
+   {
+    "q": 8,
+    "nom": "abricot(s) sec(s) coupé(s) en deux"
+   },
+   {
+    "q": 40,
+    "u": "g",
+    "nom": "amandes effilées toastées"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "cumin + curcuma"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "tomates concassées + coriandre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Saisir les cubes d'aubergines 8 min dans l'huile jusqu'à belle coloration."
+   },
+   {
+    "texte": "Ajouter oignon émincé et épices 3 min, puis tomate et 150 ml d'eau."
+   },
+   {
+    "texte": "Incorporer les abricots secs, couvrir et mijoter 20 min à feu doux."
+   },
+   {
+    "texte": "Parsemer d'amandes grillées et de coriandre ciselée avant de servir."
+   }
+  ]
+ },
+ {
+  "id": "poireaux-noisette-nori",
+  "nom": "Poireaux rôtis entier, noisette & nori",
+  "emoji": "🌿",
+  "univers": "etoile",
+  "minutes": 45,
+  "pers": 2,
+  "niveau": "Chef",
+  "mots": [
+   "gastro",
+   "poireaux",
+   "noisette",
+   "umami"
+  ],
+  "ingredients": [
+   {
+    "q": 4,
+    "nom": "blanc(s) de poireaux fins"
+   },
+   {
+    "q": 30,
+    "u": "g",
+    "nom": "noisettes du Piémont"
+   },
+   {
+    "q": 1,
+    "u": "feuille(s)",
+    "nom": "d'algue nori grillée"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile de noisette"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "vinaigre de cidre + moutarde"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Envelopper les poireaux huilés et salés en papillote. Cuire 30 min à 195°C."
+   },
+   {
+    "texte": "Torréfier les noisettes 8 min, frotter la peau puis concasser grossièrement."
+   },
+   {
+    "texte": "Émulsionner vinaigre, moutarde, huile de noisette et 1 c. à s. d'eau."
+   },
+   {
+    "texte": "Dresser poireaux fendus tièdes, vinaigrette, éclats de noisette et nori émietté."
+   }
+  ]
+ },
+ {
+  "id": "celeri-laque-miso",
+  "nom": "Cœur de céleri-rave laqué au miso",
+  "emoji": "🥔",
+  "univers": "etoile",
+  "minutes": 60,
+  "pers": 2,
+  "niveau": "Chef",
+  "mots": [
+   "gastro",
+   "miso",
+   "rôti",
+   "signature"
+  ],
+  "ingredients": [
+   {
+    "q": 1,
+    "nom": "petit(s) céleri(s)-rave(s) brossé(s)"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "miso brun + sirop d'érable"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "vinaigre de riz + huile sésame"
+   },
+   {
+    "q": 150,
+    "u": "ml",
+    "nom": "bouillon de champignons corsé"
+   },
+   {
+    "nom": "Sésame noir et ciboulette fine"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Enfermer le céleri entier salé dans papier cuisson. Rôtir 45 min à 190°C."
+   },
+   {
+    "texte": "Fouetter miso, sirop d'érable, vinaigre de riz et huile pour la laque."
+   },
+   {
+    "texte": "Tailler des tranches épaisses, badigeonner et glacer 8 min sous le gril."
+   },
+   {
+    "texte": "Servir sur un trait de bouillon réduit, parsemé de sésame noir."
+   }
+  ]
+ },
+ {
+  "id": "veloute-artichaut-tonka",
+  "nom": "Velouté d'artichaut, fève tonka & huile verte",
+  "emoji": "🍵",
+  "univers": "etoile",
+  "minutes": 40,
+  "pers": 4,
+  "niveau": "Chef",
+  "mots": [
+   "gastro",
+   "émulsion",
+   "entrée",
+   "raffiné"
+  ],
+  "ingredients": [
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "cœurs d'artichaut"
+   },
+   {
+    "q": 1,
+    "nom": "pomme(s) de terre farineuse(s)"
+   },
+   {
+    "q": 1,
+    "nom": "échalote(s)"
+   },
+   {
+    "q": 500,
+    "u": "ml",
+    "nom": "bouillon clair"
+   },
+   {
+    "q": 1,
+    "u": "pincée(s)",
+    "nom": "fève tonka râpée"
+   },
+   {
+    "nom": "Huile verte: persil blanchi + huile olive"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Mixer persil blanchi 20 s avec huile neutre puis filtrer pour l'huile verte."
+   },
+   {
+    "texte": "Suer échalote sans colorer; ajouter artichauts, pomme de terre et bouillon."
+   },
+   {
+    "texte": "Cuire 22 min puis mixer 3 min à vitesse max pour un satin parfait."
+   },
+   {
+    "texte": "Parfumer d'une micro-râpée de tonka et déposer 5 gouttes d'huile verte."
+   }
+  ]
+ },
+ {
+  "id": "ravioles-butternut-dashi",
+  "nom": "Ravioles de butternut, dashi aux cèpes",
+  "emoji": "🥟",
+  "univers": "etoile",
+  "minutes": 50,
+  "pers": 2,
+  "niveau": "Chef",
+  "mots": [
+   "gastro",
+   "ravioles",
+   "bouillon",
+   "automne"
+  ],
+  "ingredients": [
+   {
+    "q": 12,
+    "u": "feuille(s)",
+    "nom": "à ravioles (wonton veg)"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "butternut rôti écrasé"
+   },
+   {
+    "q": 20,
+    "u": "g",
+    "nom": "cèpes séchés"
+   },
+   {
+    "q": 1,
+    "u": "carré(s)",
+    "nom": "kombu"
+   },
+   {
+    "q": 600,
+    "u": "ml",
+    "nom": "eau"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "soja clair"
+   },
+   {
+    "nom": "Zeste de citron vert + ciboulette"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Infuser kombu et cèpes 30 min dans eau frémissante. Filtrer et saler au soja."
+   },
+   {
+    "texte": "Assaisonner la purée de butternut sèche de sel, poivre et pointe de muscade."
+   },
+   {
+    "texte": "Garnir les ravioles, sceller à l'eau et pocher 3 min dans eau frémissante."
+   },
+   {
+    "texte": "Dresser dans assiette creuse, verser dashi brûlant et zester un citron vert."
+   }
+  ]
+ },
+ {
+  "id": "carpaccio-betterave-cajou",
+  "nom": "Carpaccio betterave fumée & crème cajou",
+  "emoji": "🍷",
+  "univers": "etoile",
+  "minutes": 35,
+  "pers": 2,
+  "niveau": "Chef",
+  "mots": [
+   "gastro",
+   "entrée",
+   "froid",
+   "visuel"
+  ],
+  "ingredients": [
+   {
+    "q": 2,
+    "nom": "betterave(s) cuite(s) ferme(s)"
+   },
+   {
+    "q": 80,
+    "u": "g",
+    "nom": "noix de cajou trempées"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "câpres fines"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "paprika fumé + vinaigre xérès"
+   },
+   {
+    "nom": "Aneth frais + poivre Timut ou noir"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Trancher les betteraves finement à la mandoline; mariner 15 min vinaigre+paprika."
+   },
+   {
+    "texte": "Mixer cajou égouttées, 3 c. à s. d'eau, citron et sel en crème soyeuse."
+   },
+   {
+    "texte": "Rosacer les tranches sur assiette froide, ajouter points de crème cajou."
+   },
+   {
+    "texte": "Finir avec câpres croquantes, pluches d'aneth et poivre concassé."
+   }
+  ]
+ },
+ {
+  "id": "risotto-epeautre-asperges",
+  "nom": "Risotto d'épeautre, asperges & agrumes",
+  "emoji": "🥗",
+  "univers": "etoile",
+  "minutes": 45,
+  "pers": 2,
+  "niveau": "Chef",
+  "mots": [
+   "gastro",
+   "printemps",
+   "asperges",
+   "céréale"
+  ],
+  "ingredients": [
+   {
+    "q": 180,
+    "u": "g",
+    "nom": "petit épeautre perlé"
+   },
+   {
+    "q": 1,
+    "u": "botte(s)",
+    "nom": "asperges vertes fines"
+   },
+   {
+    "q": 700,
+    "u": "ml",
+    "nom": "bouillon aux fanes/légumes"
+   },
+   {
+    "q": 1,
+    "nom": "échalote(s)"
+   },
+   {
+    "q": 1,
+    "nom": "citron(s) jaune(s) bio"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "purée d'amande blanche"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Tailler les pointes d'asperges (blanchies 1 min) et tronçonner les queues."
+   },
+   {
+    "texte": "Nacrer l'épeautre avec l'échalote puis cuire 28 min au bouillon chaud."
+   },
+   {
+    "texte": "Hors feu, lier à la purée d'amande blanche, jus et zestes de citron."
+   },
+   {
+    "texte": "Dresser avec pointes croquantes, filet d'huile verte et fleur de sel."
+   }
+  ]
+ },
+ {
+  "id": "houmous-express",
+  "nom": "Houmous maison express",
+  "emoji": "🧆",
+  "univers": "sucre",
+  "minutes": 5,
+  "pers": 4,
+  "niveau": "Facile",
+  "mots": [
+   "apéro",
+   "libanais",
+   "pois chiches",
+   "base"
+  ],
+  "ingredients": [
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "pois chiches cuits"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "tahini (crème sésame)"
+   },
+   {
+    "q": 0.5,
+    "nom": "citron(s)"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 0.5,
+    "u": "c. à c.",
+    "nom": "cumin + eau très froide"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Mixer pois chiches rincés, tahini, ail, jus de citron et cumin."
+   },
+   {
+    "texte": "Verser 2 c. à s. d'eau glacée et mixer encore 2 min pour un nuage lisse."
+   },
+   {
+    "texte": "Rectifier sel et citron. Creuser un puits, arroser d'huile d'olive et servir."
+   }
+  ]
+ },
+ {
+  "id": "mousse-choco-aquafaba",
+  "nom": "Mousse au chocolat à l'aquafaba",
+  "emoji": "🍫",
+  "univers": "sucre",
+  "minutes": 15,
+  "pers": 4,
+  "niveau": "Facile",
+  "mots": [
+   "dessert",
+   "chocolat",
+   "aérien",
+   "aquafaba"
+  ],
+  "ingredients": [
+   {
+    "q": 150,
+    "u": "ml",
+    "nom": "jus de pois chiches froid"
+   },
+   {
+    "q": 120,
+    "u": "g",
+    "nom": "chocolat noir 70%"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "sucre glace"
+   },
+   {
+    "q": 1,
+    "u": "pincée(s)",
+    "nom": "de sel fin"
+   },
+   {
+    "nom": "Option: grains de vanille"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Fondre le chocolat noir au bain-marie puis laisser tiédir 5 min."
+   },
+   {
+    "texte": "Fouetter l'aquafaba froid et le sel 5 à 8 min jusqu'à pics bien fermes."
+   },
+   {
+    "texte": "Ajouter le sucre glace puis incorporer le chocolat à la maryse délicatement."
+   },
+   {
+    "texte": "Répartir en verrines et réserver au réfrigérateur au moins 2 heures."
+   }
+  ],
+  "repos": 120
+ },
+ {
+  "id": "pesto-basilic-veg",
+  "nom": "Pesto basilic & levure maltée",
+  "emoji": "🌿",
+  "univers": "sucre",
+  "minutes": 5,
+  "pers": 1,
+  "niveau": "Facile",
+  "mots": [
+   "sauce",
+   "italien",
+   "base",
+   "sans cuisson"
+  ],
+  "ingredients": [
+   {
+    "q": 1,
+    "nom": "gros bouquet(s) de basilic frais"
+   },
+   {
+    "q": 40,
+    "u": "g",
+    "nom": "pignons de pin ou cajou"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "levure maltée"
+   },
+   {
+    "q": 1,
+    "nom": "petite(s) gousse(s) d'ail"
+   },
+   {
+    "q": 80,
+    "u": "ml",
+    "nom": "huile d'olive extra vierge"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Effeuiller le basilic propre et bien sec (sans tiges épaisses)."
+   },
+   {
+    "texte": "Mixer par à-coups pignons, ail et levure maltée sans chauffer."
+   },
+   {
+    "texte": "Ajouter basilic et huile d'olive en filet jusqu'à texture rustique. Saler."
+   }
+  ],
+  "portion": "pot(s)"
+ },
+ {
+  "id": "creme-cajou-base",
+  "nom": "Crème de cajou universelle",
+  "emoji": "🥛",
+  "univers": "sucre",
+  "minutes": 10,
+  "pers": 1,
+  "niveau": "Facile",
+  "mots": [
+   "base",
+   "sauce",
+   "crème",
+   "polyvalent"
+  ],
+  "ingredients": [
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "noix de cajou crues"
+   },
+   {
+    "q": 180,
+    "u": "ml",
+    "nom": "eau filtrée"
+   },
+   {
+    "q": 1,
+    "u": "pincée(s)",
+    "nom": "de sel (version salée)"
+   },
+   {
+    "nom": "Ou 1 c. à s. sirop d'érable (sucrée)"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Tremper les noix de cajou 15 min dans l'eau bouillante (ou 4 h à froid)."
+   },
+   {
+    "texte": "Égoutter, rincer puis placer au blender avec 180 ml d'eau fraîche."
+   },
+   {
+    "texte": "Mixer 2 min à pleine puissance jusqu'à consistance lisse sans grain."
+   },
+   {
+    "texte": "Se conserve 4 jours au frais pour sauces, gratins ou desserts."
+   }
+  ],
+  "portion": "pot(s) de 250 ml"
+ },
+ {
+  "id": "mayo-aquafaba",
+  "nom": "Mayonnaise végétale à l'aquafaba",
+  "emoji": "🥚",
+  "univers": "sucre",
+  "minutes": 5,
+  "pers": 1,
+  "niveau": "Facile",
+  "mots": [
+   "sauce",
+   "base",
+   "sans œuf",
+   "émulsion"
+  ],
+  "ingredients": [
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "aquafaba (jus de pois chiches)"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "moutarde de Dijon"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "vinaigre de cidre ou citron"
+   },
+   {
+    "q": 160,
+    "u": "ml",
+    "nom": "huile de tournesol neutre"
+   },
+   {
+    "q": 1,
+    "u": "pincée(s)",
+    "nom": "de sel fin"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Verser aquafaba, moutarde, vinaigre et sel dans un pot haut et étroit."
+   },
+   {
+    "texte": "Plonger le mixeur plongeant au fond et verser l'huile d'un trait."
+   },
+   {
+    "texte": "Actionner sans bouger 15 s puis remonter lentement pour monter la mayo."
+   },
+   {
+    "texte": "Réfrigérer 30 min pour qu'elle raffermisse encore davantage."
+   }
+  ],
+  "portion": "pot(s)"
+ },
+ {
+  "id": "fondant-choco-olive",
+  "nom": "Fondant chocolat noir & huile d'olive",
+  "emoji": "🍰",
+  "univers": "sucre",
+  "minutes": 35,
+  "pers": 6,
+  "niveau": "Facile",
+  "mots": [
+   "dessert",
+   "gâteau",
+   "chocolat",
+   "four"
+  ],
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "chocolat noir pâtissier"
+   },
+   {
+    "q": 80,
+    "u": "ml",
+    "nom": "huile d'olive douce"
+   },
+   {
+    "q": 120,
+    "u": "g",
+    "nom": "sucre complet ou cassonade"
+   },
+   {
+    "q": 180,
+    "u": "ml",
+    "nom": "lait végétal"
+   },
+   {
+    "q": 140,
+    "u": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 0.5,
+    "nom": "sachet levure"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Préchauffer le four à 180°C. Huiler et fariner un moule rond de 20 cm."
+   },
+   {
+    "texte": "Fondre le chocolat avec l'huile d'olive et le lait végétal tiède."
+   },
+   {
+    "texte": "Incorporer sucre, farine, levure et pincée de sel au fouet sans grumeaux."
+   },
+   {
+    "texte": "Cuire 20 à 22 min (centre encore légèrement fondant). Laisser tiédir."
+   }
+  ],
+  "portion": "part(s)"
+ },
+ {
+  "repos": 40,
+  "niveau": "Chef",
+  "source": "deliciousmagazine.co.uk",
+  "id": "wellington-champignons-chataignes-et-noix-de-pecan",
+  "nom": "Wellington champignons, châtaignes et noix de pécan",
+  "emoji": "🥧",
+  "univers": "etoile",
+  "minutes": 150,
+  "pers": 8,
+  "ingredients": [
+   {
+    "q": 500,
+    "u": "g",
+    "nom": "champignons bruns"
+   },
+   {
+    "q": 2,
+    "nom": "pâte(s) feuilletée(s) sans beurre"
+   },
+   {
+    "q": 4,
+    "nom": "échalote(s)"
+   },
+   {
+    "q": 1,
+    "nom": "carotte(s)"
+   },
+   {
+    "q": 1,
+    "u": "branche(s)",
+    "nom": "céleri"
+   },
+   {
+    "q": 8,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "châtaignes cuites"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "noix de pécan"
+   },
+   {
+    "q": 200,
+    "u": "ml",
+    "nom": "vin rouge végane"
+   },
+   {
+    "q": 2.5,
+    "u": "c. à s.",
+    "nom": "sauce aux airelles"
+   },
+   {
+    "q": 100,
+    "u": "g",
+    "nom": "chapelure"
+   },
+   {
+    "q": 4,
+    "nom": "tomate(s) séchée(s) à l'huile"
+   },
+   {
+    "q": 5,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "lait végétal"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "sirop d'érable"
+   },
+   {
+    "nom": "thym, romarin, laurier, muscade"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Préchauffer le four à 200 °C. Choisir les 10 plus beaux champignons et les emballer dans du papier cuisson avec thym, romarin, 3 gousses d'ail et 2 c. à s. d'huile."
+   },
+   {
+    "texte": "Les rôtir 30 min, puis les sécher sur un torchon."
+   },
+   {
+    "texte": "Hacher finement les échalotes, la carotte, le céleri, les tomates et le reste d'ail. Les faire fondre 10 min dans le reste d'huile."
+   },
+   {
+    "texte": "Hacher les autres champignons et les ajouter. Cuire 10 min, jusqu'à ce que leur eau soit partie."
+   },
+   {
+    "texte": "Verser le vin, les airelles et le laurier. Laisser réduire 10 min, presque à sec. Retirer le laurier."
+   },
+   {
+    "texte": "Ajouter les châtaignes et les pécans hachées, la chapelure, la muscade et du sel. Laisser refroidir complètement."
+   },
+   {
+    "texte": "Étaler la moitié de la farce sur une pâte, en laissant un bord. Aligner les champignons entiers et couvrir du reste de farce."
+   },
+   {
+    "texte": "Poser la seconde pâte, souder à l'eau, rayer le dessus et percer une cheminée. Mettre au frais 20 min."
+   },
+   {
+    "texte": "Cuire 25 min à 200 °C. Badigeonner de lait et de sirop mélangés, puis cuire encore 25 min."
+   },
+   {
+    "texte": "Laisser reposer 10 min avant de trancher au couteau à pain."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Chef",
+  "source": "neff-home.com",
+  "id": "petits-wellington-de-betterave-et-noisette",
+  "nom": "Petits Wellington de betterave et noisette",
+  "emoji": "🟣",
+  "univers": "etoile",
+  "minutes": 110,
+  "pers": 6,
+  "ingredients": [
+   {
+    "q": 6,
+    "nom": "petite(s) betterave(s) crue(s)"
+   },
+   {
+    "q": 2,
+    "nom": "pâte(s) feuilletée(s) sans beurre"
+   },
+   {
+    "q": 1,
+    "nom": "échalote(s)"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 100,
+    "u": "g",
+    "nom": "champignons bruns"
+   },
+   {
+    "q": 50,
+    "u": "g",
+    "nom": "noisettes"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "margarine végétale"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "thym"
+   },
+   {
+    "nom": "gros sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Préchauffer le four à 180 °C. Poser les betteraves lavées sur du gros sel, les emballer et les rôtir 45 min. Elles doivent être tendres à la pointe du couteau."
+   },
+   {
+    "texte": "Laisser tiédir, peler et bien sécher."
+   },
+   {
+    "texte": "Hacher échalote, ail et champignons. Les cuire 10 min dans la moitié de la margarine, jusqu'à ce que ce soit sec."
+   },
+   {
+    "texte": "Griller les noisettes 5 min à la poêle, les mixer et les mêler aux champignons avec le thym."
+   },
+   {
+    "texte": "Découper des ronds de pâte. Au centre, poser une cuillerée de farce puis une betterave, et refermer en bourse."
+   },
+   {
+    "texte": "Poser soudure en dessous, badigeonner de margarine fondue et cuire 30 min, jusqu'à ce que ce soit bien doré."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "repos": 180,
+  "niveau": "Chef",
+  "source": "olivemagazine.com",
+  "id": "tarte-au-citron-meringuee",
+  "nom": "Tarte au citron meringuée",
+  "emoji": "🍋",
+  "univers": "etoile",
+  "minutes": 120,
+  "pers": 8,
+  "ingredients": [
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "margarine végétale ferme"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "sucre glace"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "eau glacée"
+   },
+   {
+    "q": 160,
+    "u": "ml",
+    "nom": "jus de citron (environ 4 citrons)"
+   },
+   {
+    "q": 240,
+    "u": "ml",
+    "nom": "crème de soja"
+   },
+   {
+    "q": 60,
+    "u": "ml",
+    "nom": "lait de soja"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "sucre pour la crème"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "fécule de maïs"
+   },
+   {
+    "q": 1.5,
+    "u": "c. à c.",
+    "nom": "agar-agar en poudre"
+   },
+   {
+    "q": 150,
+    "u": "ml",
+    "nom": "jus de pois chiches (aquafaba)"
+   },
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "sucre glace pour la meringue"
+   },
+   {
+    "q": 0.5,
+    "u": "c. à c.",
+    "nom": "crème de tartre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Sabler la farine et la margarine, ajouter le sucre glace, un peu de sel et l'eau. Former une boule et la mettre au frais 20 min."
+   },
+   {
+    "texte": "Foncer un moule de 25 cm, piquer le fond et remettre au frais 20 min. Préchauffer le four à 180 °C."
+   },
+   {
+    "texte": "Cuire à blanc avec des poids 20 min, puis sans les poids 25 min. Laisser refroidir."
+   },
+   {
+    "texte": "Délayer la fécule dans le lait froid. À part, chauffer le jus de citron, la crème, le sucre et l'agar-agar en fouettant."
+   },
+   {
+    "texte": "Ajouter la fécule et laisser bouillonner 2 min sans cesser de fouetter. Verser sur la pâte et laisser prendre 2 h au frais."
+   },
+   {
+    "texte": "Battre l'aquafaba et la crème de tartre 10 min, jusqu'à une neige ferme. Ajouter le sucre glace cuillère par cuillère : elle doit devenir brillante."
+   },
+   {
+    "texte": "Pocher la meringue et la colorer au chalumeau, ou 1 min sous le gril sans la quitter des yeux. Servir dans l'heure, elle ne tient pas longtemps."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Chef",
+  "id": "pleurotes-en-noix-de-saint-jacques-puree-de-panais",
+  "nom": "Pleurotes en noix de Saint-Jacques, purée de panais",
+  "emoji": "🍄",
+  "univers": "etoile",
+  "minutes": 45,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 4,
+    "nom": "gros pleurotes du panicaut (eryngii)"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "panais"
+   },
+   {
+    "q": 150,
+    "u": "ml",
+    "nom": "crème de soja"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 1,
+    "u": "feuille(s)",
+    "nom": "nori"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "sauce soja"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "sirop d'érable"
+   },
+   {
+    "q": 1,
+    "nom": "pomme(s) acidulée(s)"
+   },
+   {
+    "q": 0.5,
+    "nom": "citron(s)"
+   },
+   {
+    "nom": "aneth, sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Couper les pieds des pleurotes en tronçons de 3 cm. Quadriller les deux faces au couteau."
+   },
+   {
+    "texte": "Les faire tremper 20 min dans de l'eau tiède salée avec le nori déchiré. Bien les éponger."
+   },
+   {
+    "texte": "Cuire le panais en morceaux 18 min à l'eau salée, puis le mixer très lisse avec la crème."
+   },
+   {
+    "texte": "Tailler la pomme en petits dés, avec le jus de citron et l'aneth."
+   },
+   {
+    "texte": "Saisir les tronçons 4 min par face à feu vif dans l'huile, sans les bouger."
+   },
+   {
+    "texte": "Ajouter la sauce soja et le sirop, et les enrober 1 min."
+   },
+   {
+    "texte": "Dresser sur la purée chaude, avec la pomme par-dessus."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Chef",
+  "id": "oignons-farcis-au-petit-epeautre-et-aux-figues",
+  "nom": "Oignons farcis au petit épeautre et aux figues",
+  "emoji": "🧅",
+  "univers": "etoile",
+  "minutes": 95,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 4,
+    "nom": "gros oignons doux"
+   },
+   {
+    "q": 120,
+    "u": "g",
+    "nom": "petit épeautre"
+   },
+   {
+    "q": 6,
+    "nom": "figue(s) sèche(s)"
+   },
+   {
+    "q": 50,
+    "u": "g",
+    "nom": "noix"
+   },
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "champignons"
+   },
+   {
+    "q": 200,
+    "u": "ml",
+    "nom": "bouillon de légumes"
+   },
+   {
+    "q": 100,
+    "u": "ml",
+    "nom": "vin blanc végane"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "thym"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Cuire l'épeautre 45 min à l'eau salée, puis l'égoutter."
+   },
+   {
+    "texte": "Peler les oignons, couper un chapeau et les blanchir 12 min dans l'eau bouillante."
+   },
+   {
+    "texte": "Les évider en gardant deux couches et hacher le cœur. Préchauffer le four à 180 °C."
+   },
+   {
+    "texte": "Dorer 10 min le cœur des oignons et les champignons hachés dans l'huile, avec le thym."
+   },
+   {
+    "texte": "Mélanger avec l'épeautre, les figues en dés et les noix. Saler, poivrer et farcir les oignons."
+   },
+   {
+    "texte": "Verser le vin et le bouillon dans le plat, couvrir et cuire 30 min."
+   },
+   {
+    "texte": "Découvrir et cuire encore 15 min en arrosant deux fois."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "repos": 120,
+  "niveau": "Moyen",
+  "id": "poires-pochees-au-vin-epice-crumble-de-noisette",
+  "nom": "Poires pochées au vin épicé, crumble de noisette",
+  "emoji": "🍐",
+  "univers": "etoile",
+  "minutes": 60,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 4,
+    "nom": "poire(s) ferme(s)"
+   },
+   {
+    "q": 750,
+    "u": "ml",
+    "nom": "vin rouge végane"
+   },
+   {
+    "q": 120,
+    "u": "g",
+    "nom": "sucre"
+   },
+   {
+    "q": 1,
+    "u": "bâton(s)",
+    "nom": "de cannelle"
+   },
+   {
+    "q": 2,
+    "nom": "étoile(s) de badiane"
+   },
+   {
+    "q": 1,
+    "nom": "orange(s) bio"
+   },
+   {
+    "q": 60,
+    "u": "g",
+    "nom": "farine"
+   },
+   {
+    "q": 40,
+    "u": "g",
+    "nom": "noisettes en poudre"
+   },
+   {
+    "q": 40,
+    "u": "g",
+    "nom": "cassonade"
+   },
+   {
+    "q": 40,
+    "u": "g",
+    "nom": "margarine végétale froide"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Peler les poires en gardant la queue. Chauffer le vin, le sucre, les épices et un ruban de zeste d'orange."
+   },
+   {
+    "texte": "Pocher les poires 25 min à petit frémissement, en les tournant."
+   },
+   {
+    "texte": "Les laisser refroidir dans le vin, au frais, au moins 2 h."
+   },
+   {
+    "texte": "Préchauffer le four à 170 °C. Sabler farine, noisette, cassonade et margarine, étaler sur une plaque et cuire 15 min."
+   },
+   {
+    "texte": "Réduire 300 ml de vin 15 min, jusqu'à un sirop."
+   },
+   {
+    "texte": "Servir les poires avec le sirop et le crumble."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Moyen",
+  "source": "veganuary.com",
+  "id": "blanquette-de-seitan-et-champignons",
+  "nom": "Blanquette de seitan et champignons",
+  "emoji": "🍲",
+  "univers": "bistrot",
+  "minutes": 35,
+  "pers": 3,
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "seitan"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "champignons de Paris"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 1,
+    "nom": "carotte(s)"
+   },
+   {
+    "q": 1.5,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 250,
+    "u": "ml",
+    "nom": "eau"
+   },
+   {
+    "q": 50,
+    "u": "ml",
+    "nom": "vin blanc sec végane"
+   },
+   {
+    "q": 100,
+    "u": "ml",
+    "nom": "crème de soja nature"
+   },
+   {
+    "q": 0.5,
+    "u": "cube(s)",
+    "nom": "de bouillon de légumes"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "sauce soja"
+   },
+   {
+    "q": 1.5,
+    "u": "c. à s.",
+    "nom": "purée de cajou"
+   },
+   {
+    "q": 0.5,
+    "u": "c. à c.",
+    "nom": "muscade"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Détailler le seitan en lanières, les champignons en quartiers, l'oignon en dés et la carotte en rondelles fines."
+   },
+   {
+    "texte": "Les faire revenir 7 min dans l'huile, sans trop colorer."
+   },
+   {
+    "texte": "Verser le vin, l'eau, la crème, le bouillon et la sauce soja. Ajouter la muscade et cuire 15 min juste sous le frémissement."
+   },
+   {
+    "texte": "Hors du feu, délayer la purée de cajou dans la sauce : elle nappe la cuillère. Poivrer et servir avec du riz."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Moyen",
+  "source": "cookingorgeous.com",
+  "id": "imam-bayildi-aubergines-fondantes-a-la-turque",
+  "nom": "Imam bayildi (aubergines fondantes à la turque)",
+  "emoji": "🍆",
+  "univers": "bistrot",
+  "minutes": 80,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 4,
+    "nom": "petite(s) aubergine(s)"
+   },
+   {
+    "q": 3,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 5,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 4,
+    "nom": "tomate(s)"
+   },
+   {
+    "q": 100,
+    "u": "ml",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "concentré de tomate"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "sucre"
+   },
+   {
+    "q": 0.5,
+    "nom": "citron(s)"
+   },
+   {
+    "q": 1,
+    "u": "bouquet(s)",
+    "nom": "de persil"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Peler les aubergines en bandes, comme un zèbre. Les saler 15 min, puis les essuyer."
+   },
+   {
+    "texte": "Les dorer 10 min dans la moitié de l'huile en les tournant. Préchauffer le four à 180 °C."
+   },
+   {
+    "texte": "Dans le reste d'huile, fondre les oignons émincés 15 min à feu doux."
+   },
+   {
+    "texte": "Ajouter l'ail, les tomates en dés, le concentré et le sucre. Cuire 8 min, puis mêler le persil."
+   },
+   {
+    "texte": "Fendre les aubergines sans les couper en deux et les remplir de cette farce."
+   },
+   {
+    "texte": "Ajouter un petit verre d'eau et le citron, couvrir et cuire 40 min."
+   },
+   {
+    "texte": "Servir tiède ou froid, c'est encore meilleur le lendemain."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Moyen",
+  "id": "koshari-egyptien",
+  "nom": "Koshari égyptien",
+  "emoji": "🍝",
+  "univers": "bistrot",
+  "minutes": 60,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "lentilles brunes ou vertes"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "riz"
+   },
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "coquillettes"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "pois chiches cuits"
+   },
+   {
+    "q": 3,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "tomates concassées"
+   },
+   {
+    "q": 3,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "vinaigre"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "cumin"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "coriandre moulue"
+   },
+   {
+    "q": 6,
+    "u": "c. à s.",
+    "nom": "huile"
+   },
+   {
+    "nom": "piment et sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Émincer les oignons et les frire 15 min dans l'huile, jusqu'à ce qu'ils soient bruns et croustillants. Égoutter et garder l'huile."
+   },
+   {
+    "texte": "Cuire les lentilles 15 min à l'eau, puis les égoutter."
+   },
+   {
+    "texte": "Dans 2 c. à s. de l'huile parfumée, nacrer le riz, ajouter les lentilles et 450 ml d'eau salée. Couvrir et cuire 15 min."
+   },
+   {
+    "texte": "Pour la sauce, dorer l'ail, ajouter tomates, cumin, coriandre et piment. Cuire 12 min et finir au vinaigre."
+   },
+   {
+    "texte": "Cuire les coquillettes 8 min."
+   },
+   {
+    "texte": "Monter en couches : riz aux lentilles, pâtes, sauce, pois chiches et oignons croustillants."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Moyen",
+  "id": "paella-aux-legumes-et-haricots-blancs",
+  "nom": "Paella aux légumes et haricots blancs",
+  "emoji": "🥘",
+  "univers": "bistrot",
+  "minutes": 55,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 320,
+    "u": "g",
+    "nom": "riz rond à paella"
+   },
+   {
+    "q": 1,
+    "nom": "poivron(s) rouge(s)"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "haricots verts plats"
+   },
+   {
+    "q": 300,
+    "u": "g",
+    "nom": "haricots blancs cuits"
+   },
+   {
+    "q": 4,
+    "nom": "cœurs d'artichaut"
+   },
+   {
+    "q": 2,
+    "nom": "tomate(s) râpée(s)"
+   },
+   {
+    "q": 3,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 1000,
+    "u": "ml",
+    "nom": "bouillon de légumes chaud"
+   },
+   {
+    "q": 1,
+    "nom": "dose(s) de safran"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "paprika fumé"
+   },
+   {
+    "q": 5,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 1,
+    "nom": "citron(s)"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Dorer 8 min le poivron en lanières, les haricots verts et les artichauts dans l'huile."
+   },
+   {
+    "texte": "Ajouter l'ail et la tomate. Réduire 5 min, puis ajouter le paprika et le safran."
+   },
+   {
+    "texte": "Verser le riz et le remuer 1 min pour l'enrober."
+   },
+   {
+    "texte": "Ajouter le bouillon et les haricots blancs, étaler, et ne plus jamais remuer. Cuire 10 min à feu vif."
+   },
+   {
+    "texte": "Baisser le feu et cuire 8 min, jusqu'à entendre le fond crépiter."
+   },
+   {
+    "texte": "Couvrir d'un torchon et laisser reposer 5 min. Servir avec le citron."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Moyen",
+  "id": "banh-mi-au-tofu-laque",
+  "nom": "Bánh mì au tofu laqué",
+  "emoji": "🍥",
+  "univers": "bistrot",
+  "minutes": 35,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 1,
+    "nom": "grande baguette fraîche"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "tofu ferme"
+   },
+   {
+    "q": 1,
+    "nom": "carotte(s)"
+   },
+   {
+    "q": 100,
+    "u": "g",
+    "nom": "radis blanc"
+   },
+   {
+    "q": 80,
+    "u": "ml",
+    "nom": "vinaigre de riz"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "sucre"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "sauce soja"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "sirop d'érable"
+   },
+   {
+    "q": 1,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 0.5,
+    "nom": "concombre(s)"
+   },
+   {
+    "q": 3,
+    "u": "c. à s.",
+    "nom": "mayonnaise végétale"
+   },
+   {
+    "nom": "coriandre, piment"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "huile"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Râper la carotte et le radis. Les mariner 20 min dans le vinaigre avec le sucre et une pincée de sel."
+   },
+   {
+    "texte": "Trancher le tofu et l'éponger. Le dorer 4 min par face dans l'huile."
+   },
+   {
+    "texte": "Ajouter sauce soja, sirop et ail râpé. Laisser caraméliser 2 min."
+   },
+   {
+    "texte": "Réchauffer la baguette 3 min au four pour qu'elle croustille."
+   },
+   {
+    "texte": "Garnir de mayonnaise, tofu, légumes égouttés, concombre, coriandre et piment."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Facile",
+  "source": "blick.ch",
+  "id": "blanquette-de-poireaux-et-champignons",
+  "nom": "Blanquette de poireaux et champignons",
+  "emoji": "🍲",
+  "univers": "quotidien",
+  "minutes": 35,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 2,
+    "nom": "poireau(x)"
+   },
+   {
+    "q": 300,
+    "u": "g",
+    "nom": "champignons"
+   },
+   {
+    "q": 2,
+    "nom": "carotte(s)"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 15,
+    "u": "g",
+    "nom": "margarine végétale"
+   },
+   {
+    "q": 100,
+    "u": "ml",
+    "nom": "vin blanc végane"
+   },
+   {
+    "q": 500,
+    "u": "ml",
+    "nom": "bouillon de légumes"
+   },
+   {
+    "q": 200,
+    "u": "ml",
+    "nom": "crème végétale épaisse"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "fécule de maïs"
+   },
+   {
+    "q": 0.5,
+    "nom": "citron(s)"
+   },
+   {
+    "nom": "sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Couper les poireaux en tronçons, les carottes en biseau et les champignons en quatre. Hacher l'oignon."
+   },
+   {
+    "texte": "Fondre l'oignon 4 min dans la margarine, puis ajouter les autres légumes 3 min."
+   },
+   {
+    "texte": "Verser le vin et le laisser réduire de moitié, 3 min environ."
+   },
+   {
+    "texte": "Couvrir de bouillon chaud et cuire 18 min à petit feu."
+   },
+   {
+    "texte": "Délayer la fécule dans un peu d'eau froide, la verser en remuant et laisser épaissir 1 min."
+   },
+   {
+    "texte": "Ajouter la crème et le jus de citron, sans faire bouillir. Servir avec du riz."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Facile",
+  "id": "mujaddara-riz-aux-lentilles-et-oignons-caramelises",
+  "nom": "Mujaddara, riz aux lentilles et oignons caramélisés",
+  "emoji": "🧅",
+  "univers": "quotidien",
+  "minutes": 55,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "lentilles vertes"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "riz basmati"
+   },
+   {
+    "q": 4,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 5,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 1.5,
+    "u": "c. à c.",
+    "nom": "cumin"
+   },
+   {
+    "q": 0.5,
+    "u": "c. à c.",
+    "nom": "cannelle"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "yaourt de soja nature"
+   },
+   {
+    "q": 1,
+    "nom": "citron(s)"
+   },
+   {
+    "nom": "persil, sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Émincer les oignons. Les cuire 25 min dans l'huile en remuant, jusqu'à un brun profond. Saler."
+   },
+   {
+    "texte": "Pendant ce temps, cuire les lentilles 15 min à l'eau et les égoutter."
+   },
+   {
+    "texte": "Dans la casserole, mélanger la moitié des oignons, le cumin, la cannelle, le riz rincé et les lentilles."
+   },
+   {
+    "texte": "Ajouter 400 ml d'eau et du sel. Couvrir et cuire 15 min à feu doux."
+   },
+   {
+    "texte": "Laisser reposer 5 min, puis égrener."
+   },
+   {
+    "texte": "Servir avec le reste des oignons, le persil et le yaourt citronné."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Facile",
+  "id": "ribollita-la-soupe-toscane-au-pain",
+  "nom": "Ribollita, la soupe toscane au pain",
+  "emoji": "🥬",
+  "univers": "quotidien",
+  "minutes": 60,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "haricots blancs cuits"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "chou kale ou frisé"
+   },
+   {
+    "q": 2,
+    "nom": "carotte(s)"
+   },
+   {
+    "q": 2,
+    "u": "branche(s)",
+    "nom": "céleri"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 400,
+    "u": "g",
+    "nom": "tomates concassées"
+   },
+   {
+    "q": 150,
+    "u": "g",
+    "nom": "pain rassis"
+   },
+   {
+    "q": 1000,
+    "u": "ml",
+    "nom": "bouillon de légumes"
+   },
+   {
+    "q": 5,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "thym, laurier, sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Hacher oignon, carottes et céleri. Les faire fondre 12 min dans 3 c. à s. d'huile."
+   },
+   {
+    "texte": "Ajouter l'ail, les tomates, le thym et le laurier. Cuire 5 min."
+   },
+   {
+    "texte": "Écraser la moitié des haricots. Tout ajouter à la soupe avec le bouillon et le chou émincé, et cuire 25 min."
+   },
+   {
+    "texte": "Ajouter le pain en morceaux et laisser épaissir 10 min à feu très doux."
+   },
+   {
+    "texte": "Servir épais, avec un bon filet d'huile d'olive."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Facile",
+  "id": "poivrons-farcis-au-riz-et-aux-haricots-noirs",
+  "nom": "Poivrons farcis au riz et aux haricots noirs",
+  "emoji": "🫑",
+  "univers": "quotidien",
+  "minutes": 60,
+  "pers": 4,
+  "ingredients": [
+   {
+    "q": 4,
+    "nom": "gros poivrons"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "riz cuit"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "haricots noirs cuits"
+   },
+   {
+    "q": 100,
+    "u": "g",
+    "nom": "maïs"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "coulis de tomate"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "cumin"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "paprika fumé"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "nom": "coriandre, sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Préchauffer le four à 190 °C. Couper les chapeaux des poivrons et retirer les graines."
+   },
+   {
+    "texte": "Dorer l'oignon haché 5 min dans l'huile avec les épices."
+   },
+   {
+    "texte": "Ajouter riz, haricots, maïs et la moitié du coulis. Saler."
+   },
+   {
+    "texte": "Farcir les poivrons et les poser dans un plat avec le reste du coulis et un verre d'eau."
+   },
+   {
+    "texte": "Couvrir et cuire 30 min, puis découvrir et cuire encore 15 min."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Facile",
+  "id": "patates-douces-roties-haricots-et-sauce-tahini",
+  "nom": "Patates douces rôties, haricots et sauce tahini",
+  "emoji": "🍠",
+  "univers": "quotidien",
+  "minutes": 50,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 2,
+    "nom": "patate(s) douce(s)"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "haricots noirs ou pois chiches cuits"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "tahini"
+   },
+   {
+    "q": 0.5,
+    "nom": "citron(s)"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "paprika fumé"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 1,
+    "u": "poignée(s)",
+    "nom": "de roquette"
+   },
+   {
+    "nom": "sel"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Préchauffer le four à 200 °C. Piquer les patates douces à la fourchette et les cuire entières 45 min."
+   },
+   {
+    "texte": "Enrober les haricots d'huile et de paprika. Les mettre au four les 10 dernières minutes."
+   },
+   {
+    "texte": "Fouetter le tahini, le citron, du sel et un peu d'eau."
+   },
+   {
+    "texte": "Fendre les patates, les garnir et verser la sauce."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Facile",
+  "id": "pates-tout-en-un-tomate-et-basilic",
+  "nom": "Pâtes tout-en-un tomate et basilic",
+  "emoji": "🍅",
+  "univers": "express",
+  "minutes": 15,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "linguine"
+   },
+   {
+    "q": 250,
+    "u": "g",
+    "nom": "tomates cerises"
+   },
+   {
+    "q": 1,
+    "nom": "oignon(s)"
+   },
+   {
+    "q": 2,
+    "u": "gousse(s)",
+    "nom": "d'ail"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "huile d'olive"
+   },
+   {
+    "q": 600,
+    "u": "ml",
+    "nom": "eau"
+   },
+   {
+    "nom": "basilic, sel, poivre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Tout mettre dans une grande sauteuse : pâtes, tomates coupées, oignon et ail émincés, huile, eau et sel."
+   },
+   {
+    "texte": "Porter à ébullition, puis cuire 9 min en remuant souvent. L'eau devient la sauce."
+   },
+   {
+    "texte": "Ajouter le basilic et du poivre. Servir tout de suite."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Facile",
+  "id": "wrap-houmous-et-crudites",
+  "nom": "Wrap houmous et crudités",
+  "emoji": "🌯",
+  "univers": "express",
+  "minutes": 8,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 2,
+    "nom": "grande(s) tortilla(s) de blé"
+   },
+   {
+    "q": 120,
+    "u": "g",
+    "nom": "houmous"
+   },
+   {
+    "q": 1,
+    "nom": "carotte(s) râpée(s)"
+   },
+   {
+    "q": 0.5,
+    "nom": "concombre(s)"
+   },
+   {
+    "q": 1,
+    "u": "poignée(s)",
+    "nom": "de jeunes pousses"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "graines de tournesol"
+   },
+   {
+    "q": 0.5,
+    "nom": "citron(s)"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Tartiner les tortillas de houmous jusqu'au bord."
+   },
+   {
+    "texte": "Répartir la carotte, le concombre en bâtonnets, les pousses et les graines. Arroser de citron."
+   },
+   {
+    "texte": "Rouler bien serré en rentrant les côtés et couper en deux."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "niveau": "Facile",
+  "id": "soba-froides-concombre-et-sauce-cacahuete",
+  "nom": "Soba froides, concombre et sauce cacahuète",
+  "emoji": "🥒",
+  "univers": "express",
+  "minutes": 15,
+  "pers": 2,
+  "ingredients": [
+   {
+    "q": 180,
+    "u": "g",
+    "nom": "nouilles soba"
+   },
+   {
+    "q": 0.5,
+    "nom": "concombre(s)"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "beurre de cacahuète"
+   },
+   {
+    "q": 2,
+    "u": "c. à s.",
+    "nom": "sauce soja"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "vinaigre de riz"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "sirop d'érable"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "gingembre râpé"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "graines de sésame"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Cuire les soba 5 min, puis les rincer longuement à l'eau froide."
+   },
+   {
+    "texte": "Fouetter le beurre de cacahuète, la sauce soja, le vinaigre, le sirop, le gingembre et 2 c. à s. d'eau chaude."
+   },
+   {
+    "texte": "Tailler le concombre en rubans à l'économe."
+   },
+   {
+    "texte": "Mélanger le tout et finir avec le sésame."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "repos": 480,
+  "niveau": "Facile",
+  "id": "porridge-du-soir-pour-le-matin",
+  "nom": "Porridge du soir pour le matin",
+  "emoji": "🍓",
+  "univers": "sucre",
+  "minutes": 5,
+  "pers": 1,
+  "ingredients": [
+   {
+    "q": 50,
+    "u": "g",
+    "nom": "flocons d'avoine"
+   },
+   {
+    "q": 150,
+    "u": "ml",
+    "nom": "lait végétal"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "graines de chia"
+   },
+   {
+    "q": 1,
+    "u": "c. à c.",
+    "nom": "sirop d'érable"
+   },
+   {
+    "q": 80,
+    "u": "g",
+    "nom": "fruits frais ou surgelés"
+   },
+   {
+    "q": 1,
+    "u": "c. à s.",
+    "nom": "purée d'amande"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Mélanger l'avoine, le lait, les graines de chia et le sirop dans un bocal."
+   },
+   {
+    "texte": "Fermer et laisser au frais toute la nuit, 8 h environ."
+   },
+   {
+    "texte": "Remuer, ajouter les fruits et la purée d'amande."
+   }
+  ],
+  "ajout": true
+ },
+ {
+  "repos": 120,
+  "niveau": "Facile",
+  "id": "truffes-chocolat-et-coco",
+  "nom": "Truffes chocolat et coco",
+  "emoji": "🍫",
+  "univers": "sucre",
+  "minutes": 20,
+  "pers": 20,
+  "ingredients": [
+   {
+    "q": 200,
+    "u": "g",
+    "nom": "chocolat noir sans lait"
+   },
+   {
+    "q": 120,
+    "u": "ml",
+    "nom": "crème de coco"
+   },
+   {
+    "q": 1,
+    "u": "pincée(s)",
+    "nom": "sel"
+   },
+   {
+    "q": 30,
+    "u": "g",
+    "nom": "cacao en poudre"
+   }
+  ],
+  "etapes": [
+   {
+    "texte": "Chauffer la crème de coco jusqu'au premier frémissement."
+   },
+   {
+    "texte": "La verser sur le chocolat haché avec le sel. Attendre 2 min, puis lisser au fouet."
+   },
+   {
+    "texte": "Laisser prendre au frais 2 h."
+   },
+   {
+    "texte": "Former des boules à la cuillère et les rouler dans le cacao. Elles se gardent 5 jours au frais."
+   }
+  ],
+  "ajout": true,
+  "portion": "truffe(s)"
+ },
+ {
   "id": "spaghetti-ail-citron-et-chapelure",
   "nom": "Spaghetti ail, citron et chapelure",
   "emoji": "🍝",
@@ -65,7 +3773,9 @@
    {
     "texte": "Servir avec le zeste, le persil et la chapelure croustillante."
    }
-  ]
+  ],
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "nouilles-sautees-au-tofu",
@@ -147,130 +3857,9 @@
    {
     "texte": "Ajouter les nouilles et la sauce, mélanger 1 minute et servir."
    }
-  ]
- },
- {
-  "id": "tartines-avocat-et-pois-chiches",
-  "nom": "Tartines avocat et pois chiches",
-  "emoji": "🥑",
-  "univers": "express",
-  "minutes": 10,
-  "pers": 2,
-  "ingredients": [
-   {
-    "q": 4,
-    "u": "tranche(s)",
-    "nom": "de pain de campagne"
-   },
-   {
-    "q": 1,
-    "nom": "avocat(s)"
-   },
-   {
-    "q": 200,
-    "u": "g",
-    "nom": "pois chiches cuits"
-   },
-   {
-    "q": 0.5,
-    "nom": "citron(s)"
-   },
-   {
-    "q": 1,
-    "u": "c. à s.",
-    "nom": "huile d'olive"
-   },
-   {
-    "q": 0.5,
-    "u": "c. à c.",
-    "nom": "cumin"
-   },
-   {
-    "nom": "graines de courge"
-   },
-   {
-    "nom": "sel et poivre"
-   }
   ],
-  "etapes": [
-   {
-    "texte": "Rincer et égoutter les pois chiches. Griller le pain."
-   },
-   {
-    "texte": "Écraser les pois chiches à la fourchette avec l'huile, le cumin, du sel et la moitié du jus de citron."
-   },
-   {
-    "texte": "Écraser l'avocat avec le reste du citron."
-   },
-   {
-    "texte": "Tartiner le pain d'avocat, ajouter les pois chiches et finir avec les graines et du poivre."
-   }
-  ]
- },
- {
-  "id": "tofu-brouille-aux-herbes",
-  "nom": "Tofu brouillé aux herbes",
-  "emoji": "🍳",
-  "univers": "express",
-  "minutes": 12,
-  "pers": 2,
-  "ingredients": [
-   {
-    "q": 250,
-    "u": "g",
-    "nom": "tofu ferme"
-   },
-   {
-    "q": 1,
-    "nom": "échalote(s)"
-   },
-   {
-    "q": 1,
-    "u": "c. à s.",
-    "nom": "huile d'olive"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "levure maltée"
-   },
-   {
-    "q": 0.5,
-    "u": "c. à c.",
-    "nom": "curcuma"
-   },
-   {
-    "q": 4,
-    "u": "c. à s.",
-    "nom": "crème de soja"
-   },
-   {
-    "nom": "ciboulette"
-   },
-   {
-    "nom": "sel, poivre"
-   }
-  ],
-  "etapes": [
-   {
-    "texte": "Émietter le tofu à la main, en morceaux irréguliers. Hacher l'échalote."
-   },
-   {
-    "texte": "Faire fondre l'échalote dans l'huile à feu moyen.",
-    "min": 3
-   },
-   {
-    "texte": "Ajouter le tofu et le curcuma. Laisser dorer un peu avant de remuer.",
-    "min": 5
-   },
-   {
-    "texte": "Ajouter la crème et la levure maltée, et mélanger.",
-    "min": 1
-   },
-   {
-    "texte": "Saler, poivrer, parsemer de ciboulette et servir avec du pain grillé."
-   }
-  ]
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "salade-tiede-de-haricots-blancs",
@@ -336,7 +3925,9 @@
    {
     "texte": "Mélanger hors du feu avec la sauce et la roquette. Servir tiède."
    }
-  ]
+  ],
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "tacos-de-haricots-rouges",
@@ -411,255 +4002,9 @@
    {
     "texte": "Garnir de haricots, d'avocat et de coriandre."
    }
-  ]
- },
- {
-  "id": "soupe-miso-tofu-et-champignons",
-  "nom": "Soupe miso, tofu et champignons",
-  "emoji": "🥣",
-  "univers": "express",
-  "minutes": 15,
-  "pers": 2,
-  "ingredients": [
-   {
-    "q": 700,
-    "u": "ml",
-    "nom": "eau"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "miso"
-   },
-   {
-    "q": 150,
-    "u": "g",
-    "nom": "tofu soyeux ou ferme"
-   },
-   {
-    "q": 100,
-    "u": "g",
-    "nom": "champignons de Paris"
-   },
-   {
-    "q": 2,
-    "nom": "oignon(s) nouveau(x)"
-   },
-   {
-    "q": 1,
-    "u": "c. à s.",
-    "nom": "algue wakamé séchée"
-   },
-   {
-    "q": 1,
-    "u": "c. à c.",
-    "nom": "sauce soja"
-   }
   ],
-  "etapes": [
-   {
-    "texte": "Émincer les champignons et les oignons nouveaux. Couper le tofu en petits dés."
-   },
-   {
-    "texte": "Porter l'eau à frémissement avec les champignons et la sauce soja.",
-    "min": 5
-   },
-   {
-    "texte": "Ajouter le wakamé et le tofu, à feu très doux.",
-    "min": 3
-   },
-   {
-    "texte": "Hors du feu, délayer le miso dans une louche de bouillon, puis le verser dans la casserole. Il ne doit pas bouillir."
-   },
-   {
-    "texte": "Servir avec les oignons nouveaux."
-   }
-  ]
- },
- {
-  "id": "dahl-de-lentilles-corail",
-  "nom": "Dahl de lentilles corail",
-  "emoji": "🍛",
-  "univers": "quotidien",
-  "minutes": 30,
-  "pers": 4,
-  "ingredients": [
-   {
-    "q": 300,
-    "u": "g",
-    "nom": "lentilles corail"
-   },
-   {
-    "q": 1,
-    "nom": "oignon(s)"
-   },
-   {
-    "q": 2,
-    "u": "gousse(s)",
-    "nom": "d'ail"
-   },
-   {
-    "q": 1,
-    "u": "morceau(x)",
-    "nom": "de gingembre de 2 cm"
-   },
-   {
-    "q": 1,
-    "u": "c. à s.",
-    "nom": "curry"
-   },
-   {
-    "q": 1,
-    "u": "c. à c.",
-    "nom": "cumin"
-   },
-   {
-    "q": 400,
-    "u": "ml",
-    "nom": "lait de coco"
-   },
-   {
-    "q": 400,
-    "u": "g",
-    "nom": "tomates concassées"
-   },
-   {
-    "q": 400,
-    "u": "ml",
-    "nom": "eau"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "huile"
-   },
-   {
-    "q": 0.5,
-    "nom": "citron(s)"
-   },
-   {
-    "nom": "sel"
-   },
-   {
-    "nom": "coriandre"
-   }
-  ],
-  "etapes": [
-   {
-    "texte": "Rincer les lentilles jusqu'à ce que l'eau soit claire. Hacher l'oignon, l'ail et le gingembre."
-   },
-   {
-    "texte": "Faire fondre l'oignon dans l'huile.",
-    "min": 5
-   },
-   {
-    "texte": "Ajouter l'ail, le gingembre, le curry et le cumin. Remuer.",
-    "min": 1
-   },
-   {
-    "texte": "Ajouter les lentilles, les tomates, le lait de coco et l'eau. Cuire à feu doux en remuant de temps en temps.",
-    "min": 18
-   },
-   {
-    "texte": "Saler, ajouter le jus de citron et la coriandre. Servir avec du riz."
-   }
-  ]
- },
- {
-  "id": "chili-sin-carne",
-  "nom": "Chili sin carne",
-  "emoji": "🌶️",
-  "univers": "quotidien",
-  "minutes": 45,
-  "pers": 4,
-  "ingredients": [
-   {
-    "q": 500,
-    "u": "g",
-    "nom": "haricots rouges cuits"
-   },
-   {
-    "q": 100,
-    "u": "g",
-    "nom": "protéines de soja texturées fines"
-   },
-   {
-    "q": 1,
-    "nom": "oignon(s)"
-   },
-   {
-    "q": 2,
-    "u": "gousse(s)",
-    "nom": "d'ail"
-   },
-   {
-    "q": 1,
-    "nom": "poivron(s)"
-   },
-   {
-    "q": 800,
-    "u": "g",
-    "nom": "tomates concassées"
-   },
-   {
-    "q": 150,
-    "u": "g",
-    "nom": "maïs cuit"
-   },
-   {
-    "q": 2,
-    "u": "c. à c.",
-    "nom": "cumin"
-   },
-   {
-    "q": 2,
-    "u": "c. à c.",
-    "nom": "paprika fumé"
-   },
-   {
-    "q": 1,
-    "u": "c. à c.",
-    "nom": "origan"
-   },
-   {
-    "q": 1,
-    "u": "carré(s)",
-    "nom": "de chocolat noir sans lait"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "huile"
-   },
-   {
-    "nom": "piment et sel"
-   }
-  ],
-  "etapes": [
-   {
-    "texte": "Couvrir les protéines de soja d'eau bouillante salée et laisser gonfler. Bien égoutter.",
-    "min": 10
-   },
-   {
-    "texte": "Faire revenir l'oignon et le poivron hachés dans l'huile.",
-    "min": 6
-   },
-   {
-    "texte": "Ajouter le soja, l'ail et les épices. Faire dorer.",
-    "min": 4
-   },
-   {
-    "texte": "Ajouter les tomates et les haricots. Laisser mijoter à feu doux.",
-    "min": 20
-   },
-   {
-    "texte": "Ajouter le maïs et le chocolat. Goûter, ajuster le sel et le piment.",
-    "min": 5
-   },
-   {
-    "texte": "Servir avec du riz."
-   }
-  ]
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "hachis-parmentier-aux-lentilles",
@@ -749,168 +4094,9 @@
     "texte": "Enfourner jusqu'à ce que le dessus soit doré.",
     "min": 20
    }
-  ]
- },
- {
-  "id": "curry-de-pois-chiches-et-epinards",
-  "nom": "Curry de pois chiches et épinards",
-  "emoji": "🍲",
-  "univers": "quotidien",
-  "minutes": 30,
-  "pers": 4,
-  "ingredients": [
-   {
-    "q": 500,
-    "u": "g",
-    "nom": "pois chiches cuits"
-   },
-   {
-    "q": 300,
-    "u": "g",
-    "nom": "épinards frais"
-   },
-   {
-    "q": 1,
-    "nom": "oignon(s)"
-   },
-   {
-    "q": 2,
-    "u": "gousse(s)",
-    "nom": "d'ail"
-   },
-   {
-    "q": 1,
-    "u": "c. à s.",
-    "nom": "gingembre râpé"
-   },
-   {
-    "q": 1,
-    "u": "c. à s.",
-    "nom": "garam masala"
-   },
-   {
-    "q": 400,
-    "u": "g",
-    "nom": "tomates concassées"
-   },
-   {
-    "q": 200,
-    "u": "ml",
-    "nom": "lait de coco"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "huile"
-   },
-   {
-    "nom": "sel"
-   }
   ],
-  "etapes": [
-   {
-    "texte": "Faire dorer l'oignon émincé dans l'huile.",
-    "min": 8
-   },
-   {
-    "texte": "Ajouter l'ail, le gingembre et le garam masala. Remuer.",
-    "min": 1
-   },
-   {
-    "texte": "Ajouter les tomates et les pois chiches. Laisser mijoter.",
-    "min": 12
-   },
-   {
-    "texte": "Ajouter le lait de coco et les épinards, par poignées.",
-    "min": 4
-   },
-   {
-    "texte": "Saler et servir avec du riz ou du pain plat."
-   }
-  ]
- },
- {
-  "id": "bolognaise-de-lentilles",
-  "nom": "Bolognaise de lentilles",
-  "emoji": "🍝",
-  "univers": "quotidien",
-  "minutes": 45,
-  "pers": 4,
-  "ingredients": [
-   {
-    "q": 400,
-    "u": "g",
-    "nom": "pâtes"
-   },
-   {
-    "q": 200,
-    "u": "g",
-    "nom": "lentilles vertes sèches"
-   },
-   {
-    "q": 1,
-    "nom": "oignon(s)"
-   },
-   {
-    "q": 1,
-    "nom": "carotte(s)"
-   },
-   {
-    "q": 1,
-    "u": "branche(s)",
-    "nom": "de céleri"
-   },
-   {
-    "q": 2,
-    "u": "gousse(s)",
-    "nom": "d'ail"
-   },
-   {
-    "q": 700,
-    "u": "g",
-    "nom": "coulis de tomate"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "concentré de tomate"
-   },
-   {
-    "q": 3,
-    "u": "c. à s.",
-    "nom": "huile d'olive"
-   },
-   {
-    "q": 1,
-    "u": "feuille(s)",
-    "nom": "de laurier"
-   },
-   {
-    "nom": "sel, poivre"
-   }
-  ],
-  "etapes": [
-   {
-    "texte": "Cuire les lentilles dans 3 fois leur volume d'eau, sans sel. Égoutter.",
-    "min": 20
-   },
-   {
-    "texte": "Pendant ce temps, hacher l'oignon, la carotte et le céleri très fin. Les faire fondre dans l'huile.",
-    "min": 8
-   },
-   {
-    "texte": "Ajouter l'ail et le concentré de tomate. Remuer.",
-    "min": 1
-   },
-   {
-    "texte": "Ajouter les lentilles, le coulis et le laurier. Saler et laisser mijoter.",
-    "min": 15
-   },
-   {
-    "texte": "Cuire les pâtes, les égoutter et les mélanger à la sauce.",
-    "min": 10
-   }
-  ]
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "riz-saute-du-lendemain",
@@ -983,71 +4169,9 @@
    {
     "texte": "Verser la sauce soja et l'huile de sésame. Servir avec les oignons nouveaux."
    }
-  ]
- },
- {
-  "id": "soupe-de-courge-rotie",
-  "nom": "Soupe de courge rôtie",
-  "emoji": "🎃",
-  "univers": "quotidien",
-  "minutes": 50,
-  "pers": 4,
-  "ingredients": [
-   {
-    "q": 1000,
-    "u": "g",
-    "nom": "courge butternut ou potimarron"
-   },
-   {
-    "q": 1,
-    "nom": "oignon(s)"
-   },
-   {
-    "q": 4,
-    "u": "gousse(s)",
-    "nom": "d'ail"
-   },
-   {
-    "q": 3,
-    "u": "c. à s.",
-    "nom": "huile d'olive"
-   },
-   {
-    "q": 800,
-    "u": "ml",
-    "nom": "bouillon de légumes"
-   },
-   {
-    "q": 100,
-    "u": "ml",
-    "nom": "crème de soja"
-   },
-   {
-    "nom": "graines de courge"
-   },
-   {
-    "nom": "sel, muscade"
-   }
   ],
-  "etapes": [
-   {
-    "texte": "Préchauffer le four à 200 °C. Couper la courge en gros cubes et l'oignon en quartiers. Peler la butternut, pas le potimarron."
-   },
-   {
-    "texte": "Mélanger avec l'huile, les gousses d'ail entières et du sel. Rôtir sur une plaque.",
-    "min": 35
-   },
-   {
-    "texte": "Presser l'ail rôti hors de sa peau."
-   },
-   {
-    "texte": "Tout mettre dans une casserole avec le bouillon et porter à frémissement.",
-    "min": 5
-   },
-   {
-    "texte": "Mixer avec la crème et la muscade. Servir avec les graines."
-   }
-  ]
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "gratin-de-pates-sauce-fromagere-sans-fromage",
@@ -1130,7 +4254,9 @@
     "texte": "Gratiner au four.",
     "min": 15
    }
-  ]
+  ],
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "bourguignon-de-champignons",
@@ -1221,7 +4347,9 @@
     "texte": "Remettre les champignons, saler, poivrer. Servir avec une purée ou des pâtes.",
     "min": 5
    }
-  ]
+  ],
+  "niveau": "Moyen",
+  "ajout": true
  },
  {
   "id": "burger-de-haricots-noirs",
@@ -1300,92 +4428,9 @@
    {
     "texte": "Griller les pains, puis monter avec la moutarde, la salade, la tomate, les cornichons et l'oignon."
    }
-  ]
- },
- {
-  "id": "pad-thai-au-tofu",
-  "nom": "Pad thaï au tofu",
-  "emoji": "🍜",
-  "univers": "bistrot",
-  "minutes": 35,
-  "pers": 2,
-  "ingredients": [
-   {
-    "q": 160,
-    "u": "g",
-    "nom": "nouilles de riz plates"
-   },
-   {
-    "q": 200,
-    "u": "g",
-    "nom": "tofu ferme"
-   },
-   {
-    "q": 100,
-    "u": "g",
-    "nom": "germes de soja frais"
-   },
-   {
-    "q": 3,
-    "nom": "oignon(s) nouveau(x)"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "pâte de tamarin"
-   },
-   {
-    "q": 3,
-    "u": "c. à s.",
-    "nom": "sauce soja"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "sucre brun"
-   },
-   {
-    "q": 40,
-    "u": "g",
-    "nom": "cacahuètes grillées"
-   },
-   {
-    "q": 1,
-    "nom": "citron(s) vert(s)"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "huile neutre"
-   },
-   {
-    "nom": "piment"
-   }
   ],
-  "etapes": [
-   {
-    "texte": "Faire tremper les nouilles dans de l'eau tiède jusqu'à ce qu'elles soient souples.",
-    "min": 20
-   },
-   {
-    "texte": "Mélanger le tamarin, la sauce soja, le sucre et 3 c. à s. d'eau. Couper le tofu en dés et les oignons en tronçons."
-   },
-   {
-    "texte": "Dorer le tofu dans l'huile à feu vif.",
-    "min": 6
-   },
-   {
-    "texte": "Ajouter les nouilles égouttées et la sauce. Remuer jusqu'à ce qu'elles soient tendres, avec un peu d'eau si ça colle.",
-    "min": 3
-   },
-   {
-    "texte": "Ajouter les germes de soja et les oignons. Bien réchauffer le tout.",
-    "min": 2
-   },
-   {
-    "texte": "Servir avec les cacahuètes concassées, le citron vert et le piment."
-   }
-  ]
+  "niveau": "Moyen",
+  "ajout": true
  },
  {
   "repos": 720,
@@ -1473,7 +4518,9 @@
    {
     "texte": "Servir en pain pita, avec des crudités et une sauce au tahini."
    }
-  ]
+  ],
+  "niveau": "Moyen",
+  "ajout": true
  },
  {
   "id": "moussaka-aux-lentilles",
@@ -1572,7 +4619,9 @@
     "texte": "Laisser reposer avant de couper.",
     "min": 10
    }
-  ]
+  ],
+  "niveau": "Moyen",
+  "ajout": true
  },
  {
   "id": "gyozas-chou-et-shiitake",
@@ -1661,7 +4710,9 @@
    {
     "texte": "Servir avec de la sauce soja et du vinaigre de riz."
    }
-  ]
+  ],
+  "niveau": "Moyen",
+  "ajout": true
  },
  {
   "repos": 90,
@@ -1742,96 +4793,9 @@
     "texte": "Faire glisser sur la plaque brûlante et cuire jusqu'à ce que les bords soient dorés.",
     "min": 10
    }
-  ]
- },
- {
-  "id": "risotto-aux-champignons-et-noisettes",
-  "nom": "Risotto aux champignons et noisettes",
-  "emoji": "🍄",
-  "univers": "etoile",
-  "minutes": 40,
-  "pers": 2,
-  "ingredients": [
-   {
-    "q": 160,
-    "u": "g",
-    "nom": "riz à risotto"
-   },
-   {
-    "q": 250,
-    "u": "g",
-    "nom": "champignons variés de culture"
-   },
-   {
-    "q": 1,
-    "nom": "échalote(s)"
-   },
-   {
-    "q": 100,
-    "u": "ml",
-    "nom": "vin blanc végane"
-   },
-   {
-    "q": 700,
-    "u": "ml",
-    "nom": "bouillon de légumes chaud"
-   },
-   {
-    "q": 3,
-    "u": "c. à s.",
-    "nom": "huile d'olive"
-   },
-   {
-    "q": 1,
-    "u": "c. à s.",
-    "nom": "levure maltée"
-   },
-   {
-    "q": 30,
-    "u": "g",
-    "nom": "noisettes"
-   },
-   {
-    "q": 1,
-    "u": "c. à c.",
-    "nom": "jus de citron"
-   },
-   {
-    "nom": "persil"
-   },
-   {
-    "nom": "sel, poivre"
-   }
   ],
-  "etapes": [
-   {
-    "texte": "Torréfier les noisettes dans une poêle sèche, puis les concasser.",
-    "min": 6
-   },
-   {
-    "texte": "Dorer les champignons à feu vif dans 1 c. à s. d'huile. Saler à la fin et réserver.",
-    "min": 7
-   },
-   {
-    "texte": "Faire fondre l'échalote dans 1 c. à s. d'huile, ajouter le riz et le nacrer.",
-    "min": 3
-   },
-   {
-    "texte": "Verser le vin et laisser absorber.",
-    "min": 2
-   },
-   {
-    "texte": "Ajouter le bouillon louche par louche, en remuant souvent.",
-    "min": 18
-   },
-   {
-    "texte": "Hors du feu, ajouter le reste d'huile, la levure et le citron. Couvrir et laisser reposer.",
-    "min": 2
-   },
-   {
-    "texte": "Dresser à plat, avec les champignons, les noisettes et le persil."
-   }
-  ]
+  "niveau": "Moyen",
+  "ajout": true
  },
  {
   "id": "carottes-roties-creme-de-carotte-et-dukkah",
@@ -1911,7 +4875,9 @@
    {
     "texte": "Étaler la crème dans l'assiette, poser les carottes rôties et parsemer de dukkah."
    }
-  ]
+  ],
+  "niveau": "Chef",
+  "ajout": true
  },
  {
   "id": "veloute-de-chataigne-huile-de-persil",
@@ -1985,7 +4951,9 @@
    {
     "texte": "Servir avec les châtaignes émiettées et quelques gouttes d'huile verte."
    }
-  ]
+  ],
+  "niveau": "Chef",
+  "ajout": true
  },
  {
   "id": "chou-fleur-roti-entier-sauce-tahini",
@@ -2060,7 +5028,9 @@
    {
     "texte": "Servir entier sur la sauce, avec la grenade et les herbes."
    }
-  ]
+  ],
+  "niveau": "Chef",
+  "ajout": true
  },
  {
   "id": "tatin-d-echalotes-au-balsamique",
@@ -2126,7 +5096,9 @@
     "texte": "Laisser tiédir, puis retourner avec précaution : le jus est brûlant. Finir à la fleur de sel.",
     "min": 5
    }
-  ]
+  ],
+  "niveau": "Chef",
+  "ajout": true
  },
  {
   "id": "ravioles-de-betterave-creme-de-cajou",
@@ -2202,61 +5174,9 @@
    {
     "texte": "Servir frais avec la marinade, les noix concassées et la ciboulette."
    }
-  ]
- },
- {
-  "repos": 240,
-  "id": "mousse-au-chocolat-a-l-aquafaba",
-  "nom": "Mousse au chocolat à l'aquafaba",
-  "emoji": "🍫",
-  "univers": "sucre",
-  "minutes": 20,
-  "pers": 4,
-  "ingredients": [
-   {
-    "q": 150,
-    "u": "g",
-    "nom": "chocolat noir sans lait"
-   },
-   {
-    "q": 150,
-    "u": "ml",
-    "nom": "jus de pois chiches en boîte sans sel (aquafaba)"
-   },
-   {
-    "q": 1,
-    "u": "c. à c.",
-    "nom": "jus de citron"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "sucre glace"
-   },
-   {
-    "nom": "fleur de sel"
-   }
   ],
-  "etapes": [
-   {
-    "texte": "Fondre le chocolat au bain-marie. Le laisser tiédir : il doit rester liquide.",
-    "min": 5
-   },
-   {
-    "texte": "Battre le jus de pois chiches avec le citron, jusqu'à une neige bien ferme. Ajouter le sucre glace en battant.",
-    "min": 8
-   },
-   {
-    "texte": "Incorporer un tiers de la neige au chocolat, puis le reste très délicatement."
-   },
-   {
-    "texte": "Répartir dans 4 verres et laisser prendre au frais.",
-    "min": 240
-   },
-   {
-    "texte": "Servir avec une pointe de fleur de sel."
-   }
-  ]
+  "niveau": "Chef",
+  "ajout": true
  },
  {
   "id": "cookies-aux-pepites",
@@ -2334,7 +5254,10 @@
     "texte": "Laisser durcir sur la plaque avant de les toucher.",
     "min": 10
    }
-  ]
+  ],
+  "niveau": "Facile",
+  "ajout": true,
+  "portion": "cookie(s)"
  },
  {
   "id": "crepes-sans-oeufs",
@@ -2393,7 +5316,9 @@
    {
     "texte": "Retourner, cuire 30 secondes et recommencer."
    }
-  ]
+  ],
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "banana-bread",
@@ -2466,7 +5391,9 @@
     "texte": "Laisser tiédir avant de démouler.",
     "min": 15
    }
-  ]
+  ],
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "crumble-pomme-et-poire",
@@ -2533,7 +5460,9 @@
     "texte": "Répartir sur les fruits et cuire jusqu'à ce que ce soit doré.",
     "min": 35
    }
-  ]
+  ],
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "repos": 180,
@@ -2599,73 +5528,9 @@
     "texte": "Faire bouillir les fruits rouges avec le sirop et les laisser réduire. Laisser refroidir, puis verser sur les panna cotta.",
     "min": 5
    }
-  ]
- },
- {
-  "id": "houmous-cremeux",
-  "nom": "Houmous crémeux",
-  "emoji": "🥣",
-  "univers": "sucre",
-  "minutes": 15,
-  "pers": 4,
-  "ingredients": [
-   {
-    "q": 400,
-    "u": "g",
-    "nom": "pois chiches cuits"
-   },
-   {
-    "q": 80,
-    "u": "g",
-    "nom": "tahini"
-   },
-   {
-    "q": 1,
-    "nom": "citron(s)"
-   },
-   {
-    "q": 1,
-    "u": "gousse(s)",
-    "nom": "d'ail"
-   },
-   {
-    "q": 4,
-    "u": "c. à s.",
-    "nom": "eau glacée"
-   },
-   {
-    "q": 0.5,
-    "u": "c. à c.",
-    "nom": "cumin"
-   },
-   {
-    "q": 2,
-    "u": "c. à s.",
-    "nom": "huile d'olive"
-   },
-   {
-    "nom": "sel"
-   },
-   {
-    "nom": "paprika"
-   }
   ],
-  "etapes": [
-   {
-    "texte": "Réchauffer les pois chiches dans de l'eau : ils se mixeront mieux. Égoutter.",
-    "min": 8
-   },
-   {
-    "texte": "Mixer d'abord le tahini, le jus de citron, l'ail et le sel, jusqu'à une pâte claire."
-   },
-   {
-    "texte": "Ajouter les pois chiches et le cumin, puis l'eau glacée en filet. Mixer longtemps.",
-    "min": 3
-   },
-   {
-    "texte": "Étaler dans une assiette avec l'huile et le paprika."
-   }
-  ]
+  "niveau": "Facile",
+  "ajout": true
  },
  {
   "id": "pesto-de-fanes-et-de-basilic",
@@ -2728,6 +5593,8 @@
    {
     "texte": "Verser l'huile en filet et finir avec le citron. À garder au frais et à manger sous 3 jours, ou à congeler."
    }
-  ]
+  ],
+  "niveau": "Facile",
+  "ajout": true
  }
 ]

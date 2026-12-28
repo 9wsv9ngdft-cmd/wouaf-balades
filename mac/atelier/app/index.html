@@ -168,7 +168,7 @@ function accueil() {
   <main><div class="filtres"></div><div class="liste"></div><div class="rang" id="outils" hidden></div></main>`;
   $("#cherche").value = mots;
   $("#cherche").oninput = e => { mots = e.target.value; liste(); };
-  $(".filtres").innerHTML = Object.entries({tout:"Tout", favoris:"♥ Favoris", perso:"Mon carnet", rapide:"20 min ou moins", ...UNIVERS}).map(([k, n]) => `<button data-f="${k}">${n}</button>`).join("");
+  $(".filtres").innerHTML = Object.entries({tout:"Tout", favoris:"♥ Favoris", perso:"Mon carnet", rapide:"20 min ou moins", ajout:"Nouvelles", ...UNIVERS}).map(([k, n]) => `<button data-f="${k}">${n}</button>`).join("");
   $(".filtres").onclick = e => { const b = e.target.closest("button"); if (b) { filtre = b.dataset.f; liste(); } };
   $("#outils").innerHTML = `<button class="plein" id="nouv">Écrire une recette</button><button id="exp">Exporter</button><button id="imp">Importer</button><input type="file" id="fich" accept=".json,application/json" hidden>`;
   $("#nouv").onclick = () => location.hash = "#/ecrire";
@@ -180,12 +180,12 @@ function liste() {
   $("#outils").hidden = filtre !== "perso";
   const cles = plat(mots).split(/[\s,]+/).filter(Boolean);
   const l = toutes().filter(r => {
-    if (filtre === "favoris" ? !data.favoris.includes(r.id) : filtre === "rapide" ? r.minutes + (r.repos || 0) > 20 : filtre !== "tout" && r.univers !== filtre) return false;
-    const tout = plat([r.nom, ...r.ingredients.map(i => i.nom.replace(/\((s|x)\)/g, ""))].join(" "));
+    if (filtre === "favoris" ? !data.favoris.includes(r.id) : filtre === "rapide" ? r.minutes + (r.repos || 0) > 20 : filtre === "ajout" ? !r.ajout : filtre !== "tout" && r.univers !== filtre) return false;
+    const tout = plat([r.nom, ...(r.mots || []), ...r.ingredients.map(i => i.nom.replace(/\((s|x)\)/g, ""))].join(" "));
     return cles.every(c => tout.includes(c.length > 3 ? c.replace(/[sx]$/, "") : c));
   });
   const vide = !charge ? "Je cherche les recettes sur le Mac…" : mots ? "Rien avec ces mots. Essaie un seul ingrédient." : filtre === "favoris" ? "Ouvre une recette et touche ♡ pour la garder ici." : "Ton carnet est vide. Écris ta première recette.";
-  $(".liste").innerHTML = l.map(r => `<button class="rec" data-id="${esc(r.id)}"><i aria-hidden="true">${esc(r.emoji)}</i><span><b>${esc(r.nom)}</b><small>${temps(r)}${data.favoris.includes(r.id) ? " · ♥" : ""}</small></span></button>`).join("") || `<p class="vide">${vide}</p>`;
+  $(".liste").innerHTML = l.map(r => `<button class="rec" data-id="${esc(r.id)}"><i aria-hidden="true">${esc(r.emoji)}</i><span><b>${esc(r.nom)}</b><small>${temps(r)}${r.niveau ? " · " + esc(r.niveau) : ""}${data.favoris.includes(r.id) ? " · ♥" : ""}</small></span></button>`).join("") || `<p class="vide">${vide}</p>`;
   $(".liste").onclick = e => { const b = e.target.closest(".rec"); if (b) { scrollTo.y = scrollY; location.hash = "#/recette/" + encodeURIComponent(b.dataset.id); } };
 }
 const ingredients = (r, n) => `<div class="ing">${r.ingredients.map((i, k) => `<label><input type="checkbox" data-k="${k}" ${(coches[r.id] || new Set).has(k) ? "checked" : ""}><span>${esc(ligne(i, n / r.pers))}</span></label>`).join("")}</div>`;
@@ -196,11 +196,11 @@ function fiche(r) {
   document.title = r.nom;
   const n = pers[r.id] || r.pers, fav = data.favoris.includes(r.id);
   $("#page").innerHTML = `<main><div class="haut"><button id="retour">← Recettes</button><button id="fav" aria-pressed="${fav}">${fav ? "♥ Favori" : "♡ Favori"}</button></div>
-  <div class="titre"><i aria-hidden="true">${esc(r.emoji)}</i><div><h2>${esc(r.nom)}</h2><span class="note">${temps(r)}</span></div></div>
-  <div class="deux"><section class="carte"><div class="pers"><span>Pour ${n} ${r.id === "cookies-aux-pepites" ? "cookies" : n > 1 ? "personnes" : "personne"}</span><button id="moins" aria-label="Moins" ${n < 2 ? "disabled" : ""}>−</button><button id="plus" aria-label="Plus" ${n > 29 ? "disabled" : ""}>+</button></div>
+  <div class="titre"><i aria-hidden="true">${esc(r.emoji)}</i><div><h2>${esc(r.nom)}</h2><span class="note">${temps(r)}${r.niveau ? " · " + esc(r.niveau) : ""}</span></div></div>
+  <div class="deux"><section class="carte"><div class="pers"><span>Pour ${n} ${portion(r, n)}</span><button id="moins" aria-label="Moins" ${n < 2 ? "disabled" : ""}>−</button><button id="plus" aria-label="Plus" ${n > 29 ? "disabled" : ""}>+</button></div>
   <p class="note" style="margin:0 0 6px">Coche ce que tu as déjà.</p>${ingredients(r, n)}<div class="rang"><button id="courses">Copier ce qui manque</button></div></section>
-  <section class="carte"><h3>Les étapes</h3><ol>${r.etapes.map(e => `<li>${esc(e.texte)}${e.min ? ` <small>· ${duree(e.min)}</small>` : ""}</li>`).join("")}</ol></section></div>
-  ${r.univers === "perso" ? `<div class="rang"><button id="modif">Modifier</button><button id="suppr" class="rouge">Supprimer</button></div>` : `<div class="rang"><button id="copie">Adapter dans mon carnet</button></div>`}</main>`;
+  <section class="carte"><h3>Les étapes</h3><ol>${r.etapes.map(e => `<li>${esc(e.texte)}${e.min && !lisEtape(e.texte).min ? ` <small>· ${duree(e.min)}</small>` : ""}</li>`).join("")}</ol></section></div>
+  ${r.univers === "perso" ? `<div class="rang"><button id="modif">Modifier</button><button id="suppr" class="rouge">Supprimer</button></div>` : `<div class="rang"><button id="copie">Adapter dans mon carnet</button></div>${r.source ? `<p class="note">Réécrite d'après une recette de ${esc(r.source)}</p>` : ""}`}</main>`;
   $("#retour").onclick = () => location.hash = "#/";
   $("#fav").onclick = async () => { try { await demande("carnet", {favori:r.id, oui:!fav}); await charger(); page(); } catch { mot("Le Mac n'a pas répondu. Réessaie."); } };
   $("#moins").onclick = () => { pers[r.id] = n - 1; fiche(r); }; $("#plus").onclick = () => { pers[r.id] = n + 1; fiche(r); };
@@ -208,7 +208,7 @@ function fiche(r) {
   $("#courses").onclick = () => {
     const l = r.ingredients.filter((_, k) => !(coches[r.id] || new Set).has(k)).map(i => "- " + ligne(i, n / r.pers));
     if (!l.length) return mot("Tu as déjà tout.");
-    mot(copier(`${r.nom} (pour ${n})\n${l.join("\n")}`) ? "Copié. Colle la liste dans Notes ou dans un message." : "La copie n'a pas marché.");
+    mot(copier(`${r.nom} (pour ${n} ${portion(r, n)})\n${l.join("\n")}`) ? "Copié. Colle la liste dans Notes ou dans un message." : "La copie n'a pas marché.");
   };
   if ($("#modif")) $("#modif").onclick = () => location.hash = "#/ecrire/" + encodeURIComponent(r.id);
   if ($("#copie")) $("#copie").onclick = () => location.hash = "#/ecrire/" + encodeURIComponent(r.id);
@@ -239,6 +239,12 @@ function lisEtape(t) {
   const min = m && !(h && h[2]) ? (h ? h[1] * 60 : 0) + +m[1] : h ? h[1] * 60 + +(h[2] || 0) : 0;
   return min > 0 && min <= 1440 ? {texte:t, min} : {texte:t};
 }
+/* toutes les durées d'une phrase, en minutes : un bouton pour chacune (« 20 à 22 min » = 20) */
+function durees(e) {
+  const l = [...e.texte.matchAll(/(\d+)(?:\s?(?:-|à)\s?\d+)?\s?(?:(?:heures?|h)(?![a-zà-ü])(?:\s?(\d+)(?!\s?°|\d))?(?:\s?min)?|(min|mn|minutes?)(?![a-zà-ü]))/gi)].map(m => m[3] ? +m[1] : m[1] * 60 + +(m[2] || 0)).filter(m => m > 0 && m <= 1440);
+  return l.length ? [...new Set(l)].slice(0, 4) : e.min ? [e.min] : [];
+}
+const portion = (r, n) => (r.portion || (n > 1 ? "personnes" : "personne")).replace(/\((s|x)\)/g, n >= 2 ? "$1" : "");
 const lignes = t => t.split("\n").map(x => x.trim()).filter(Boolean);
 function ascii(t) { return t.replace(/œ/g,"oe").replace(/’/g,"'").replace(/½/g,"1/2").replace(/¼/g,"1/4").normalize("NFD").replace(/[^\x20-\x7e]/g,""); }
 function couper(t) { const l = [""]; for (const w of ascii(t).split(/\s+/)) { let m = w; if ((l.at(-1) + " " + m).trim().length <= 21) { l[l.length - 1] = (l.at(-1) + " " + m).trim(); continue; } while (m.length > 21) { l.push(m.slice(0, 21)); m = m.slice(21); } l.push(m); } return l.filter(Boolean); }
@@ -310,9 +316,9 @@ function plan() {
   const cle = JSON.stringify([c, r]);
   if (cle !== dessine) {
     dessine = cle;
-    $("#texte").innerHTML = e ? `<h2>Étape ${c.etape + 1} sur ${r.etapes.length}</h2><p>${esc(e.texte)}</p>${e.min ? `<button class="plein" id="lancer">Lancer ${duree(e.min)}</button>` : ""}` : `<h2>Pour ${c.pers}, sors tout ça</h2>${ingredients(r, c.pers)}`;
+    $("#texte").innerHTML = e ? `<h2>Étape ${c.etape + 1} sur ${r.etapes.length}</h2><p>${esc(e.texte)}</p><div class="rang">${durees(e).map(m => `<button class="plein" data-lancer="${m}">Lancer ${duree(m)}</button>`).join("")}</div>` : `<h2>Pour ${c.pers} ${portion(r, c.pers)}, sors tout ça</h2>${ingredients(r, c.pers)}`;
     $("#texte").scrollTop = 0; $("#texte").onchange = null; if (!e) cocher($("#texte"), r);
-    if ($("#lancer")) $("#lancer").onclick = () => { reveil(); cuisine({minuteur:e.min * 60, nom:`Étape ${c.etape + 1} · ${r.nom}`.slice(0, 60)}); };
+    for (const b of document.querySelectorAll("[data-lancer]")) b.onclick = () => { reveil(); cuisine({minuteur:b.dataset.lancer * 60, nom:`Étape ${c.etape + 1} · ${r.nom}`.slice(0, 60)}); };
   }
   $("#minuteurs").innerHTML = minuteurs();
   $("#cAvant").disabled = c.etape < 0; $("#cApres").textContent = fin ? "C'est prêt !" : c.etape < 0 ? "Commencer" : "Suivant";

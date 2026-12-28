@@ -12,21 +12,21 @@ const {chromium, devices} = require("playwright"), {spawn} = require("child_proc
     const tel = await ouvre({...devices["iPhone 13"], defaultBrowserType:undefined}), ordi = await ouvre({viewport:{width:1280, height:800}, colorScheme:"dark"});
     const photo = (p, n) => photos && p.screenshot({path:path.join(photos, n + ".png")});
     const large = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-    assert.equal(await tel.locator(".rec").count(), 36); assert(await large(tel)); await photo(tel, "1-liste"); await photo(ordi, "1-ordi");
-    await tel.fill("#cherche", "pois chiche, epinard"); assert.equal(await tel.locator(".rec").count(), 1);
-    await tel.click(".rec"); assert(await large(tel)); assert.match(await tel.textContent(".ing"), /500 pois|500 g pois/);
-    await tel.click("#plus"); await tel.click("#plus"); assert.match(await tel.textContent(".ing"), /3 gousses d'ail/); await photo(tel, "2-fiche");
+    assert.equal(await tel.locator(".rec").count(), JSON.parse(fs.readFileSync(path.join(__dirname, "../recettes.json"))).length); assert(await large(tel)); await photo(tel, "1-liste"); await photo(ordi, "1-ordi");
+    await tel.fill("#cherche", "curry, epinard, coco"); assert.equal(await tel.locator(".rec").count(), 1);
+    await tel.click(".rec"); assert(await large(tel)); assert.match(await tel.textContent(".ing"), /250 g pois/);
+    await tel.click("#plus"); await tel.click("#plus"); assert.match(await tel.textContent(".ing"), /417 g pois.*1,7 oignon/s); await photo(tel, "2-fiche");
     await tel.click("#fav"); await tel.waitForSelector("#fav[aria-pressed=true]");
     await tel.click("#cuisiner"); await tel.waitForSelector("#cuisine:not([hidden])"); await photo(tel, "3-ingredients");
-    await tel.click("#cApres"); await tel.waitForSelector("#lancer"); await tel.click("#lancer"); await tel.waitForSelector("#minuteurs .min"); const stop = await tel.locator("#minuteurs button").boundingBox(); assert(stop.x + stop.width <= tel.viewportSize().width); await photo(tel, "4-etape");
+    await tel.click("#cApres"); await tel.waitForSelector("[data-lancer=\"4\"]"); assert.equal(await tel.locator("[data-lancer]").count(), 2); await tel.click("[data-lancer=\"4\"]"); await tel.waitForSelector("#minuteurs .min"); const stop = await tel.locator("#minuteurs button").boundingBox(); assert(stop.x + stop.width <= tel.viewportSize().width); await photo(tel, "4-etape");
     // l'ordinateur voit la même recette, au même endroit
-    await ordi.waitForSelector("#reprendre"); await ordi.click("#reprendre"); assert.match(await ordi.textContent("#texte"), /Étape 1 sur 5/);
+    await ordi.waitForSelector("#reprendre"); await ordi.click("#reprendre"); assert.match(await ordi.textContent("#texte"), /Étape 1 sur 4/);
     await ordi.waitForSelector("#minuteurs .min"); await ordi.keyboard.press("ArrowRight"); await tel.waitForFunction(() => /Étape 2/.test(document.querySelector("#texte").textContent)); await photo(ordi, "4-ordi");
     // un minuteur court sonne sur les deux
     await fetch(url + "cours", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({minuteur:1, nom:"Pâtes"})});
     await tel.waitForSelector("#minuteurs .sonne"); await ordi.waitForSelector("#minuteurs .sonne"); await photo(tel, "5-sonne");
     await tel.click("#minuteurs .sonne button"); await tel.waitForFunction(() => !document.querySelector(".sonne"));
-    for (let i = 0; i < 3; i++) { await tel.click("#cApres"); await tel.waitForFunction(n => document.querySelector("#texte").textContent.includes("Étape " + n), i + 3); }
+    for (let i = 0; i < 2; i++) { await tel.click("#cApres"); await tel.waitForFunction(n => document.querySelector("#texte").textContent.includes("Étape " + n), i + 3); }
     assert.equal(await tel.textContent("#cApres"), "C'est prêt !"); await tel.click("#cApres"); await tel.waitForSelector("#mot:not([hidden])"); await tel.click("#cApres");
     await tel.waitForSelector("#cuisine", {state:"hidden"}); await ordi.waitForSelector("#cuisine", {state:"hidden"}); assert.equal((await api("etat.json")).cours, null);
     // écrire, modifier, supprimer
