@@ -30,6 +30,12 @@
 const char *WIFI_NOM = "NOM_DU_WIFI";            // 2,4 GHz seulement
 const char *WIFI_MOT_DE_PASSE = "MOT_DE_PASSE";
 #endif
+// Relais Wi-Fi facultatif (relais_oiseaux.ino) : si relais_secret.h existe, la caméra prend le plus fort des deux.
+#if __has_include("relais_secret.h")
+#include "relais_secret.h"
+#else
+const char *RELAIS_NOM = "", *RELAIS_MOT_DE_PASSE = "";
+#endif
 
 // ---------- Réglages ----------
 const framesize_t TAILLE = FRAMESIZE_SVGA;       // 800x600 ; si ça saccade : FRAMESIZE_VGA
@@ -131,11 +137,13 @@ void envoyerPhoto() {
   esp_camera_fb_return(f);
 }
 
+bool surRelais = false;                          // la caméra passe par le relais
+
 void envoyerEtat() {
   char s[200];
-  snprintf(s, sizeof s, "{\"camera\":%s,\"micro\":%s,\"puce_c\":%.0f,\"wifi_dbm\":%d,\"psram_libre\":%u}",
+  snprintf(s, sizeof s, "{\"camera\":%s,\"micro\":%s,\"puce_c\":%.0f,\"wifi_dbm\":%d,\"relais\":%s,\"psram_libre\":%u}",
            cameraOk ? "true" : "false", microOk ? "true" : "false", temperatureRead(), WiFi.RSSI(),
-           (unsigned)ESP.getFreePsram());
+           surRelais ? "true" : "false", (unsigned)ESP.getFreePsram());
   page.send(200, "application/json", s);
 }
 
@@ -353,21 +361,69 @@ bool demarrerCamera() {
   return true;
 }
 
+// Wi-Fi le plus fort parmi la box et le relais. Le relais n'est repris que s'il existe.
+int chercherWifi(bool relaisSeul) {
+  int n = WiFi.scanNetworks(), meilleur = -1;
+  for (int k = 0; k < n; k++) {
+    bool relais = RELAIS_NOM[0] && WiFi.SSID(k) == RELAIS_NOM;
+    if (!relais && (relaisSeul || WiFi.SSID(k) != WIFI_NOM)) continue;
+    if (meilleur < 0 || WiFi.RSSI(k) > WiFi.RSSI(meilleur)) meilleur = k;
+  }
+  return meilleur;
+}
+
+void connecterWifi() {
+  int k = chercherWifi(false);
+  surRelais = k >= 0 && RELAIS_NOM[0] && WiFi.SSID(k) == RELAIS_NOM;
+  const char *nom = surRelais ? RELAIS_NOM : WIFI_NOM, *passe = surRelais ? RELAIS_MOT_DE_PASSE : WIFI_MOT_DE_PASSE;
+  if (k < 0) WiFi.begin(nom, passe);
+  else {
+    uint8_t borne[6];
+    memcpy(borne, WiFi.BSSID(k), 6);
+    Serial.printf("\nWi-Fi choisi : %s, %d dBm\n", surRelais ? "relais" : "box", (int)WiFi.RSSI(k));
+    WiFi.begin(nom, passe, WiFi.channel(k), borne);
+  }
+  WiFi.scanDelete();
+}
+
+// Derrière le relais, c'est lui qui porte le nom oiseaux.local.
+void annoncer() {
+  MDNS.end();
+  if (MDNS.begin(surRelais ? "oiseaux-camera" : "oiseaux")) MDNS.addService("http", "tcp", 80);
+}
+
 // Wi-Fi absent ou refusé par la box : nouvel essai complet toutes les 20 s, redémarrage au bout de 10 min.
+// Box trop faible : toutes les 5 min, cherche si le relais est nettement meilleur.
 void garderWifi() {
-  static uint32_t vu = millis(), essai = millis();
+  static uint32_t vu = millis(), essai = millis(), recherche = millis();
+  static bool connecte = false;
   uint32_t t = millis();
   if (WiFi.status() == WL_CONNECTED) {
     vu = essai = t;
+    if (!connecte) annoncer();
+    connecte = true;
+    if (RELAIS_NOM[0] && !surRelais && t - recherche > 300000) {
+      recherche = t;
+      int force = WiFi.RSSI(), k = force < -75 ? chercherWifi(true) : -1;
+      bool mieux = k >= 0 && WiFi.RSSI(k) > force + 10;
+      WiFi.scanDelete();
+      if (mieux) {
+        WiFi.disconnect();
+        delay(200);
+        connecterWifi();
+        connecte = false;
+      }
+    }
     return;
   }
+  connecte = false;
   if (t - vu > 600000) ESP.restart();
   if (t - essai < 20000) return;
-  essai = t;
   Serial.println("\nWi-Fi : nouvel essai");
   WiFi.disconnect();
   delay(200);
-  WiFi.begin(WIFI_NOM, WIFI_MOT_DE_PASSE);
+  connecterWifi();
+  essai = millis();
 }
 
 void setup() {
@@ -393,14 +449,14 @@ void setup() {
   WiFi.setHostname("oiseaux");
   WiFi.setSleep(false);                          // son et image sans coupures
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_NOM, WIFI_MOT_DE_PASSE);
+  connecterWifi();
   Serial.print("Wi-Fi");
   while (WiFi.status() != WL_CONNECTED) {
     garderWifi();
     delay(500);
     Serial.print(".");
   }
-  if (MDNS.begin("oiseaux")) MDNS.addService("http", "tcp", 80);
+  garderWifi();                                  // annonce le nom oiseaux.local
   Serial.printf("\nOuvre sur l'iPhone : http://oiseaux.local  ou  http://%s\n", WiFi.localIP().toString().c_str());
 
   page.on("/", envoyerPage);
