@@ -246,6 +246,19 @@ class Page(unittest.TestCase):
         self.assertFalse(g_.resting(now))
         self.assertFalse(self.ask("/ecran.json")[1]["camera"]["pb"])
 
+    def test_plus_d_image(self):
+        g_ = g.Web.guard
+        g_.heat(55, time.time())
+        g_.signal(-60)
+        g_.blind = True
+        try:
+            c = self.ask("/ecran.json")[1]["camera"]
+        finally:
+            g_.blind = False
+        self.assertTrue(c["pb"])
+        self.assertIn("plus d'image", c["t"])
+        self.assertFalse(self.ask("/ecran.json")[1]["camera"]["pb"])
+
     def test_debranchee_expres(self):
         g_, now = g.Web.guard, time.time()
         g_.push = lambda *a, **k: self.fail("aucune alerte")
