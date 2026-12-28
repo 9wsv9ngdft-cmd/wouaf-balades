@@ -35,6 +35,7 @@ esphome:
   on_boot:
     priority: -100
     then:
+      - lvgl.page.show: p_maison               # sinon la première page est celle de lowtech.yaml (les packages passent avant)
       - script.execute: maj_heure
       - lambda: miroir::demarrer(id(ecran_7));   # 🪞 l'écran dans Safari, port 8000
 
