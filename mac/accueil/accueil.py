@@ -63,7 +63,10 @@ class Etats:
     def _essai(self, url):
         u = urlsplit(url.replace("{mac}", "127.0.0.1").replace("{nom}", "127.0.0.1"))
         try:
-            socket.create_connection((u.hostname, u.port or (443 if u.scheme == "https" else 80)), 3).close()
+            # IPv4 seulement : pour un appareil en .local, le Mac attend 5 s une adresse IPv6 qui n'existe pas
+            port = u.port or (443 if u.scheme == "https" else 80)
+            adresse = socket.getaddrinfo(u.hostname, port, socket.AF_INET, socket.SOCK_STREAM)[0][4]
+            socket.create_connection(adresse, 3).close()
             ok = True
         except (OSError, ValueError):
             ok = False
