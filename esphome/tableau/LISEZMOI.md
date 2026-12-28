@@ -1,6 +1,6 @@
 # 🏠 La maison en coupe (accueil de l'écran 7 pouces)
 
-- `fonds/` : 32 images 800 × 480, `<style>-<moment>-<ciel>.jpg` (monet / livre · matin / jour / soir / nuit · clair / couvert / pluie / neige). L'écran télécharge celle du moment sur le site :
+- `scenes/` : 32 images 800 × 480, `<style>-<moment>-<ciel>.jpg` (monet / livre · matin / jour / soir / nuit · clair / couvert / pluie / neige). L'écran télécharge celle du moment sur le site :
   **changer une image ici suffit, sans réinstaller l'écran** (elle est reprise au prochain changement de moment ou de météo).
 - `petits/` : Roxy (contente, attend, veut sortir, en balade, dort) et 21 oiseaux, et `v_*` = ce que voit la caméra de dehors (quelqu'un de dos, objet posé, chat, traces d'un autre animal), fond transparent. Compilés dans le programme : il faut réinstaller l'écran après un changement.
 - `atelier/` : tout est dessiné par du code. Refaire les images :
