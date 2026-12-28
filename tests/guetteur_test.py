@@ -231,6 +231,34 @@ class Page(unittest.TestCase):
         self.assertEqual((c["pb"], c["oeil"]), (False, False))  # arrêtée, mais plus en danger
         self.assertIn("Plus de nouvelles depuis", g_.camera(now + 400)["t"])
 
+    def test_wifi_faible(self):
+        g_, now = g.Web.guard, time.time()
+        g_.heat(60, now)
+        g_.signal(-83)
+        self.assertFalse(g_.resting(now))
+        g_.signal(-89)
+        self.assertTrue(g_.resting(now))
+        self.assertIn("Wi-Fi est trop faible", self.ask("/ecran.json")[1]["camera"]["t"])
+        self.assertTrue(self.ask("/etat.json")[1]["faible"])
+        g_.signal(-83)  # à peine mieux : on attend encore
+        self.assertTrue(g_.resting(now))
+        g_.signal(-75)
+        self.assertFalse(g_.resting(now))
+        self.assertFalse(self.ask("/ecran.json")[1]["camera"]["pb"])
+
+    def test_plus_d_image(self):
+        g_ = g.Web.guard
+        g_.heat(55, time.time())
+        g_.signal(-60)
+        g_.blind = True
+        try:
+            c = self.ask("/ecran.json")[1]["camera"]
+        finally:
+            g_.blind = False
+        self.assertTrue(c["pb"])
+        self.assertIn("plus d'image", c["t"])
+        self.assertFalse(self.ask("/ecran.json")[1]["camera"]["pb"])
+
     def test_debranchee_expres(self):
         g_, now = g.Web.guard, time.time()
         g_.push = lambda *a, **k: self.fail("aucune alerte")

@@ -42,6 +42,7 @@ KEEP_DAYS, KEEP_MAX = 7, 500
 ALERT_GAP = 600  # une alerte par sorte de passage toutes les 10 minutes
 HOT, COOL = 80, 72  # puce de la caméra, en °C : trop chaude, puis de nouveau normale (62 à 66 d'habitude, 113 le 27/12)
 BLIND = 300  # température inconnue depuis tant de secondes : on ne regarde plus l'image
+WEAK, FAIR = -85, -80  # Wi-Fi de la caméra, en dBm : trop faible pour le son et l'image à la fois, puis de nouveau correct
 QUIET = 180  # sans réponse depuis tant de secondes : elle est vraiment débranchée
 FILM_MAX = 120  # une vidéo s'arrête toute seule après tant de secondes : la caméra ne doit pas chauffer
 FFMPEG = shutil.which("ffmpeg", path=os.environ.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin") or "ffmpeg"
@@ -468,6 +469,8 @@ class Guard:
         self.watcher = Watcher(detect, self.start, store.keep)
         self.last_ok, self.jpeg, self.url = 0, b"", None
         self.temp, self.temp_at, self.hot = None, 0, False
+        self.weak = False
+        self.blind = False
         self.since = time.time()
         self.film = Film(store)
 
@@ -509,19 +512,27 @@ class Guard:
         elif temp <= COOL:
             self.hot = False
 
+    def signal(self, dbm):
+        """Wi-Fi trop faible : on laisse toute la place au son, et on reprend tout seul quand il remonte."""
+        self.weak = dbm < (FAIR if self.weak else WEAK)
+
     def thermometer(self):
-        """Relit la température chaque minute, même quand l'image n'est pas regardée."""
+        """Relit la température et le Wi-Fi chaque minute, même quand l'image n'est pas regardée."""
         while True:
             try:
                 with urllib.request.urlopen(ipv4(urljoin(CAMERA, "/etat")), timeout=8) as r:
-                    self.heat(float(json.loads(r.read(5000))["puce_c"]), time.time())
+                    state = json.loads(r.read(5000))
+                self.heat(float(state["puce_c"]), time.time())
+                self.signal(float(state["wifi_dbm"]))
+                # la caméra peut répondre et donner le son sans plus envoyer d'image (28/12) ; champ absent = ancien programme
+                self.blind = state.get("image_ok") is False
             except (OSError, ValueError, KeyError, TypeError):
                 pass
             time.sleep(15 if self.film.job else 60)
 
     def resting(self, now):
         s = self.store.set
-        return s["arret"] or s["pause"] > now or now - self.temp_at > BLIND
+        return s["arret"] or s["pause"] > now or now - self.temp_at > BLIND or self.weak
 
     def unplugged(self, now):
         """Débranchée exprès (bouton de la page) : son silence n'est pas une panne."""
@@ -538,6 +549,10 @@ class Guard:
             return {"pb": False, "oeil": False, "t": "Je l'appelle…"}
         if self.hot:
             return {"pb": True, "oeil": False, "t": f"Elle chauffe trop : {self.temp:.0f} °C.\nDébranche-la un moment."}
+        if self.weak:
+            return {"pb": True, "oeil": False, "t": "Son Wi-Fi est trop faible.\nRapproche-la de la box."}
+        if self.blind:
+            return {"pb": True, "oeil": False, "t": "Elle n'envoie plus d'image.\nDébranche-la 10 secondes."}
         off = self.resting(now)
         return {"pb": False, "oeil": not off, "t": f"Tout va bien, puce à {self.temp:.0f} °C.\n" + ("Elle ne surveille pas." if off else "Elle surveille l'entrée.")}
 
@@ -652,7 +667,7 @@ class Web(BaseHTTPRequestHandler):
         if path == "/etat.json":
             rows = [{**r, "nom": NAMES[r["s"]]} for r in reversed(g.store.events)]
             seen = int(time.time() - g.last_ok) if g.last_ok else -1
-            return self.reply(200, {"l": rows, "camera": seen, "puce": round(g.temp) if g.temp is not None and time.time() - g.temp_at < BLIND else None, "reglages": g.store.public(), "film": g.film.public(), "videos": g.film.list(), "noms": NAMES, "zones": [COLS, ROWS]})
+            return self.reply(200, {"l": rows, "camera": seen, "puce": round(g.temp) if g.temp is not None and time.time() - g.temp_at < BLIND else None, "reglages": g.store.public(), "faible": g.weak, "film": g.film.public(), "videos": g.film.list(), "noms": NAMES, "zones": [COLS, ROWS]})
         if path == "/camera.jpg":
             return self.send(200, "image/jpeg", g.jpeg) if g.jpeg else self.reply(503, {"error": "caméra"})
         m = re.fullmatch(r"/video/(\d{1,16})\.mp4", path)
