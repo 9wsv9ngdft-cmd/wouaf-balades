@@ -4,7 +4,7 @@
 Tout se passe sur ce Mac : les images ne partent jamais sur Internet. Seule l'alerte sort de la maison, par ntfy, et c'est une phrase sans photo.
 Les zones que l'on masque sur la page sont noircies avant l'analyse et avant l'enregistrement : rue et voisins ne sont ni regardés ni gardés.
 
-  http://<mac>:8097/             page : passages en photos, alertes, zones masquées
+  http://<mac>:8097/             page : passages en photos et petites vidéos (10 s avant, 10 s après), alertes, zones masquées
                                  et bouton « Enregistrer » : une vidéo avec le son, 2 minutes au plus, gardée jusqu'à ce qu'on l'efface
   http://<mac>:8097/ecran.json   dernier passage, pour l'écran 7 pouces (esphome/ecran-brief.yaml), sans photo
 
@@ -46,6 +46,8 @@ WEAK, FAIR = -85, -80  # Wi-Fi de la caméra, en dBm : trop faible pour le son e
 QUIET = 180  # sans réponse depuis tant de secondes : elle est vraiment débranchée
 FILM_MAX = 120  # une vidéo s'arrête toute seule après tant de secondes : la caméra ne doit pas chauffer
 FFMPEG = shutil.which("ffmpeg", path=os.environ.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin") or "ffmpeg"
+BEFORE, AFTER = 10, 10  # la petite vidéo d'un passage commence et finit tant de secondes avant et après
+CLIP_MAX = 90  # quelqu'un qui reste longtemps : la petite vidéo s'arrête là
 GONE = 20  # plus vu depuis tant de secondes : le passage est fini
 COLS, ROWS = 8, 6  # zones à masquer
 
@@ -274,8 +276,12 @@ class Store:
 
     def __init__(self, folder=HOME):
         self.folder, self.lock = folder, threading.RLock()
-        self.photos = os.path.join(folder, "photos")
-        os.makedirs(self.photos, mode=0o700, exist_ok=True)
+        self.photos, self.clips = (os.path.join(folder, n) for n in ("photos", "clips"))
+        for d in (self.photos, self.clips):
+            os.makedirs(d, mode=0o700, exist_ok=True)
+        for name in os.listdir(self.clips):
+            if name.endswith(".part.mp4"):  # coupée net par un redémarrage : illisible
+                os.remove(os.path.join(self.clips, name))
         os.chmod(folder, 0o700)
         self.events = self.load("passages.json", [])
         saved = self.load("reglages.json", {})
@@ -300,6 +306,19 @@ class Store:
     def photo(self, id):
         return os.path.join(self.photos, f"{id}.jpg")
 
+    def clip(self, id):
+        return os.path.join(self.clips, f"{id}.mp4")
+
+    def clipped(self, id, part):
+        """La petite vidéo d'un passage est prête ; elle s'efface avec lui."""
+        with self.lock:
+            row = next((r for r in self.events if r["id"] == id), None)
+            if row is None:  # effacé entre-temps
+                return os.remove(part)
+            os.replace(part, self.clip(id))
+            row["v"] = 1
+            self.write("passages.json", self.events)
+
     def keep(self, e):
         with self.lock:
             if "id" not in e:
@@ -319,10 +338,11 @@ class Store:
         with self.lock:
             for r in [r for r in self.events if id is None or r["id"] == id]:
                 self.events.remove(r)
-                try:
-                    os.remove(self.photo(r["id"]))
-                except OSError:
-                    pass
+                for path in (self.photo(r["id"]), self.clip(r["id"])):
+                    try:
+                        os.remove(path)
+                    except OSError:
+                        pass
             if save:
                 self.write("passages.json", self.events)
 
@@ -358,6 +378,69 @@ class Store:
 
     def public(self):
         return {"alertes": self.set["alertes"], "miroir": self.set["miroir"], "masque": self.set["masque"], "pause": max(0, int(self.set["pause"] - time.time())), "ntfy": bool(self.set["ntfy"]), "arret": self.set["arret"], "debranchee": bool(self.set["debranchee"])}
+
+
+class Clips:
+    """Petite vidéo de chaque passage, faite avec les images déjà reçues pour la surveillance : rien de plus n'est demandé à la caméra.
+    Les dernières secondes restent en mémoire, jamais sur le disque tant que personne ne passe. Environ une image par seconde, sans le son."""
+
+    RATE = 5  # images par seconde du fichier : chacune est répétée le temps qu'il faut pour garder la vraie vitesse
+
+    def __init__(self, store):
+        self.store = store
+        self.ring, self.jobs = deque(), []
+
+    def start(self, e):
+        # un objet posé ou repris est vu après coup : le geste est dans la vidéo de la personne
+        if e["sorte"] not in ("depot", "repris"):
+            self.jobs.append((e, list(self.ring)))
+
+    def add(self, jpeg, t):
+        self.ring.append((t, jpeg))
+        while self.ring[0][0] < t - BEFORE:
+            self.ring.popleft()
+        for _, frames in self.jobs:
+            frames.append((t, jpeg))
+
+    def tick(self, t):
+        for job in [j for j in self.jobs if t > j[0]["fin"] + GONE or t > j[0]["debut"] + CLIP_MAX]:
+            self.finish(job)
+
+    def finish(self, job):
+        self.jobs.remove(job)
+        e, frames = job
+        frames = [f for f in frames if f[0] <= e["fin"] + AFTER]
+        if len(frames) > 1:
+            threading.Thread(target=self.make, args=(e["id"], frames), daemon=True).start()
+
+    def reset(self):
+        """Surveillance arrêtée, ou zones masquées changées : on oublie les images en mémoire."""
+        for job in list(self.jobs):
+            self.finish(job)
+        self.ring.clear()
+
+    def command(self, out):
+        return [FFMPEG, "-nostats", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(self.RATE), "-i", "-",
+                "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-threads", "1", "-movflags", "+faststart", out]
+
+    def make(self, id, frames):
+        part = os.path.join(self.store.clips, f"{id}.part.mp4")
+        try:
+            if shutil.disk_usage(self.store.clips).free < 2e9:
+                raise OSError("plus de place")
+            p = subprocess.Popen(self.command(part), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            done, first = 0, frames[0][0]
+            with p.stdin:
+                for (t, jpeg), after in zip(frames, [f[0] for f in frames[1:]] + [frames[-1][0] + 1]):
+                    until = max(round((after - first) * self.RATE), done + 1)
+                    p.stdin.write(jpeg * (until - done))
+                    done = until
+            if p.wait(timeout=60) == 0 and os.path.getsize(part) > 1000:
+                return self.store.clipped(id, part)
+        except (OSError, subprocess.TimeoutExpired) as x:
+            print("petite vidéo :", type(x).__name__, file=sys.stderr)
+        if os.path.exists(part):
+            os.remove(part)
 
 
 class Relay:
@@ -515,10 +598,11 @@ class Guard:
         self.weak = False
         self.blind = False
         self.since = time.time()
-        self.film = Film(store)
+        self.film, self.clips = Film(store), Clips(store)
 
     def start(self, e):
         self.store.keep(e)
+        self.clips.start(e)
         kind = e["sorte"]
         s = self.store.set
         if s["ntfy"] and s["alertes"].get(kind) and e["debut"] - self.alerted.get(kind, 0) >= ALERT_GAP:
@@ -527,7 +611,7 @@ class Guard:
 
     @staticmethod
     def alert(url, kind, t):
-        Guard.push(url, NAMES[kind], f"Devant la caméra, à {hour(t)}. Touche pour voir la photo (à la maison).", TAGS[kind])
+        Guard.push(url, NAMES[kind], f"Devant la caméra, à {hour(t)}. Touche pour voir la photo, puis la vidéo (à la maison).", TAGS[kind])
 
     @staticmethod
     def push(url, title, message, tag, **more):
@@ -625,6 +709,7 @@ class Guard:
         while True:
             if self.resting(time.time()):  # en pause ou trop chaud, on ne regarde pas du tout
                 self.watcher.reset()
+                self.clips.reset()
                 self.jpeg = b""
                 time.sleep(2)
                 continue
@@ -635,6 +720,7 @@ class Guard:
             except (OSError, ValueError):
                 errors += 1
                 self.url = None  # son adresse a peut-être changé
+                self.clips.tick(time.time())
                 time.sleep(min(5 * errors, 60))
                 continue
             took = time.monotonic() - start
@@ -643,11 +729,14 @@ class Guard:
             if view != now:
                 view = now
                 self.watcher.reset()
+                self.clips.reset()
             image = masked(ImageOps.mirror(image) if view[0] else image, view[1])
             out = io.BytesIO()
             image.save(out, "JPEG", quality=80)
             self.jpeg, self.last_ok = out.getvalue(), time.time()
-            self.watcher.see(image, time.time())
+            self.clips.add(self.jpeg, self.last_ok)
+            self.watcher.see(image, self.last_ok)
+            self.clips.tick(self.last_ok)
             # caméra lente = Wi-Fi faible : on lui laisse deux fois le temps qu'elle a pris, le son passe avant
             time.sleep(max(EVERY - (time.monotonic() - start), 2 * took, 0.2))
 
@@ -715,7 +804,10 @@ class Web(BaseHTTPRequestHandler):
             return self.send(200, "image/jpeg", g.jpeg) if g.jpeg else self.reply(503, {"error": "caméra"})
         m = re.fullmatch(r"/video/(\d{1,16})\.mp4", path)
         if m:
-            return self.video(m[1])
+            return self.video(g.film.path(m[1]), m[1])
+        m = re.fullmatch(r"/passage/(\d{1,16})\.mp4", path)
+        if m:
+            return self.video(g.store.clip(m[1]), m[1])
         m = re.fullmatch(r"/photo/(\d{1,16})\.jpg", path)
         if m:
             try:
@@ -725,10 +817,10 @@ class Web(BaseHTTPRequestHandler):
                 pass
         return self.reply(404, {"error": "?"})
 
-    def video(self, id):
+    def video(self, path, id):
         """Par morceaux : l'iPhone ne lit pas une vidéo sans « Range »."""
         try:
-            f = open(self.guard.film.path(id), "rb")
+            f = open(path, "rb")
         except OSError:
             return self.reply(404, {"error": "?"})
         with f:

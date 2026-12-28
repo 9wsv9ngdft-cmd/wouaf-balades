@@ -32,7 +32,8 @@ figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background
 figcaption{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px}
 figcaption span{flex:1}
 figcaption small{display:block;color:var(--doux);font-size:15px}
-figcaption button{border:0;background:none;color:var(--rouge)}
+figcaption button{border:0;background:none;padding:8px 6px;color:var(--rouge)}
+figcaption .voir{color:var(--vif)}
 label{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px solid var(--trait)}
 input{width:24px;height:24px;accent-color:var(--vif)}
 #filmer{width:100%;min-height:54px;font-size:18px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:10px}
@@ -58,8 +59,8 @@ figcaption a{color:var(--vif);font-weight:600;text-decoration:none;padding:12px 
 <h2>M'avertir sur l'iPhone</h2>
 <p id="ntfy"></p>
 <div id="alertes"></div>
-<p style="margin-top:14px">Les photos restent sur le Mac et s'effacent au bout de 7 jours. L'alerte envoyée au téléphone ne contient pas de photo.</p>
-<button id="tout">Effacer toutes les photos</button>
+<p style="margin-top:14px">Les photos et les petites vidéos restent sur le Mac et s'effacent au bout de 7 jours. L'alerte envoyée au téléphone n'en contient pas.</p>
+<button id="tout">Effacer tous les passages</button>
 <script>
 const $ = id => document.getElementById(id);
 let S, filtre = '', vu = '';
@@ -94,8 +95,8 @@ function deuxFois(b, faire) {
   };
 }
 function passages() {
-  const cle = filtre + JSON.stringify(S.l);
-  if (cle === vu) return;
+  const cle = filtre + JSON.stringify(S.l), film = document.querySelector('#liste video');
+  if (cle === vu || (film && !film.paused && vu.startsWith(filtre + '['))) return; // ne pas couper la vidéo qu'on regarde
   vu = cle;
   $('filtres').replaceChildren(...Object.entries(FILTRES).map(([k, n]) => bouton(n, () => { filtre = k; passages(); }, k === filtre)));
   const l = S.l.filter(garde);
@@ -108,7 +109,20 @@ function passages() {
     q.textContent = quand(r.t);
     const b = bouton('Effacer');
     deuxFois(b, () => envoyer('effacer', {id: r.id}));
-    s.append(q); c.append(s, b); f.append(i, c);
+    s.append(q); c.append(s);
+    if (r.v) {
+      const v = bouton('▶ Vidéo'), a = document.createElement('a');
+      a.textContent = 'Garder'; a.href = `passage/${r.id}.mp4?garder`; a.download = '';
+      v.className = 'voir';
+      v.onclick = () => {
+        const m = document.createElement('video');
+        m.controls = m.playsInline = m.muted = true; m.poster = i.src; m.src = `passage/${r.id}.mp4`;
+        i.replaceWith(m); v.replaceWith(a);
+        m.play().catch(() => {});
+      };
+      c.append(v);
+    }
+    c.append(b); f.append(i, c);
     return f;
   }));
 }

@@ -349,6 +349,47 @@ class Page(unittest.TestCase):
         self.ask("/effacer", {"video": r["videos"][0]["id"]})
         self.assertNotIn(r["videos"][0]["id"], [v["id"] for v in self.ask("/etat.json")[1]["videos"]])
 
+    def test_petite_video(self):
+        """Vrai ffmpeg : 10 s avant, 10 s après, à la vraie vitesse, avec les seules images de la surveillance."""
+        import io, subprocess
+        c, t0 = self.guard.clips, time.time() - 100
+        out = io.BytesIO()
+        scene().save(out, "JPEG")
+        e = None
+        for n in range(80):  # une image par seconde ; quelqu'un de 30 à 35 s
+            t = t0 + n
+            c.add(out.getvalue(), t)
+            if n == 30:
+                e = {"sorte": "personne", "debut": t, "fin": t, "n": 1, "image": scene()}
+                self.guard.start(e)
+            elif n in range(31, 36):
+                e["fin"] = t
+            c.tick(t)
+            self.assertLess(len(c.ring), 13)
+        self.assertEqual(c.jobs, [])
+        for _ in range(100):
+            row = self.ask("/etat.json")[1]["l"][0]
+            if row.get("v"):
+                break
+            time.sleep(0.1)
+        path = f"/passage/{e['id']}.mp4"
+        self.assertEqual(self.ask(path)[1][4:8], b"ftyp")
+        info = subprocess.run([g.FFMPEG, "-i", self.store.clip(e["id"])], capture_output=True, text=True).stderr
+        self.assertRegex(info, r"Duration: 00:00:2[67]")
+        self.event("depot")  # pas de vidéo pour un objet : le geste est dans celle de la personne
+        self.assertEqual(c.jobs, [])
+        # surveillance arrêtée en plein passage : la vidéo s'arrête là, plus rien en mémoire
+        c.add(out.getvalue(), t0 + 90)
+        c.add(out.getvalue(), t0 + 91)
+        b = self.event("chat", t0 + 91)
+        self.ask("/effacer", {"id": b})  # et effacé avant que la vidéo soit prête
+        c.reset()
+        self.assertEqual((c.jobs, len(c.ring)), ([], 0))
+        time.sleep(1.5)
+        self.assertEqual(os.listdir(self.store.clips), [f"{e['id']}.mp4"])
+        self.ask("/effacer", {"id": e["id"]})
+        self.assertEqual((self.ask(path)[0], os.listdir(self.store.clips)), (404, []))
+
     def test_autre_site_refuse(self):
         self.assertEqual(self.ask("/etat.json", Host="pirate.example")[0], 403)
         self.assertEqual(self.ask("/effacer", {"tout": True}, Origin="https://pirate.example")[0], 403)
