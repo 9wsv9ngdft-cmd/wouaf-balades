@@ -1,0 +1,16 @@
+[
+  {"id":"tele","nom":"Télé","emoji":"📺","url":"http://{mac}:8098/tele/","note":"Télécommande"},
+  {"id":"oiseaux","nom":"Oiseaux","emoji":"🐦","url":"http://{mac}:8096/oiseaux/","note":"Qui est passé"},
+  {"id":"dehors","nom":"Dehors","emoji":"🎬","url":"http://{mac}:8097/","note":"Passages, films"},
+  {"id":"douches","nom":"Douches","emoji":"🚿","url":"http://{mac}:8101/","note":"En essai"},
+  {"id":"ecran","nom":"Écran","emoji":"🏠","url":"http://{mac}:8099/","note":"Copie iPhone"},
+  {"id":"lowtech","nom":"Low-tech","emoji":"🌿","url":"http://{mac}:8102/","note":"Guide pas à pas"},
+  {"id":"camera","nom":"Caméra","emoji":"📷","url":"http://oiseaux.local/","note":"Image en direct"},
+  {"id":"wouaf","nom":"Wouaf Mac","emoji":"🐶","url":"https://{nom}:8443/","note":"En essai"},
+  {"id":"chants","nom":"Chants","emoji":"🎶","url":"http://{mac}:8080/","note":"Tous les chants"},
+  {"id":"vrai-ecran","nom":"Vrai écran","emoji":"🖼️","url":"http://ecran-brief.local:8000/","note":"Celui du salon"},
+  {"id":"ha","nom":"Réglages","emoji":"⚙️","url":"http://192.168.1.12/","note":"Home Assistant"},
+  {"id":"relais","nom":"Relais","emoji":"📶","url":"http://relais-oiseaux.local:8090/","note":"Pour la caméra"},
+  {"id":"radio","nom":"Radio","emoji":"📻","url":"https://9wsv9ngdft-cmd.github.io/kiwi-ecoute/","internet":true},
+  {"id":"brief","nom":"Brief du matin","emoji":"☕","url":"https://9wsv9ngdft-cmd.github.io/briefing-matinal/","internet":true}
+]
