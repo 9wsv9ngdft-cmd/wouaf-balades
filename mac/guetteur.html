@@ -143,6 +143,7 @@ async function charger() {
     : R.debranchee ? 'Tu peux la débrancher.'
     : R.arret ? (S.puce >= 80 ? 'Arrêt : la caméra est trop chaude.' : "À l'arrêt. Touche « Reprendre » pour regarder à nouveau.")
     : m ? `En pause encore ${m > 90 ? Math.round(m / 60) + ' heures' : m + ' min'}. La caméra n'est pas regardée.`
+    : S.faible ? "Le Wi-Fi de la caméra est trop faible : je laisse la place au son. Rapproche-la de la box, je reprendrai tout seul."
     : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.') + puce + (S.film.erreur ? ' ' + S.film.erreur : ''));
   $('pause').textContent = m || R.arret ? 'Reprendre' : 'Pause 2 heures';
   $('pause').onclick = () => envoyer('reglages', {pause: m || R.arret ? 0 : 7200});

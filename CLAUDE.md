@@ -1178,6 +1178,7 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   coupé à 80 °C ; `~/.guetteur/videos`, gardées jusqu'à ce qu'on les efface, « Garder » = copie sur l'iPhone. Marche aussi quand la surveillance est arrêtée. Étiquette REC sous la caméra.
 - 🌡️ **La caméra ne doit plus chauffer** (27/12 : puce à 113 °C avec un Wi-Fi à -92 dBm, 66 °C une fois rapprochée) : le guetteur lit sa température chaque minute, même à l'arrêt. À 80 °C, il ne regarde plus l'image et envoie une alerte ;
   il ne reprend que si on touche « Reprendre ». Température inconnue depuis 5 min = il ne regarde pas non plus. Le son des oiseaux, lui, continue : si elle reste chaude, il faut la débrancher.
+  Wi-Fi de la caméra sous -85 dBm (28/12) : il ne regarde plus l'image non plus, pour laisser la place au son ; reprend tout seul au-dessus de -80. Pastille rouge « Rapproche-la de la box ».
 - 📱 **La même chose sur l'iPhone, indépendante** (27/12, Eric : « juste les mêmes infos, déporté sur mon iPhone, pas un accès au WaveShare ») : `http://<mac>:8099`, Wi-Fi de la maison, à mettre sur l'écran d'accueil.
   C'est **le même programme que l'écran** (`ecran-brief.yaml`), fabriqué pour le Mac par `esphome/iphone/fabriquer.py` (écran en mémoire `composants/toile`, envoyé par `miroir.h` : seulement les lignes changées, compressées).
   Rien à dessiner deux fois : **après un changement de l'écran, relancer `sh mac/installer-ecran-iphone.sh`** (la page ouverte se recharge seule). Si un remplacement ne trouve plus son texte, `fabriquer.py` s'arrête et le dit.
