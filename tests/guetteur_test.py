@@ -287,6 +287,30 @@ class Page(unittest.TestCase):
         self.assertFalse(self.ask("/ecran.json")[1]["camera"]["pb"])
         self.assertEqual(self.ask("/filmer", {"on": True})[1], {"t": "Elle est débranchée.", "on": False})
 
+    def test_relais(self):
+        """Le flux de la caméra arrive entier à ffmpeg par une adresse du Mac, puis la porte se referme."""
+        import socket, threading
+        cam = socket.create_server(("127.0.0.1", 0))
+        asked = []
+
+        def camera():
+            c, _ = cam.accept()
+            with c:
+                asked.append(c.recv(999))
+                c.sendall(b"HTTP/1.0 200 OK\r\n\r\n" + b"abc" * 90000)
+
+        threading.Thread(target=camera, daemon=True).start()
+        r = g.Relay(*cam.getsockname())
+        with urllib.request.urlopen(r.url + "/son.wav", timeout=5) as a:
+            self.assertEqual(a.read(), b"abc" * 90000)
+        self.assertTrue(asked[0].startswith(b"GET /son.wav "))
+        cam.close()
+        with self.assertRaises(OSError):  # caméra muette : ffmpeg le sait tout de suite
+            urllib.request.urlopen(r.url, timeout=5)
+        r.close()
+        time.sleep(1.5)
+        self.assertEqual(r.door.fileno(), -1)
+
     def test_enregistrer(self):
         """ffmpeg est remplacé par un petit programme qui attend « q » : la vraie commande est essayée à la main, avec une fausse caméra."""
         g_ = g.Web.guard
