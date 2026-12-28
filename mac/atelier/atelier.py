@@ -244,15 +244,24 @@ class Workshop:
         return "\n".join(out) + "\n"
 
 
+def scaled(value, ratio):
+    """Même arrondi que la page (arrondi) : un quart, une demie ou un compte rond."""
+    if ratio == 1:
+        return value
+    value *= ratio
+    step = 5 if value >= 100 else 1 if value >= 20 else 0.5 if value >= 3 else 0.25
+    return value if value < 0.25 else int(value / step + 0.5) * step
+
+
 def quantity(item, ratio):
     parts = []
     if item.get("q") is not None:
-        value = item["q"] * ratio
-        parts.append(f"{value:.0f}" if value >= 20 else f"{value:.1f}".rstrip("0").rstrip("."))
+        value = scaled(item["q"], ratio)
+        parts.append(f"{value:.0f}" if value >= 20 else f"{value:.2f}".rstrip("0").rstrip("."))
     if item.get("u"):
         parts.append(item["u"])
     words = " ".join(parts + [item["nom"]])
-    return re.sub(r"\((s|x)\)", r"\1" if (item.get("q") or 0) * ratio >= 2 else "", words)  # « 1 gousse », « 2 gousses »
+    return re.sub(r"\((s|x)\)", r"\1" if scaled(item.get("q") or 0, ratio) >= 2 else "", words)  # « 1 gousse », « 2 gousses »
 
 
 def wrap(value):
