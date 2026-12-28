@@ -90,11 +90,11 @@ async function encrypt(sub, text){
   const head = new Uint8Array(21); head.set(salt); new DataView(head.buffer).setUint32(16, 4096); head[20] = 65;
   return concat(head, asPub, ct);
 }
-async function push(env, v, sub, msg){
+async function push(env, v, sub, msg, urgency){
   const body = await encrypt(sub, JSON.stringify(msg));
   const r = await fetch(sub.endpoint, { method:"POST", body, headers:{
     "Authorization": await vapidHeader(v, sub.endpoint), "Content-Encoding":"aes128gcm",
-    "Content-Type":"application/octet-stream", "TTL":"3600", "Urgency":"normal" } });
+    "Content-Type":"application/octet-stream", "TTL":"3600", "Urgency": urgency || "normal" } });
   return r.status;
 }
 
@@ -443,6 +443,9 @@ async function ecranJson(env, now){
     out.roxy = { who: nm(last.walker), ago, min: last.min || 0, at: String(local(last.t * 1000).h).padStart(2, "0") + " h " + String(local(last.t * 1000).min).padStart(2, "0"),
       mood: ago >= 24 * 60 ? 15 : ago >= 14 * 60 ? 40 : ago >= 8 * 60 ? 65 : 90 };
   } else out.roxy = { who: "", ago: -1, min: 0, at: "", mood: 30 };
+  // une balade est en cours (sans dire qui) : la maison dessinée montre la gamelle et les pattes de Roxy
+  const live = (await env.WOUAF.get("live", "json")) || {};
+  if (Object.values(live).some(x => x && now - x.s * 1000 < LIVE_MAX)) out.roxy.dehors = true;
   out.rank = c.rank.map(x => ({ w: nm(x.w), r: x.r }));
   out.crown = c.prev.length ? nm(c.prev[0].w) : "";
   out.tr = c.tr ? nm(c.tr) : "";
@@ -886,6 +889,243 @@ async function radio(req, path){
   return radioTxt("?", 404);
 }
 
+// ===================== ☕ BRIEF DU MATIN (26/12) =====================
+// GET /brief.json : le Briefing Matinal (dépôt briefing-matinal) préparé pour l'écran Waveshare 7 pouces : textes courts déjà mis en forme.
+// Rien de personnel, rien de commun avec Wouaf. Le brief tient dans l'entrée KV « brief », refaite au plus toutes les 10 min. Une source en panne = null, le reste s'affiche.
+const BRIEF_TTL = 600000, BRIEF_SITE = "https://9wsv9ngdft-cmd.github.io/briefing-matinal/";
+const BRIEF_POS = "latitude=48.8245&longitude=2.2734";   // Issy, la ville par défaut du briefing (déjà publique)
+const BRIEF_RSS = [["franceinfo", "https://www.franceinfo.fr/titres.rss"], ["France 24", "https://www.france24.com/fr/rss"], ["RFI", "https://www.rfi.fr/fr/rss"],
+  ["Vert", "https://vert.eco/feed/"], ["Reporterre", "https://reporterre.net/spip.php?page=backend-simple"], ["Le Monde Planète", "https://www.lemonde.fr/planete/rss_full.xml"], ["Bon Pote", "https://bonpote.com/feed/"]];
+const BRIEF_ENT = { amp:"&", lt:"<", gt:">", quot:'"', apos:"'", nbsp:" ", laquo:"«", raquo:"»", rsquo:"’", lsquo:"‘", ldquo:"“", rdquo:"”", hellip:"…", ndash:"–", mdash:"—", eacute:"é", egrave:"è", ecirc:"ê", agrave:"à", acirc:"â", ccedil:"ç", ocirc:"ô", ucirc:"û", ugrave:"ù", icirc:"î", iuml:"ï", euml:"ë", oelig:"œ", euro:"€", deg:"°" };
+// texte simple, seulement avec des lettres que la police de l'écran sait dessiner
+function briefTxt(s, max){
+  const ent = t => t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] !== "#") return BRIEF_ENT[e] || BRIEF_ENT[e.toLowerCase()] || m;
+    const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ""; });
+  let t = ent(ent(String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1"))).replace(/<\/?[a-z!][^>]*>/gi, " ");
+  t = t.normalize("NFC").replace(/[\s\u00a0\u2000-\u200a\u202f]+/g, " ").replace(/[\u2010\u2011\u2212]/g, "-");
+  t = [...t].map(c => /[\x20-\x7e\u00a1-\u00ff\u0152\u0153\u0178\u2013\u2014\u2018\u2019\u201c\u201d\u2026\u20ac]/.test(c) ? c : c.normalize("NFD").replace(/[^\x20-\x7e]/g, "")).join("").replace(/ +/g, " ").trim();
+  if (t.length <= max) return t;
+  const c = t.slice(0, max - 1), i = c.lastIndexOf(" ");
+  return c.slice(0, i > max * 0.6 ? i : c.length).replace(/[ ,;:.–-]+$/, "") + "…";
+}
+function briefRss(xml, src, now){
+  const out = [], re = /<(item|entry)[\s>][\s\S]*?<\/\1>/g; let m;
+  while (out.length < 3 && (m = re.exec(xml))){
+    const tag = n => { const x = m[0].match(new RegExp("<" + n + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + n + ">")); return x ? x[1] : ""; };
+    const t = briefTxt(tag("title"), 170), at = Date.parse(briefTxt(tag("pubDate") || tag("published") || tag("updated") || tag("dc:date"), 60));
+    if (t && at > now - 3 * 86400000) out.push({ s: src, t, r: briefTxt(tag("description") || tag("summary"), 230), at: Math.min(at, now) });
+  }
+  return out;
+}
+async function briefGet(u, kind){
+  try{
+    const r = await fetch(u, { signal: AbortSignal.timeout(7000), headers: { "User-Agent": "BriefingMatinal/1.0" }, cf: { cacheTtl: 600, cacheEverything: true } });
+    return r.ok ? await r[kind || "json"]() : null;
+  }catch(e){ return null; }
+}
+const briefDays = (iso, today) => Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
+const briefIn = n => n <= 0 ? "aujourd'hui" : n === 1 ? "demain" : "dans " + n + " jours";
+function briefWx(o){
+  if (!o || !o.current || !o.hourly) return null;
+  const c = o.current, h = o.hourly, d = o.daily || {}, f = Math.round(c.apparent_temperature), hrs = [];
+  for (let i = 0; i < 6 && i < h.time.length; i++) hrs.push({ h: +h.time[i].slice(11, 13), t: Math.round(h.temperature_2m[i]), p: Math.round(h.precipitation_probability[i] || 0), c: h.weather_code[i], n: h.is_day && !h.is_day[i] ? 1 : 0 });
+  let tip = f <= 5 ? "Grand froid : manteau, écharpe et bonnet." : f <= 11 ? "Frais : manteau ou doudoune." : f <= 16 ? "Doux-frais : veste légère ou pull." : f <= 22 ? "Agréable : tenue légère." : "Chaud : vêtements légers et gourde.";
+  const wet = hrs.find(x => x.p >= 55);
+  if (wet) tip += " Parapluie utile vers " + wet.h + " h."; else if (c.wind_speed_10m >= 30) tip += " Vent sensible.";
+  return { t: Math.round(c.temperature_2m), f, c: c.weather_code, n: c.is_day ? 0 : 1, v: Math.round(c.wind_speed_10m), mn: Math.round((d.temperature_2m_min || [])[0]), mx: Math.round((d.temperature_2m_max || [])[0]),
+    up: ((d.sunrise || [])[0] || "").slice(11, 16), dn: ((d.sunset || [])[0] || "").slice(11, 16), h: hrs, tip };
+}
+// pastilles : { k: titre, v: texte, s: 0 normal / 1 attention / 2 alerte }
+function briefAir(o){
+  const a = o && o.current && o.current.european_aqi; if (a == null) return null;
+  return { k: "Air", v: a > 80 ? "Mauvais" : a > 60 ? "Médiocre" : a > 40 ? "Moyen" : a > 20 ? "Correct" : "Bon", s: a > 80 ? 2 : a > 40 ? 1 : 0 };
+}
+const BRIEF_POL = [["birch_pollen", "Bouleau", 10, 50, 200], ["alder_pollen", "Aulne", 10, 50, 200], ["grass_pollen", "Graminées", 5, 30, 100], ["mugwort_pollen", "Armoise", 5, 20, 50], ["ragweed_pollen", "Ambroisie", 3, 10, 30], ["olive_pollen", "Olivier", 10, 50, 200]];
+function briefPollen(o){
+  if (!o || !o.hourly) return null;
+  let best = null, seen = false;
+  for (const [k, n, ...th] of BRIEF_POL){
+    const v = (o.hourly[k] || []).filter(x => typeof x === "number"); if (!v.length) continue; seen = true;
+    const mx = Math.max(...v), l = mx < 1 ? 0 : 1 + th.filter(x => mx >= x).length;
+    if (!best || l > best.l) best = { n, l };
+  }
+  if (!seen) return null;
+  return { k: "Pollens", v: best.l ? best.n + (best.l >= 3 ? " (fort)" : best.l === 2 ? " (moyen)" : " (faible)") : "Aucun", s: best.l >= 3 ? 2 : best.l === 2 ? 1 : 0 };
+}
+function briefSeine(o){
+  const p = ((o && o.data) || []).filter(x => typeof x.resultat_obs === "number").sort((a, b) => Date.parse(a.date_obs) - Date.parse(b.date_obs)); if (!p.length) return null;
+  const last = p[p.length - 1].resultat_obs / 1000, d = last - p[Math.max(0, p.length - 18)].resultat_obs / 1000;
+  return { k: "Seine", v: last.toFixed(2).replace(".", ",") + " m " + (d >= 0.05 ? "(monte)" : d <= -0.05 ? "(baisse)" : "(stable)"), s: last >= 4.3 ? 2 : last >= 3.2 || d >= 0.25 ? 1 : 0 };
+}
+function briefVac(o, today){   // les dates de l'Éducation nationale sont des minuits de Paris écrits en UTC (22 h ou 23 h la veille)
+  const day = s => isoDay(Date.parse(s) + 6 * 3600000), l = ((o && o.results) || []).filter(x => x.start_date && x.end_date).map(x => ({ a: day(x.start_date), b: day(x.end_date) })).filter(x => x.b > today).sort((x, y) => x.a.localeCompare(y.a));
+  if (!l.length) return null;
+  return { k: "Vacances", v: l[0].a <= today ? "encore " + briefDays(l[0].b, today) + " j" : briefIn(briefDays(l[0].a, today)), s: 0 };
+}
+async function briefMake(now){
+  const l = local(now), z = n => String(n).padStart(2, "0"), today = l.y + "-" + z(l.m) + "-" + z(l.d);
+  const vacQ = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?where=" + encodeURIComponent('zones="Zone C" AND location="Paris" AND end_date>="' + today + '"') + "&order_by=" + encodeURIComponent("start_date ASC") + "&limit=5";
+  const [wx, air, seine, vac, f1, f2, hist, saints, cult, ...rss] = await Promise.all([
+    briefGet("https://api.open-meteo.com/v1/forecast?" + BRIEF_POS + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&forecast_hours=6&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis&forecast_days=2"),
+    briefGet("https://air-quality-api.open-meteo.com/v1/air-quality?" + BRIEF_POS + "&current=european_aqi&hourly=" + BRIEF_POL.map(p => p[0]).join(",") + "&timezone=Europe%2FParis&forecast_days=1"),
+    briefGet("https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=F700000103&grandeur_hydro=H&size=96"),
+    briefGet(vacQ),
+    briefGet("https://calendrier.api.gouv.fr/jours-feries/metropole/" + l.y + ".json"),
+    briefGet("https://calendrier.api.gouv.fr/jours-feries/metropole/" + (l.y + 1) + ".json"),
+    briefGet("https://fr.wikipedia.org/api/rest_v1/feed/onthisday/selected/" + z(l.m) + "/" + z(l.d)),
+    briefGet(BRIEF_SITE + "js/saints.js", "text"),
+    briefGet(BRIEF_SITE + "js/culture-data.js", "text"),
+    ...BRIEF_RSS.map(f => briefGet(f[1], "text"))]);
+  let news = rss.flatMap((x, i) => x ? briefRss(x, BRIEF_RSS[i][0], now) : []).sort((a, b) => b.at - a.at).slice(0, 12);
+  if (!news.length){   // aucun journal ne répond : les derniers titres rangés par le briefing lui-même (sans heure)
+    const o = await briefGet(BRIEF_SITE + "data/feeds.json");
+    news = ((o && o.items) || []).slice(0, 12).map(x => ({ s: briefTxt(x.source, 24), t: briefTxt(x.title, 170), r: briefTxt(x.summary, 230), at: 0 }));
+  }
+  const fer = Object.entries(Object.assign({}, f1, f2)).filter(x => x[0] >= today).sort((a, b) => a[0].localeCompare(b[0]))[0];
+  const ev = ((hist && hist.selected) || []).filter(e => e.year && e.text && e.text.length <= 170)[0];
+  const st = saints && saints.match(new RegExp('"' + z(l.m) + "-" + z(l.d) + '":\\s*"([^"]+)"'));
+  return { v: 1, at: Math.round(now / 1000), saint: st ? briefTxt(st[1], 40) : "", wx: briefWx(wx),
+    pills: [briefSeine(seine), briefAir(air), briefPollen(air), briefVac(vac, today), fer ? { k: briefTxt(fer[1], 22), v: briefIn(briefDays(fer[0], today)), s: 0 } : null].filter(Boolean),
+    news: news.map(n => ({ s: n.s, t: n.t, r: n.r === n.t ? "" : n.r, at: Math.round(n.at / 1000) })),
+    day: ev ? { y: String(ev.year), t: briefTxt(ev.text, 170) } : null,
+    hist: ((hist && hist.selected) || []).filter(e => e.year && e.text).slice(0, 3).map(e => ({ y: String(e.year), t: briefTxt(e.text, 210).replace(/^./, c => c.toUpperCase()) })),
+    ...briefCulture(cult, l) };
+}
+// mot rare et énigme du jour : les mêmes que sur la page du briefing (js/culture-data.js, tirage par numéro du jour dans l'année)
+function briefCulture(src, l){
+  const day = Math.round((Date.UTC(l.y, l.m - 1, l.d) - Date.UTC(l.y, 0, 0)) / 86400000), str = '"((?:[^"\\\\]|\\\\.)*)"';
+  const all = keys => [...String(src || "").matchAll(new RegExp(keys.map(k => k + ":\\s*" + str).join(",\\s*"), "g"))].map(m => m.slice(1).map(x => JSON.parse('"' + x + '"')));
+  const w = all(["word", "pos", "definition", "example"]), q = all(["question", "answer"]), a = w[day % w.length], b = q[day % q.length];
+  return { word: a ? { w: briefTxt(a[0], 30), p: briefTxt(a[1], 30), d: briefTxt(a[2], 170), e: briefTxt(a[3], 150) } : null, quiz: b ? { q: briefTxt(b[0], 190), a: briefTxt(b[1], 70) } : null };
+}
+// ✈️ GET /brief/avions.json : les avions en vol les plus proches d'Issy (8 au plus), demandés par l'écran seulement quand sa page « Avions » est ouverte. Rien n'est gardé.
+const BRIEF_CIE = { AFR:"Air France", TVF:"Transavia", TRA:"Transavia", HOP:"Air France Hop", EZY:"easyJet", EJU:"easyJet", EZS:"easyJet", RYR:"Ryanair", VLG:"Vueling", BAW:"British Airways", DLH:"Lufthansa", KLM:"KLM", IBE:"Iberia", IBS:"Iberia Express", TAP:"TAP Portugal", SWR:"Swiss", ITY:"ITA Airways", UAE:"Emirates", QTR:"Qatar Airways", ETD:"Etihad", THY:"Turkish Airlines", PGT:"Pegasus", RAM:"Royal Air Maroc", DAH:"Air Algérie", TAR:"Tunisair", DAL:"Delta", UAL:"United", AAL:"American Airlines", ACA:"Air Canada", TSC:"Air Transat", FDX:"FedEx", FPO:"La Poste", UPS:"UPS", DHK:"DHL", BCS:"DHL", SAS:"SAS", FIN:"Finnair", LOT:"LOT", AEE:"Aegean", EIN:"Aer Lingus", WZZ:"Wizz Air", WMT:"Wizz Air", CRL:"Corsair", FBU:"French bee", CCM:"Air Corsica", NJE:"NetJets", SAMU:"Samu", FAF:"Armée de l'air", CTM:"Armée de l'air", CFC:"Armée canadienne" };
+const BRIEF_VENTS = ["au nord", "au nord-est", "à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest"];
+function briefAvions(o){
+  const la = 48.8245, lo = 2.2734, k = Math.cos(la * Math.PI / 180), out = [];
+  for (const a of (o && o.ac) || []){
+    if (typeof a.lat !== "number" || typeof a.lon !== "number" || a.alt_baro === "ground" || (a.seen_pos || 0) > 60) continue;
+    const x = (a.lon - lo) * 111.32 * k, y = (a.lat - la) * 111.32, d = Math.hypot(x, y), b = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360, f = briefTxt(a.flight, 10), alt = +a.alt_baro || +a.alt_geom || 0;
+    if (d > 60) continue;
+    out.push({ f: f || briefTxt(a.r, 10) || "?", c: BRIEF_CIE[f.slice(0, 3)] || "", t: briefTxt(a.t, 6), a: Math.round(alt * 0.03048) * 10, v: Math.round((a.gs || 0) * 1.852), d: Math.round(d * 10) / 10, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10,
+      o: BRIEF_VENTS[Math.round(b / 45) % 8], m: (a.baro_rate || 0) > 400 ? 1 : (a.baro_rate || 0) < -400 ? -1 : 0 });
+  }
+  out.sort((p, q) => p.d - q.d);
+  return { n: out.length, ac: out.slice(0, 8) };
+}
+async function briefCiel(){
+  for (const u of ["https://api.airplanes.live/v2/point/48.82/2.27/33", "https://api.adsb.lol/v2/point/48.82/2.27/33"]){
+    try{ const r = await fetch(u, { signal: AbortSignal.timeout(5000), headers: { "User-Agent": "BriefingMatinal/1.0" }, cf: { cacheTtl: 10, cacheEverything: true } }); if (r.ok) return json(briefAvions(await r.json())); }catch(e){}
+  }
+  return json({ error: "indisponible" }, 502);
+}
+async function briefJson(env, now){
+  const c = await env.WOUAF.get("brief", "json");
+  if (c && now - c.at * 1000 < BRIEF_TTL) return c;
+  const b = await briefMake(now);
+  if (!b.news.length && !b.wx) return c || b;   // tout est en panne : on garde l'ancien (son heure « at » reste affichée) et on réessaie à l'appel suivant
+  await env.WOUAF.put("brief", JSON.stringify(b));
+  return b;
+}
+
+// 🚌 GET /brief/bus.json : prochains TUVIM aux deux arrêts d'Eric, vers Mairie d'Issy. Horaires : data/bus.json du briefing (scripts/update_bus.py, refait chaque jour) ;
+// temps réel : flux public de Zenbus (GTFS-RT, protobuf lu à la main, seulement les champs utiles). Sans temps réel, l'heure prévue (r = 0).
+const BRIEF_ZEN = "https://zenbus.net/gtfs/rt/poll.proto?dataset=gpso-rt";
+function pbFields(b){   // [numéro, valeur] : nombre, ou octets pour un champ imbriqué
+  const out = []; let i = 0;
+  const v = () => { let r = 0, lo = 0, k = 0, c; do { c = b[i++]; if (c === undefined || k > 9) throw new Error("protobuf"); r += (c & 127) * 128 ** k; if (k < 5) lo |= (c & 127) << (7 * k); k++; } while (c > 127); return k === 10 ? lo : r; };   // 10 octets = nombre négatif (bus en avance)
+  while (i < b.length){
+    const k = v(), w = k & 7; let x = null;
+    if (w === 0) x = v(); else if (w === 2){ const n = v(); x = b.subarray(i, i + n); i += n; } else if (w === 5) i += 4; else if (w === 1) i += 8; else throw new Error("protobuf");
+    out.push([Math.floor(k / 8), x]);
+  }
+  return out;
+}
+function busLive(buf){   // { <course>|<AAAAMMJJ> : { off, stu: [{ q, s, d (retard, s), t (heure, s) }] } }
+  const txt = x => new TextDecoder().decode(x), get = (f, n) => { const x = f.find(y => y[0] === n); return x ? x[1] : null; }, out = {};
+  for (const [n, e] of pbFields(buf)){
+    if (n !== 2) continue;
+    const tu = get(pbFields(e), 3); if (!tu) continue;
+    const f = pbFields(tu), tr = pbFields(get(f, 1) || new Uint8Array()), id = get(tr, 1); if (!id) continue;
+    const stu = f.filter(x => x[0] === 2).map(x => { const u = pbFields(x[1]), ev = get(u, 3) || get(u, 2), g = ev ? pbFields(ev) : [], d = get(g, 1), s = get(u, 4);
+      return { q: get(u, 1), s: s ? txt(s) : "", d, t: get(g, 2), skip: get(u, 5) === 1 }; });
+    out[txt(id) + "|" + (get(tr, 3) ? txt(get(tr, 3)) : "")] = { off: get(tr, 4) === 3, stu };
+  }
+  return out;
+}
+const parisMs = (y, m, d, min) => { const g = Date.UTC(y, m - 1, d, 0, min), l = local(g); return g - (Date.UTC(l.y, l.m - 1, l.d, l.h, l.min) - g); };
+function busNext(b, live, now){
+  const hhmm = t => { const l = local(t); return l.h + " h " + String(l.min).padStart(2, "0"); }, J = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], l0 = local(now);
+  return b.stops.map(st => {
+    const p = [];
+    for (let k = 0; k < 8 && p.length < 4; k++){   // aujourd'hui, puis le premier jour où il roule
+      const u = new Date(Date.UTC(l0.y, l0.m - 1, l0.d + k)), y = u.getUTCFullYear(), m = u.getUTCMonth() + 1, d = u.getUTCDate(), iso = String(y * 10000 + m * 100 + d), dow = u.getUTCDay(), jour = [];
+      for (const [id, s] of Object.entries(b.services)){
+        if (s.del.includes(iso) || !(s.add.includes(iso) || (s.days[(dow + 6) % 7] === "1" && iso >= s.from && iso <= s.to))) continue;
+        for (const [min, trip, seq] of st.times[id] || []){
+          let t = parisMs(y, m, d, min), r = 0;
+          const x = k ? null : live[trip + "|" + iso] || live[trip + "|"];
+          if (x){
+            const ici = x.stu.find(z => z.s === st.id && (z.q == null || z.q === seq)) || x.stu.find(z => z.q === seq);
+            if (x.off || (ici && ici.skip)) continue;
+            const av = ici || x.stu.filter(z => z.q != null && z.q < seq && z.d != null).pop();
+            if (av && av.d != null){ t += av.d * 1000; r = 1; } else if (ici && ici.t){ t = ici.t * 1000; r = 1; }
+          }
+          if (t >= now - 20000) jour.push({ t, r });
+        }
+      }
+      jour.sort((a, z) => a.t - z.t);
+      for (const x of jour.slice(0, 4)) p.push({ h: hhmm(x.t), m: Math.max(0, Math.round((x.t - now) / 60000)), r: x.r, j: k === 0 ? "" : k === 1 ? "demain" : J[dow] });
+      if (p.length) break;
+    }
+    return { n: st.name, p };
+  });
+}
+async function briefBus(now){
+  const [b, live] = await Promise.all([briefGet(BRIEF_SITE + "data/bus.json"), (async () => {
+    try{ const r = await fetch(BRIEF_ZEN, { signal: AbortSignal.timeout(5000), headers: { "User-Agent": "BriefingMatinal/1.0" }, cf: { cacheTtl: 15, cacheEverything: true } }); return r.ok ? busLive(new Uint8Array(await r.arrayBuffer())) : null; }catch(e){ return null; } })()]);
+  if (!b || !b.stops) return json({ error: "indisponible" }, 502);
+  return json({ l: b.line, to: b.to, live: live ? 1 : 0, s: busNext(b, live || {}, now) });
+}
+
+// 📺 bouton « franceinfo en direct » de l'écran : notification à tous les téléphones abonnés depuis la page du briefing (sans autre appli).
+// 📻 { q: "<station>" } : pareil avec une radio (page radio.html du briefing), { q: "ondes" } : l'appli Radio (dépôt kiwi-ecoute). Toute autre valeur est refusée.
+// KV « brfsub » = { <abonnement>: { sub, at } }, 20 au plus ; ni nom ni position. Même message : 1 par minute ; 5 s entre deux ; 60 par jour au plus.
+const BRIEF_RADIO = { inter:"France Inter", info:"franceinfo", culture:"France Culture", musique:"France Musique", fip:"FIP", ici:"Ici Paris", rtl:"RTL", europe1:"Europe 1", rmc:"RMC", nova:"Radio Nova", tsf:"TSF Jazz", classique:"Radio Classique" };   // mêmes noms courts que radio.html
+const BRIEF_TV = "https://www.francetvinfo.fr/en-direct/tv.html", BRIEF_SUBS = 20;
+const briefId = async e => b64u(await crypto.subtle.digest("SHA-256", enc.encode(e))).slice(0, 22);
+async function briefAbo(env, b){
+  if (!okSub(b.sub)) return json({ error: "bad subscription" }, 400);
+  const l = (await env.WOUAF.get("brfsub", "json")) || {}, id = await briefId(b.sub.endpoint);
+  if (b.off) delete l[id];
+  else {
+    if (!l[id] && Object.keys(l).length >= BRIEF_SUBS) return json({ error: "full" }, 403);
+    l[id] = { sub: { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } }, at: Date.now() };
+  }
+  await env.WOUAF.put("brfsub", JSON.stringify(l));
+  return json({ ok: true });
+}
+async function briefDirect(env, now, q){
+  q = q || "tv"; if (q !== "tv" && q !== "ondes" && !Object.hasOwn(BRIEF_RADIO, q)) return json({ error: "bad" }, 400);
+  const msg = q === "tv" ? { title: "📺 franceinfo en direct", body: "Touche ici pour regarder.", url: BRIEF_TV }
+    : q === "ondes" ? { title: "📻 La radio, toutes les ondes", body: "Touche ici pour écouter.", url: "https://9wsv9ngdft-cmd.github.io/kiwi-ecoute/" } : { title: "📻 " + BRIEF_RADIO[q], body: "Touche ici pour écouter.", url: BRIEF_SITE + "radio.html?s=" + q };
+  const day = isoDay(now), last = (await env.WOUAF.get("brfdir", "json")) || {}, n = last.day === day ? last.n : 0;
+  if (now - (last.at || 0) < ((last.q || "tv") === q ? 60000 : 5000) || n >= 60) return json({ error: "wait" }, 429);
+  const l = (await env.WOUAF.get("brfsub", "json")) || {}, ids = Object.keys(l);
+  if (!ids.length) return json({ ok: true, n: 0 });
+  await env.WOUAF.put("brfdir", JSON.stringify({ day, n: n + 1, at: now, q }));
+  const v = await vapid(env, true), gone = []; let sent = 0;
+  await Promise.all(ids.map(async id => {
+    try{
+      const st = await push(env, v, l[id].sub, Object.assign({ tag: "brief-direct-" + now }, msg), "high");   // tag différent à chaque appui : sinon la nouvelle remplace l'ancienne sans sonner
+      if (st >= 200 && st < 300) sent++; else if (st === 404 || st === 410) gone.push(id);
+    }catch(e){}
+  }));
+  if (gone.length){ for (const id of gone) delete l[id]; await env.WOUAF.put("brfsub", JSON.stringify(l)); }
+  return json({ ok: sent > 0 || gone.length === ids.length, n: sent });
+}
+
 export default {
   async fetch(req, env, ctx){
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -949,6 +1189,11 @@ export default {
     // 📟 écran ESP32 (OLED 128×64) : texte déjà mis en page, 3 écrans (« #Titre » = nouvel écran). Chiffres seulement, ni trajet ni position ni argent.
     if ((path === "/ecran" || path === "/ecran.json" || path === "/meteo" || path === "/meteo.json") && !cleOk(req, env)) return noCle();   // 🔑 écrans de la maison
     if (req.method === "GET" && path === "/ecran.json") return new Response(JSON.stringify(await ecranJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
+    if (req.method === "POST" && path === "/brief/direct") { if (!cleOk(req, env)) return noCle(); let b; try{ b = await req.json(); }catch(e){} return await briefDirect(env, Date.now(), b && b.q); }   // 📺 bouton de l'écran
+    if (req.method === "POST" && path === "/brief/abo"){ let b; try{ b = await req.json(); }catch(e){ b = null; } return b ? await briefAbo(env, b) : json({ error: "bad" }, 400); }
+    if (req.method === "GET" && path === "/brief/bus.json") return await briefBus(Date.now());   // 🚌 page « Bus » de l'écran
+    if (req.method === "GET" && path === "/brief/avions.json") return await briefCiel();   // ✈️ page « Avions » de l'écran
+    if (req.method === "GET" && path === "/brief.json") return new Response(JSON.stringify(await briefJson(env, Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });   // ☕ brief du matin
     if (req.method === "GET" && path === "/meteo.json") return new Response(JSON.stringify(await metJson(env, new URL(req.url).searchParams.get("r") || "jour", Date.now())), { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS) });
     if (req.method === "GET" && path === "/ecran") return new Response(await ecranTxt(env, Date.now()), { headers: Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, CORS) });
     if (req.method === "GET" && path === "/pause"){ try{ await stashTick(env, Date.now()); }catch(e){} }   // 📍 tirage du lundi dans les cachettes

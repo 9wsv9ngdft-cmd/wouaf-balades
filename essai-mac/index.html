@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Essai Mac</title>
+<style>
+:root{--bg:#f4f6f2;--card:#fff;--ink:#1d2620;--soft:#56625a;--go:#2f5d3a;--ok:#1f7a3f;--ko:#b3331f;--line:#dbe2d8}
+@media(prefers-color-scheme:dark){:root{--bg:#10150f;--card:#1a211a;--ink:#edf2ea;--soft:#aebaae;--go:#3f7d4e;--ok:#6fd28d;--ko:#ff9583;--line:#2d372d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 24px) 18px 40px}
+main{max-width:520px;margin:auto}
+h1{font-size:27px;line-height:1.2;margin:0 0 6px}
+p{margin:0 0 18px;color:var(--soft)}
+button{width:100%;min-height:60px;border:0;border-radius:16px;background:var(--go);color:#fff;font-family:inherit;font-size:19px;font-weight:600}
+button:disabled{opacity:.6}
+#res{margin:20px 0;padding:18px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:19px}
+#res b{display:block;font-size:22px}
+.ok b{color:var(--ok)}.ko b{color:var(--ko)}
+dl{display:grid;grid-template-columns:1fr auto;gap:10px 14px;margin:0;font-size:17px}
+dt{color:var(--soft)}dd{margin:0;font-weight:600;text-align:right}
+</style>
+</head>
+<body><main>
+<h1>Essai : l'iPhone parle au Mac</h1>
+<p>Une fausse balade part vers le Mac. La vraie appli n'est pas touchée.</p>
+<button id="go">Envoyer une fausse balade</button>
+<div id="res" role="status"><b>Prêt</b>Touche le bouton.</div>
+<dl>
+  <dt>Internet</dt><dd id="net">…</dd>
+  <dt>Page gardée sur l'iPhone</dt><dd id="off">…</dd>
+  <dt>Balades en attente ici</dt><dd id="att">0</dd>
+  <dt>Balades reçues par le Mac</dt><dd id="rec">…</dd>
+</dl>
+</main>
+<script>
+// Essai à part de Wouaf Balades (27/12) : une page https peut-elle écrire au Mac de la maison, avec et sans Internet ?
+// L'adresse du Mac arrive dans le lien donné par le Mac (#mac=nom.local:port) et reste sur ce téléphone : elle n'est pas dans ce dépôt public.
+const $ = id => document.getElementById(id), K = "essai-mac-";
+const lire = (k, d) => { try{ return JSON.parse(localStorage.getItem(K + k)) ?? d; }catch(e){ return d; } };
+const garder = (k, v) => localStorage.setItem(K + k, JSON.stringify(v));
+const BON = /^[a-z0-9-]+\.local:\d{2,5}$/i;
+const m = new URLSearchParams(location.hash.slice(1)).get("mac");
+if (m && BON.test(m)) garder("adresse", m);
+const mac = lire("adresse", null);
+let occupe = false;
+
+function dire(cls, titre, texte){
+  const r = $("res"), b = document.createElement("b"); b.textContent = titre;
+  r.className = cls; r.replaceChildren(b, texte);
+}
+async function appel(url, opts, ms){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try{ return await fetch(url, Object.assign({ cache: "no-store", signal: c.signal }, opts)); } finally { clearTimeout(t); }
+}
+// Vraie question au site (le service worker laisse passer « ping ») : navigator.onLine dit « oui » dès qu'il y a du Wi-Fi.
+async function internet(){
+  let ok = false;
+  try{ ok = (await appel("ping.txt?" + Date.now(), {}, 5000)).ok; }catch(e){}
+  $("net").textContent = ok ? "oui" : "non";
+  return ok;
+}
+function fausse(){
+  const fin = Date.now(), line = [];
+  for (let i = 0; i < 300; i++) line.push([+(Math.sin(i / 48) / 100).toFixed(5), +(Math.cos(i / 48) / 100).toFixed(5)]);   // au milieu de l'océan : aucun vrai lieu
+  return { id: fin + "-" + Math.random().toString(36).slice(2, 8), debut: fin - 30 * 60000, fin, m: 2100, line };
+}
+async function envoyer(net){
+  const q = lire("attente", []);
+  let n = null;
+  while (q.length){
+    const r = await appel("https://" + mac + "/balade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ internet: net }, q[0])) }, 10000);
+    if (!r.ok) throw new Error("réponse " + r.status);
+    n = (await r.json()).recues; q.shift(); garder("attente", q);
+  }
+  if (n == null){ const r = await appel("https://" + mac + "/etat", {}, 10000); if (!r.ok) throw new Error("réponse " + r.status); n = (await r.json()).recues; }
+  $("rec").textContent = n;
+}
+const compter = () => { $("att").textContent = lire("attente", []).length; };
+async function lancer(nouvelle){
+  if (occupe) return;
+  if (!mac){ dire("ko", "Il manque l'adresse du Mac", "Repasse par la page du Mac et touche « Faire l'essai »."); $("go").disabled = true; internet(); return; }
+  occupe = true; $("go").disabled = true;
+  if (nouvelle) garder("attente", lire("attente", []).concat(fausse()).slice(-30));
+  const avait = lire("attente", []).length; compter();
+  dire("", "Un instant…", "L'iPhone cherche le Mac.");
+  const net = await internet();
+  try{
+    await envoyer(net);
+    if (!avait) dire("ok", "Le Mac répond ✓", "Touche le bouton pour envoyer une fausse balade.");
+    else dire("ok", net ? "Reçu par le Mac ✓" : "Reçu, même sans Internet ✓", net ? "La première partie de l'essai est réussie." : "C'est exactement ce qu'on voulait.");
+  }catch(e){
+    $("rec").textContent = "?";
+    dire("ko", "Le Mac ne répond pas", (lire("attente", []).length ? "La balade reste gardée ici et repartira. " : "") + "Vérifie le Wi-Fi de la maison et le certificat. (" + (e.name === "AbortError" ? "trop long" : e.message) + ")");
+  }
+  compter(); $("go").disabled = false; occupe = false;
+}
+$("go").onclick = () => lancer(true);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) lancer(false); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => { $("off").textContent = "oui"; }).catch(() => { $("off").textContent = "non"; });
+else $("off").textContent = "non";
+lancer(false);
+</script>
+</body></html>

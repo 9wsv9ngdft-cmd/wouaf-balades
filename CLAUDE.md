@@ -1126,3 +1126,79 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   « 🎲 Tirer le trésor / un cadeau argenté maintenant » (`#tmDg`, `#tmDs`, deux touchers si ça remplace quelque chose). Carte plus haute (56 vh), boutons dans la fiche, seul « ← Superviseur » en bas.
 - 🐛 Carte du superviseur : `keyboard:false` (sinon le 1er toucher lui donnait le focus, la fiche défilait sous le doigt et le toucher tombait ailleurs).
 - Tests : `tests/stash.test.mjs` (Worker), `tests/e2e_v81.py` (vraie carte : `tests/build-leaflet.sh`). `e2e_v43` / `e2e_v44` remis à jour (écran de compte de la 4.4 et pop-up du jour sautés) : verts.
+
+## ☕ Brief du matin sur l'écran 7 pouces (26/12, demandé par Éric)
+- Rien de commun avec Wouaf. Worker `GET /brief.json` (public, `briefMake`) : météo 6 h, saint, soleil, pastilles (Seine, air, pollens, vacances zone C, férié), 12 titres (flux RSS lus en direct),
+  « ce jour-là » ; textes déjà mis en forme et limités aux lettres de la police ; KV `brief`, 10 min. Une source en panne = le reste s'affiche.
+- 📺 Bouton « franceinfo en direct » : `POST /brief/direct` (clé de la maison si `HOUSE_KEY` existe ; 1 par minute, 30 par jour ; KV `brfdir`) → notification web à tous les abonnés ;
+  `POST /brief/abo` (`{ sub, off? }`, KV `brfsub`, 20 au plus, ni nom ni position). Abonnement depuis la page du dépôt `briefing-matinal` (`js/notif.js`, `sw.js`), sans autre appli.
+- Écran : `esphome/ecran-brief.yaml` (ESPHome, marche **sans Home Assistant**, aucun secret : Wi-Fi choisi depuis le téléphone par le réseau « Ecran-Brief »). Remplace `ecran-maison.yaml` sur la carte.
+- 26/12, 1 h 30 (demandé par Éric) : **onglets** en bas de l'écran ou en glissant (`aller`, `glisser`) : Brief · Journée · Culture (mot rare, énigme, ce jour-là) · Radio · Avions (radar) · Animaux (Roxy + oiseaux).
+  `brief.json` : `word`, `quiz` (mêmes tirages que la page, `js/culture-data.js`), `hist`. `GET /brief/avions.json` : 8 avions en vol les plus proches (airplanes.live, rien n'est gardé).
+  `POST /brief/direct` `{ q }` : `tv` (défaut), une station de `BRIEF_RADIO` (→ `radio.html?s=` du briefing) ou `ondes` (appli Radio). Une étiquette par envoi : sinon la nouvelle notification remplace l'ancienne sans sonner.
+  Oiseaux : lus par l'écran directement sur le Mac (BirdNET-Go, `mac:` en haut du YAML), jamais par le Worker.
+- Onglet **Journée** (26/12, 1 h 45) : 🚌 TUVIM Épinettes aux arrêts Émile Duployé et Parc Henri Barbusse, vers Mairie d'Issy (choix d'Éric) : `GET /brief/bus.json` = horaires `data/bus.json` du briefing
+  (`scripts/update_bus.py`, refait par son Action) + direct Zenbus (GTFS-RT). 📅 agenda : `mac/hub.py` sur le Mac (port 8095, `mac/installer-hub.sh`), rempli par un raccourci iPhone (`POST /agenda`), lu par l'écran sur le Wi-Fi ;
+  **jamais par le Worker** (brief.json est public). 27/12 (Eric : pas de geste chaque matin) : le script Scriptable `iphone/agenda-ecran.js` envoie 14 jours d'un coup (`{ jours }`), le hub les garde ;
+  « reçu il y a N jours » dès 2 jours sans envoi. Le Mac n'a pas de compte iCloud, il ne peut pas lire le calendrier lui-même. Le Mac est le hub de la maison ; un autre ordinateur le remplacera peut-être : garder ce qui y tourne dans `mac/`.
+- Onglet **Tuiles** (26/12 au matin ; Eric : l'ancien accueil était « un peu morne », Roxy « beaucoup trop gros ») : celles de `ecran-maison.yaml` + Bus, Oiseaux, Avions ; 2 rangées de 4.
+  **Seule la rangée du haut bouge** (retour d'Eric, 26/12 à 9 h 15) : une tuile à la fois grossit doucement, toutes les 5 s ; Roxy et Oiseaux toujours dedans, les deux autres selon l'heure
+  (script `vitrine`, tableau `H` : matin avant 10 h / journée / soir dès 18 h) ; Roxy pas sortie depuis 8 h = en grand une fois sur deux. **La rangée du bas est fixe** (`B` : agenda, bus, météo, douches) ;
+  rappel (`rappels`, 1 bit par tuile : rendez-vous < 60 min, bus < 12 min, douche occupée) = contour orange, sans bouger. Pages 7 à 10 (Douches, Balades, Ondes, Météo) : ouvertes par leur tuile. Sur la page Tuiles, une seule requête toutes les 20 s (une requête fige l'image).
+  🐦 Page 11 **Oiseaux** (26/12 à 15 h, demandé par Eric ; ouverte par la tuile Oiseaux ou la carte de l'onglet Animaux) : photo de l'espèce avec son auteur, « Réécouter » (extrait de 15 s gardé par BirdNET-Go),
+  « Voir en vrai » (caméra, une image toutes les 2 s environ, fermée après 2 min). Tout passe par `mac/hub.py` (`/oiseau.jpg`, `/oiseau.json`, `/oiseau/ecouter`, `/camera.jpg`), qui met les images à la taille de l'écran avec ffmpeg ; rien sur Internet.
+  « Réécouter » devient « Arrêter » pendant le chant (`chant`, `taire_oiseau`), et quitter la page le coupe ; fenêtre du QR code et caméra : toucher n'importe où ferme (Eric, 26/12 : « je peux pas annuler »).
+  L'écran n'a pas de haut-parleur : le son sort du Mac mini en attendant une petite enceinte ESP32 près de la fenêtre (idée d'Eric ; `/oiseau.wav?id=` est prêt pour elle).
+  Home Assistant facultatif (`api:` sans clé écrite, `reboot_timeout: 0s`) : seulement le thermomètre de dehors ; sans lui, la température d'Internet.
+- 🏠 **Accueil = « la maison en coupe »** (26/12 au soir, « Bon, vas-y, code » d'Eric à 21 h 10) : page 12 `p_maison`, tableau peint plein écran (images `esphome/tableau/`, voir LISEZMOI.md), affichée au démarrage et
+  après 5 min sans toucher ; les onglets sont cachés dessus, un toucher ouvre les tuiles, glisser vers la gauche ouvre le Brief ; 8e onglet « Maison ». Script `tableau` : heure, image selon le soleil et la météo
+  (`fond`, téléchargée du site), Roxy (en balade = `roxy.dehors` de `/ecran.json`, jamais qui ; panier de 22 h à 7 h ; sinon selon `mood`), oiseau de l'espèce reconnue depuis moins de 45 min (arrive en volant),
+  écran du Mac allumé s'il répond, fumée s'il fait ≤ 13°, pluie / neige au jardin seulement. 🖌 Monet ↔ livre illustré (`style_tableau`, retenu). 🌙 « Bonne nuit » = éteint l'écran, rien d'autre.
+  **Rien d'inventé** : le HomePod est dessiné sans état et sa carte dit « pas encore relié ».
+- 🌙 Soir (coucher → lever du soleil) : fond noir, chaque couleur du jour a la sienne (`couleurs`, une nouvelle couleur doit être ajoutée au tableau). Éteint de 23 h à 6 h 30 (`horaires`), un toucher rallume 2 min.
+  Le rétroéclairage de la carte n'a pas de réglage (CH422G : tout ou rien).
+- 🐦 **Oiseaux, vue d'ensemble** (27/12, demandé par Eric : « plus complet », graphiques, jour / semaine / mois / année) : page 13 `p_vue`, ouverte par la tuile Oiseaux et l'onglet Animaux ; ‹ › = période d'avant / d'après ;
+  une ligne par espèce (petit dessin, orange = première fois), une case par heure / jour / mois, plus foncée = plus de chants ; rien n'est dessiné avant le 1er jour d'écoute ni après maintenant.
+  Toucher une ligne = fiche (photo, première et dernière fois, heures, « Réécouter »). « En direct » = l'ancienne page 11. Calculs sur le Mac : `mac/hub.py` (`/oiseaux.json?r=&o=`, `/oiseau/bilan.json?sp=`), à partir de BirdNET-Go. Test : `python3 tests/hub_test.py`.
+- 🧺 **Machine à laver** (27/12) : watts de la prise Tapo lus dans Home Assistant (`sensor.kessapeutfoot_kessapeutfoot_consommation_actuelle`), jamais commandée. Script `machine` : mêmes seuils que l'alerte (10 W ; 3 min = tourne,
+  10 min = arrêtée) ; repart dans l'heure = même cycle. Dessin : linge qui tourne + voyant orange, puis linge posé + voyant vert (6 h au plus) ; toucher = fiche (watts, durée, énergie si le compteur du mois répond).
+- 📺 **Télé** (27/12, demandé par Eric) : `http://<mac>:8098/tele/etat.json` (`tele`, `pause` ; télécommande de la maison, sur le Mac), lu toutes les 20 s quand la maison est affichée. Scripts `tele` et `tele_dessin` : paysage qui bouge dans l'écran,
+  deux barres en pause, noir sinon ou si le Mac ne répond pas depuis 3 min. Non vérifié : la télé reste peut-être joignable en veille (se corrige côté Mac).
+- 📷 **Caméra de dehors** (27/12, « Vas-y et colis et autre animaux ou autre » d'Eric) : `mac/guetteur.py` (port 8097, LaunchAgent `fr.maison.guetteur`, `sh mac/installer-guetteur.sh`) regarde `oiseaux.local/photo.jpg`
+  toutes les 1,5 s (moins si le Wi-Fi peine : le son des oiseaux passe avant), YOLOX-tiny seulement si l'image bouge : personne, chat, chien, oiseau, autre animal ; **« objet déposé » = quelque chose de nouveau et d'immobile
+  après le départ d'une personne** (« colis » n'est pas reconnu en tant que tel), « repris » s'il disparaît. Page `http://192.168.1.101:8097` (Wi-Fi de la maison) : photos 7 jours, alertes par sorte, pause, zones masquées (noircies avant l'analyse).
+  Alerte ntfy = une phrase, **jamais la photo** ; adresse lue dans les réglages de BirdNET-Go sur le Mac, jamais dans le dépôt. Pas de reconnaissance de visage. Écran : `/ecran.json`, scripts `dehors` et `devant` (personnage 10 min, chat ou traces 15 min,
+  objet posé jusqu'à minuit) ; toucher l'allée = fiche. Test : `tests/guetteur_test.py` (numpy, pillow).
+- 🔴 **Alertes dessinées dans la maison** (27/12, demandé par Eric : « tous les trucs quand il y a une erreur ») : pastille rouge qui clignote sur l'appareil en panne (script `pannes`), sa fiche dit quoi ; touchée, elle reste rouge sans clignoter.
+  Caméra (trop chaude, plus de nouvelles depuis 5 min), Mac, télé (sa télécommande), machine à laver (plus de watts depuis 10 min). **Tout nouvel appareil de la maison est dessiné, animé, et ajouté à `pannes`** (règle d'Eric).
+  🔌 Caméra débranchée exprès (27/12) : bouton « Je la débranche » de la page Dehors (`debranchee`) = pas de rouge ; s'efface tout seul quand elle répond de nouveau (ou après 15 min si elle n'a jamais été débranchée).
+  Éteint ou arrêté exprès n'est pas une panne ; si tout le Mac se tait, lui seul clignote. Caméra dans l'arbre : reflet qui bouge = elle surveille. Phrases de la caméra : `Guard.camera()` de `mac/guetteur.py`.
+- 📺 Toucher la télé = chaîne, heure de fin, émission (`emission` de `/tele/etat.json`) ; seulement « allumée » si la télé ne les donne pas.
+- ⏺ **Enregistrer la caméra en un clic** (27/12, demandé par Eric) : page Dehors et fiche de la caméra dans la maison (`filmer`, `POST /filmer`). `Film` de `mac/guetteur.py` : ffmpeg, image + son, zones masquées noircies, 2 min au plus,
+  coupé à 80 °C ; `~/.guetteur/videos`, gardées jusqu'à ce qu'on les efface, « Garder » = copie sur l'iPhone. Marche aussi quand la surveillance est arrêtée. Étiquette REC sous la caméra.
+  macOS interdit à ffmpeg le réseau de la maison (28/12) : le guetteur lit lui-même la caméra et lui passe le flux par une adresse du Mac (`Relay`). Même règle pour tout autre programme lancé par un service du Mac.
+- 🎞️ **Petite vidéo de chaque passage** (28/12, demandé par Eric : « 10 secondes avant, 10 secondes après ») : `Clips` de `mac/guetteur.py`. Faite avec les images **déjà reçues** pour la surveillance (environ 1 par seconde, sans le son), zones masquées comprises :
+  rien de plus n'est demandé à la caméra. Les 10 dernières secondes restent en mémoire, jamais sur le disque si personne ne passe ; 90 s au plus ; pas pour « objet déposé » (le geste est dans la vidéo de la personne).
+  `~/.guetteur/clips`, `/passage/<id>.mp4`, bouton « ▶ Vidéo » sur la page Dehors, prête environ 20 s après le départ ; effacée avec la photo (7 jours).
+- 🌡️ **La caméra ne doit plus chauffer** (27/12 : puce à 113 °C avec un Wi-Fi à -92 dBm, 66 °C une fois rapprochée) : le guetteur lit sa température chaque minute, même à l'arrêt. À 80 °C, il ne regarde plus l'image et envoie une alerte ;
+  il ne reprend que si on touche « Reprendre ». Température inconnue depuis 5 min = il ne regarde pas non plus. Le son des oiseaux, lui, continue : si elle reste chaude, il faut la débrancher.
+  Wi-Fi de la caméra sous -85 dBm (28/12) : il ne regarde plus l'image non plus, pour laisser la place au son ; reprend tout seul au-dessus de -80. Pastille rouge « Rapproche-la de la box ».
+  Caméra qui répond mais n'envoie plus d'image (28/12) : champ `image_ok` de son `/etat` à false = pastille rouge « Débranche-la 10 secondes » (absent = ancien programme de la caméra, rien ne change).
+- 📱 **La même chose sur l'iPhone, indépendante** (27/12, Eric : « juste les mêmes infos, déporté sur mon iPhone, pas un accès au WaveShare ») : `http://<mac>:8099`, Wi-Fi de la maison, à mettre sur l'écran d'accueil.
+  C'est **le même programme que l'écran** (`ecran-brief.yaml`), fabriqué pour le Mac par `esphome/iphone/fabriquer.py` (écran en mémoire `composants/toile`, envoyé par `miroir.h` : seulement les lignes changées, compressées).
+  Rien à dessiner deux fois : **après un changement de l'écran, relancer `sh mac/installer-ecran-iphone.sh`** (la page ouverte se recharge seule). Si un remplacement ne trouve plus son texte, `fabriquer.py` s'arrête et le dit.
+  Différences : pas de « Bonne nuit » ni d'heures éteintes, le chant sort du téléphone, relevés météo pas renvoyés ; thermomètre et machine à laver viennent du vrai écran (`/capteurs`, par le hub). Personne ne regarde depuis 1 min = il dort.
+- 🔁 **Image de dehors à l'endroit** (27/12, retour d'Eric : gauche et droite étaient échangées) : retournée sur le Mac, **un seul réglage** (`miroir`, allumé), bouton « Retourner l'image » de la page Dehors ; le hub et la web app Oiseaux
+  le lisent dans `/ecran.json`. Les zones masquées suivent. **À éteindre le jour où « Miroir » sera activé dans la caméra elle-même**, sinon l'image est retournée deux fois.
+- 🪞 **L'écran dans Safari** (27/12, demandé par Eric) : `http://ecran-brief.local:8000`, Wi-Fi de la maison seulement (l'agenda y est visible, jamais par Internet). `esphome/miroir.h`, **à garder à côté de `ecran-brief.yaml`** :
+  petit serveur à part dans l'écran, qui envoie la mémoire d'image telle quelle (`/image`, RGB565, 768 Ko, 3 à 5 s par image en Wi-Fi, seulement si quelqu'un regarde ; pause après 10 min) et rejoue toucher / glisser (`POST /geste?x0,y0,x1,y1,ms`, en-tête `X-Ecran`).
+  Écran éteint : image assombrie, le premier toucher le rallume (la vraie lumière aussi). Sur ordinateur, l'image vient de `/tmp/fb.raw`.
+- 🌿 **Guide low-tech** (28/12, choix d'Eric, préparé par son projet « Low tech ») : `esphome/lowtech.yaml` (`packages:` en haut de `ecran-brief.yaml`, **à garder à côté**), page 14 `p_lowtech` et 5e tuile de la rangée du bas.
+  26 projets pas à pas, textes dans l'écran (marche sans Internet), avancement retenu après une coupure, séparé entre l'écran et l'iPhone. Il complète `aller`, `couleurs`, `vitrine` et `p_tuiles` par `!extend`.
+  Refabriqué là-bas : refaire ensuite les deux retouches écrites en tête du fichier (tableaux constants, doigt qui glisse).
+- 🥕 **Recettes et cuisine** (28/12, demandé par Eric : « sur le Waveshare » à la place du petit OLED, puis « rajouter une cuisine dans la maison, on sait que quelqu'un cuisine ») : `esphome/recettes.yaml` (`packages:`, **à garder à côté**),
+  page 15 `p_recettes`. Rien dans l'écran : tout est lu sur le Mac (`mac/atelier/atelier.py`, port 8104 ; `liste.json`, `recette.json`, `ecran.json`, `POST cours`). Recette en cours, étape et minuteurs partagés avec les téléphones.
+  Minuteur fini = bandeau rouge sur toutes les pages, écran rallumé ; **pas de son** (l'écran n'a pas de haut-parleur). En cuisine, l'écran reste sur la recette (pas de retour à la maison ni d'extinction).
+  Maison : cuisine en bas à droite, machine à laver montée à l'étage, chambre sous le toit ; feu, couvercle, vapeur et four s'animent (`rc_tic`) si `rc_cuit` : recette ouverte et du mouvement depuis moins de 90 min, ou un minuteur (une recette oubliée s'éteint).
+  Toucher la cuisine = la recette en cours, sinon la liste ; 5e panne = les recettes du Mac (bit 16). Tuile « Cuisine » dans la rangée du haut, à la place de Musique et Avions (qui ont leur onglet). Images : `tableau/scenes/`, JPEG en **yuvj420p** (l'écran ne lit pas le 4:4:4).
+- Test : `tests/brief.test.mjs`.
