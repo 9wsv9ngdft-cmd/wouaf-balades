@@ -23,6 +23,9 @@ substitutions:
   code_wifi_secours: "bonjour-brief"   # affiché sur l'écran, sert seulement au réseau de réglage
   cle: ""                              # seulement si le secret HOUSE_KEY existe un jour dans Cloudflare : la même clé
 
+packages:
+  lowtech: !include lowtech.yaml       # 🌿 guide low-tech (page 14 et sa tuile), à garder à côté de ce fichier
+
 esphome:
   name: ecran-brief
   friendly_name: Écran Brief

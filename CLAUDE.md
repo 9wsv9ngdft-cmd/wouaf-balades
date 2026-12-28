@@ -1189,4 +1189,7 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🪞 **L'écran dans Safari** (27/12, demandé par Eric) : `http://ecran-brief.local:8000`, Wi-Fi de la maison seulement (l'agenda y est visible, jamais par Internet). `esphome/miroir.h`, **à garder à côté de `ecran-brief.yaml`** :
   petit serveur à part dans l'écran, qui envoie la mémoire d'image telle quelle (`/image`, RGB565, 768 Ko, 3 à 5 s par image en Wi-Fi, seulement si quelqu'un regarde ; pause après 10 min) et rejoue toucher / glisser (`POST /geste?x0,y0,x1,y1,ms`, en-tête `X-Ecran`).
   Écran éteint : image assombrie, le premier toucher le rallume (la vraie lumière aussi). Sur ordinateur, l'image vient de `/tmp/fb.raw`.
+- 🌿 **Guide low-tech** (28/12, choix d'Eric, préparé par son projet « Low tech ») : `esphome/lowtech.yaml` (`packages:` en haut de `ecran-brief.yaml`, **à garder à côté**), page 14 `p_lowtech` et 5e tuile de la rangée du bas.
+  26 projets pas à pas, textes dans l'écran (marche sans Internet), avancement retenu après une coupure, séparé entre l'écran et l'iPhone. Il complète `aller`, `couleurs`, `vitrine` et `p_tuiles` par `!extend`.
+  Refabriqué là-bas : refaire ensuite les deux retouches écrites en tête du fichier (tableaux constants, doigt qui glisse).
 - Test : `tests/brief.test.mjs`.
