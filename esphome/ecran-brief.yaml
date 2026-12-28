@@ -18,13 +18,14 @@ substitutions:
   mac: "192.168.1.101"                 # le Mac mini : oiseaux (BirdNET-Go, 8080) et agenda (8095) ; à changer si son adresse change
   eteint_a: "23 * 60 + 0"              # s'éteint à 23 h 00
   allume_a: "6 * 60 + 30"              # se rallume à 6 h 30
-  tableau: "https://9wsv9ngdft-cmd.github.io/wouaf-balades/esphome/tableau/fonds"
+  tableau: "https://9wsv9ngdft-cmd.github.io/wouaf-balades/esphome/tableau/scenes"
   petits: "https://raw.githubusercontent.com/9wsv9ngdft-cmd/wouaf-balades/main/esphome/tableau/petits"
   code_wifi_secours: "bonjour-brief"   # affiché sur l'écran, sert seulement au réseau de réglage
   cle: ""                              # seulement si le secret HOUSE_KEY existe un jour dans Cloudflare : la même clé
 
 packages:
   lowtech: !include lowtech.yaml       # 🌿 guide low-tech (page 14 et sa tuile), à garder à côté de ce fichier
+  recettes: !include recettes.yaml     # 🥕 recettes de l'Atelier Végétal (page 15) et la cuisine de la maison, pareil
 
 esphome:
   name: ecran-brief
@@ -233,7 +234,7 @@ globals:
     type: std::string
     restore_value: false
     initial_value: '""'
-  - id: page            # onglet ouvert : 0 Brief, 1 Journée, 2 Culture, 3 Radio, 4 Avions, 5 Roxy et oiseaux, 6 Tuiles (7 Douches, 8 Balades, 9 Ondes, 10 Météo, 11 Oiseaux en direct, 12 la maison = accueil, 13 Oiseaux, vue d'ensemble)
+  - id: page            # onglet ouvert : 0 Brief, 1 Journée, 2 Culture, 3 Radio, 4 Avions, 5 Roxy et oiseaux, 6 Tuiles (7 Douches, 8 Balades, 9 Ondes, 10 Météo, 11 Oiseaux en direct, 12 la maison = accueil, 13 Oiseaux, vue d'ensemble, 14 Low-tech, 15 Recettes)
     type: int
     restore_value: false
     initial_value: "12"
@@ -251,7 +252,7 @@ globals:
   - { id: cam_oeil, type: bool, initial_value: "false" }
   - { id: cam_film, type: bool, initial_value: "false" }       # la caméra enregistre une vidéo
   - { id: cam_txt, type: std::string, initial_value: '""' }
-  # 🔴 pannes : demandes ratées à la suite, puis 1 bit par appareil (1 caméra, 2 Mac, 4 télé, 8 machine à laver)
+  # 🔴 pannes : demandes ratées à la suite, puis 1 bit par appareil (1 caméra, 2 Mac, 4 télé, 8 machine à laver, 16 recettes du Mac)
   - { id: deh_ko, type: int, initial_value: "0" }
   - { id: tv_ko, type: int, initial_value: "0" }
   - { id: mac_ko, type: int, initial_value: "0" }
@@ -417,7 +418,7 @@ interval:
       - lambda: |-
           static int tour = 0; tour++;
           if (!id(retroeclairage).current_values.is_on()) return;
-          if (id(page) != 12 && millis() - id(touche) >= 300000) { id(aller).execute(12); return; }
+          if (id(page) != 12 && !(id(page) == 15 && id(rc_vue) == 2 && id(rc_cuit)) && millis() - id(touche) >= 300000) { id(aller).execute(12); return; }
           if (id(page) == 12) { if (tour % 3 == 1) id(roxy).execute(); if (tour % 3 == 2) id(oiseaux).execute(); id(dehors).execute(); id(tele).execute(); return; }
           if (id(page) == 1) { id(bus).execute(); if (tour % 3 == 0) id(agenda).execute(); }
           if (id(page) == 4) id(avions).execute();
@@ -523,7 +524,7 @@ script:
           const int m = t.hour * 60 + t.minute, de = ${eteint_a}, a = ${allume_a};
           const bool nuit = de > a ? (m >= de || m < a) : (m >= de && m < a), avant = id(heures_eteintes), allume = id(retroeclairage).current_values.is_on();
           id(heures_eteintes) = nuit;
-          if (nuit && allume && millis() - id(touche) >= 120000) id(eteindre).execute();
+          if (nuit && allume && !(id(page) == 15 && id(rc_vue) == 2 && id(rc_cuit)) && millis() - id(touche) >= 120000) id(eteindre).execute();
           if (!nuit && avant && !allume) id(rallumer).execute();
   - id: rallumer
     then:
@@ -970,11 +971,11 @@ script:
   - id: pannes
     then:
       - lambda: |-
-          static const struct { int x, y; } O[4] = { { 154, 238 }, { 493, 226 }, { 432, 314 }, { 646, 338 } };
-          static lv_obj_t *feu[4] = {}, *reflet = nullptr;
+          static const struct { int x, y; } O[5] = { { 154, 238 }, { 493, 226 }, { 432, 314 }, { 626, 226 }, { 682, 352 } };
+          static lv_obj_t *feu[5] = {}, *reflet = nullptr;
           static int montre = 0;
           if (!feu[0]) {
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 5; i++) {
               lv_obj_t *o = feu[i] = lv_obj_create(id(m_pannes));
               lv_obj_remove_style_all(o); lv_obj_set_size(o, 22, 22); lv_obj_set_pos(o, O[i].x - 11, O[i].y - 11);
               lv_obj_set_style_radius(o, 11, 0); lv_obj_set_style_bg_opa(o, 255, 0); lv_obj_set_style_bg_color(o, lv_color_hex(0xE5322D), 0);
@@ -1003,26 +1004,26 @@ script:
             }
           }
           const bool mort = id(deh_ko) >= 6 && id(tv_ko) >= 6 && id(mac_ko) >= 2;
-          const int k = !network::is_connected() ? 0 : mort ? 2 : (id(deh_ko) >= 6 || (id(cam_pb) && !id(deh_ko)) ? 1 : 0) | (id(mac_ko) >= 3 ? 2 : 0) | (id(tv_ko) >= 6 ? 4 : 0) | (id(lav_ko) >= 40 ? 8 : 0);
+          const int k = !network::is_connected() ? 0 : mort ? 2 : (id(deh_ko) >= 6 || (id(cam_pb) && !id(deh_ko)) ? 1 : 0) | (id(mac_ko) >= 3 ? 2 : 0) | (id(tv_ko) >= 6 ? 4 : 0) | (id(lav_ko) >= 40 ? 8 : 0) | (id(rc_ko) >= 5 ? 16 : 0);
           id(pan) = k;
           id(pan_vu) &= k;                              // réparé : la prochaine panne clignotera de nouveau
           const bool pret = !id(fond_vu).empty();
           const bool oeil = pret && id(cam_oeil) && !(k & 1) && id(deh_ms) && millis() - id(deh_ms) < 180000;
-          const int m = (pret ? k | id(pan_vu) << 4 : 0) | (oeil ? 256 : 0);
+          const int m = (pret ? k | id(pan_vu) << 5 : 0) | (oeil ? 1024 : 0);
           if (m == montre) return;
-          for (int i = 0; i < 4; i++) {
-            const int b = 1 << i | 16 << i;
+          for (int i = 0; i < 5; i++) {
+            const int b = 1 << i | 32 << i;
             if ((m & b) == (montre & b)) continue;
             lv_anim_delete(feu[i], nullptr);
             lv_obj_set_style_opa(feu[i], 255, 0);
             lv_obj_set_flag(feu[i], LV_OBJ_FLAG_HIDDEN, !(m & 1 << i));
-            if (!(m & 1 << i) || (m & 16 << i)) continue;
+            if (!(m & 1 << i) || (m & 32 << i)) continue;
             lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, feu[i]); lv_anim_set_values(&a, 255, 30); lv_anim_set_duration(&a, 600); lv_anim_set_playback_duration(&a, 600);
             lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
             lv_anim_set_exec_cb(&a, [](void *o, int32_t v) { lv_obj_set_style_opa((lv_obj_t *) o, v, 0); });
             lv_anim_start(&a);
           }
-          if ((m & 256) != (montre & 256)) {
+          if ((m & 1024) != (montre & 1024)) {
             lv_anim_delete(reflet, nullptr);
             lv_obj_set_flag(reflet, LV_OBJ_FLAG_HIDDEN, !oeil);
             if (oeil) {
@@ -1624,11 +1625,11 @@ script:
       debut: bool
     then:
       - lambda: |-
-          lv_obj_t *t[11] = { id(tu_roxy), id(tu_dou), id(tu_met), id(tu_ond), id(tu_tre), id(tu_fam), id(tu_age), id(tu_mus), id(tu_bus), id(tu_ois), id(tu_avi) };
+          lv_obj_t *t[12] = { id(tu_roxy), id(tu_dou), id(tu_met), id(tu_ond), id(tu_tre), id(tu_fam), id(tu_age), id(tu_mus), id(tu_bus), id(tu_ois), id(tu_avi), id(tu_rec) };
           static const int8_t H[3][4] = {
-            { 0, 9, 7, 4 },                          // matin : Roxy, oiseaux, musique, trésor
-            { 0, 9, 10, 5 },                         // journée : Roxy, oiseaux, avions, famille
-            { 0, 9, 7, 3 } };                        // soir : Roxy, oiseaux, musique, ondes
+            { 0, 9, 11, 4 },                         // matin : Roxy, oiseaux, recettes, trésor (musique et avions ont leur onglet)
+            { 0, 9, 11, 5 },                         // journée : Roxy, oiseaux, recettes, famille
+            { 0, 9, 11, 3 } };                       // soir : Roxy, oiseaux, recettes, ondes
           static const int8_t B[4] = { 6, 8, 2, 1 }; // en bas, toujours : agenda, bus, météo, douches
           static int prof = -1, g = 0, suite = 0;    // g : la grande de la rangée du haut
           auto h = id(horloge).now();
@@ -2178,16 +2179,19 @@ font:
     size: 34
     bpp: 4
     glyphsets: [GF_Latin_Core]
+    glyphs: "¼½¾"
   - file: "gfonts://Nunito@800"
     id: f24
     size: 26
     bpp: 4
     glyphsets: [GF_Latin_Core]
+    glyphs: "¼½¾"
   - file: "gfonts://Nunito@800"
     id: f21
     size: 21
     bpp: 4
     glyphsets: [GF_Latin_Core]
+    glyphs: "¼½¾"
     extras:
       - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
         glyphs: ["\U000F0502", "\U000F057E", "\U000F0100", "\U000F04DB"]
@@ -2196,11 +2200,13 @@ font:
     size: 17
     bpp: 4
     glyphsets: [GF_Latin_Core]
+    glyphs: "¼½¾"
   - file: "gfonts://Nunito@700"
     id: f15
     size: 15
     bpp: 4
     glyphsets: [GF_Latin_Core]
+    glyphs: "¼½¾"
   - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
     id: ico54
     size: 54
@@ -2281,7 +2287,7 @@ image:
   - { platform: file, file: "${petits}/v_colis.png", id: v_colis, type: RGB565, transparency: alpha_channel }
   - { platform: file, file: "${petits}/v_chat.png", id: v_chat, type: RGB565, transparency: alpha_channel }
   - { platform: file, file: "${petits}/v_animal.png", id: v_animal, type: RGB565, transparency: alpha_channel }
-  # le tableau du moment (site du dépôt, dossier esphome/tableau/fonds)
+  # le tableau du moment (site du dépôt, dossier esphome/tableau/scenes)
   - platform: online_image
     id: fond
     url: ${tableau}/monet-jour-clair.jpg
@@ -2420,8 +2426,8 @@ lvgl:
             clickable: false
         - obj:
             id: m_lave
-            x: 604
-            y: 353
+            x: 584
+            y: 241
             width: 28
             height: 28
             styles: zone
@@ -2430,6 +2436,7 @@ lvgl:
             scrollable: false
             hidden: true
             clickable: false
+        - obj: { id: m_cuisine, x: 572, y: 300, width: 140, height: 92, styles: zone, hidden: true, scrollable: false, clickable: false }   # le feu et la vapeur, posés par rc_tic (recettes.yaml)
         - obj: { id: m_pannes, x: 0, y: 0, width: 800, height: 480, styles: zone, scrollable: false, clickable: false }
         - obj:
             id: m_rec
@@ -2579,16 +2586,33 @@ lvgl:
                   titre: "HomePod"
                   texte: "Pas encore relié à l'écran."
         - obj:
-            x: 580
-            y: 328
-            width: 130
-            height: 66
+            x: 560
+            y: 212
+            width: 134
+            height: 72
             styles: zone
             scrollable: false
             clickable: true
             on_click:
               - script.execute: carte_machine
               - script.execute: { id: panne_vue, q: 8 }
+        - obj:
+            x: 570
+            y: 300
+            width: 142
+            height: 94
+            styles: zone
+            scrollable: false
+            clickable: true
+            on_click:
+              - if:
+                  condition: { lambda: "return id(pan) & 16;" }
+                  then:
+                    - script.execute: { id: carte_objet, titre: "La cuisine", texte: "Les recettes ne répondent plus sur le Mac." }
+                    - script.execute: { id: panne_vue, q: 16 }
+                  else:
+                    - lambda: id(rc_maison) = true;
+                    - script.execute: { id: aller, n: 15 }
         - obj:
             x: 440
             y: 396

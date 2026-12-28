@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fabrique l'écran de l'iPhone à partir de ../ecran-brief.yaml : mêmes pages, mêmes infos, mais un programme à part, sur le Mac.
 
-  python3 fabriquer.py <dossier>      écrit ecran-iphone.yaml, miroir.h, lowtech.yaml et composants/ dans ce dossier
+  python3 fabriquer.py <dossier>      écrit ecran-iphone.yaml, miroir.h, lowtech.yaml, recettes.yaml et composants/ dans ce dossier
 
 Chaque remplacement doit trouver exactement ce qu'il cherche : si ecran-brief.yaml change trop, la fabrication s'arrête et le dit.
 """
@@ -119,6 +119,6 @@ if __name__ == "__main__":
         f.write(y)
     with open(os.path.join(vers, "reglages.h"), "w") as f:
         f.write(f"#define MIROIR_PORT {PORT}\n")
-    for nom in ("miroir.h", "lowtech.yaml"):
+    for nom in ("miroir.h", "lowtech.yaml", "recettes.yaml"):
         shutil.copy(os.path.join(ICI, "..", nom), vers)
     shutil.copytree(os.path.join(ICI, "composants"), os.path.join(vers, "composants"), dirs_exist_ok=True)

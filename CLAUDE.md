@@ -1193,4 +1193,9 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🌿 **Guide low-tech** (28/12, choix d'Eric, préparé par son projet « Low tech ») : `esphome/lowtech.yaml` (`packages:` en haut de `ecran-brief.yaml`, **à garder à côté**), page 14 `p_lowtech` et 5e tuile de la rangée du bas.
   26 projets pas à pas, textes dans l'écran (marche sans Internet), avancement retenu après une coupure, séparé entre l'écran et l'iPhone. Il complète `aller`, `couleurs`, `vitrine` et `p_tuiles` par `!extend`.
   Refabriqué là-bas : refaire ensuite les deux retouches écrites en tête du fichier (tableaux constants, doigt qui glisse).
+- 🥕 **Recettes et cuisine** (28/12, demandé par Eric : « sur le Waveshare » à la place du petit OLED, puis « rajouter une cuisine dans la maison, on sait que quelqu'un cuisine ») : `esphome/recettes.yaml` (`packages:`, **à garder à côté**),
+  page 15 `p_recettes`. Rien dans l'écran : tout est lu sur le Mac (`mac/atelier/atelier.py`, port 8104 ; `liste.json`, `recette.json`, `ecran.json`, `POST cours`). Recette en cours, étape et minuteurs partagés avec les téléphones.
+  Minuteur fini = bandeau rouge sur toutes les pages, écran rallumé ; **pas de son** (l'écran n'a pas de haut-parleur). En cuisine, l'écran reste sur la recette (pas de retour à la maison ni d'extinction).
+  Maison : cuisine en bas à droite, machine à laver montée à l'étage, chambre sous le toit ; feu, couvercle, vapeur et four s'animent (`rc_tic`) si `rc_cuit` : recette ouverte et du mouvement depuis moins de 90 min, ou un minuteur (une recette oubliée s'éteint).
+  Toucher la cuisine = la recette en cours, sinon la liste ; 5e panne = les recettes du Mac (bit 16). Tuile « Cuisine » dans la rangée du haut, à la place de Musique et Avions (qui ont leur onglet). Images : `tableau/scenes/`, JPEG en **yuvj420p** (l'écran ne lit pas le 4:4:4).
 - Test : `tests/brief.test.mjs`.
