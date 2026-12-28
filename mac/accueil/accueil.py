@@ -18,7 +18,7 @@ LISTE = os.environ.get("ACCUEIL_LISTE", os.path.join(ICI, "applis.json"))
 PORT = int(os.environ.get("ACCUEIL_PORT", "8103"))
 FICHIERS = {"/": ("index.html", "text/html; charset=utf-8"), "/icone.png": ("icone.png", "image/png"),
             "/manifest.json": ("manifest.json", "application/manifest+json")}
-FRAIS = 10  # secondes : un appareil n'est pas interrogé plus souvent
+FRAIS = 30  # secondes : un appareil n'est pas interrogé plus souvent, quel que soit le nombre de téléphones (la caméra chauffe)
 
 
 def lire():
