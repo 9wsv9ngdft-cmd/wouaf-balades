@@ -251,7 +251,8 @@ def quantity(item, ratio):
         parts.append(f"{value:.0f}" if value >= 20 else f"{value:.1f}".rstrip("0").rstrip("."))
     if item.get("u"):
         parts.append(item["u"])
-    return " ".join(parts + [item["nom"]])
+    words = " ".join(parts + [item["nom"]])
+    return re.sub(r"\((s|x)\)", r"\1" if (item.get("q") or 0) * ratio >= 2 else "", words)  # « 1 gousse », « 2 gousses »
 
 
 def wrap(value):

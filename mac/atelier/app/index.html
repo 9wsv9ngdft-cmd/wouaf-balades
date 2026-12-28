@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recettes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1f4a33">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<title>L'Atelier Végétal</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f5ea;--card:#fff;--ink:#1c2a20;--muted:#56655a;--line:#d9e0cf;--green:#1f4a33;--on:#f6faef;--soft:#dfe9d3;--red:#b8391f;--sel:#1f4a33;--serif:ui-serif,"New York",Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--bg:#121a15;--card:#1c2720;--ink:#eef3e8;--muted:#a9b8aa;--line:#2f3d33;--soft:#2a3a2e;--red:#ff9a80;--sel:#a9d6ae}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:var(--soft);border-radius:14px;min-height:46px;padding:10px 16px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(.92)}button:disabled{opacity:.4}
+:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.plein{background:var(--green);color:var(--on)}
+.rouge{color:var(--red)}
+h1,h2,h3{font-family:var(--serif);line-height:1.15;margin:0;text-wrap:balance}
+header{background:var(--green);color:var(--on);padding:calc(env(safe-area-inset-top) + 16px) 18px 16px}
+header>div,main{max-width:980px;margin:0 auto}
+@media(min-width:760px){.filtres{flex-wrap:wrap}header>div{padding:0 16px}}
+header h1{font-size:29px;margin-bottom:12px}
+header label{display:block}
+#cherche{width:100%;border:0;border-radius:14px;padding:12px 15px;background:#fff;color:#1c2a20;font-size:17px}
+main{padding:14px 16px calc(env(safe-area-inset-bottom) + 110px)}
+.filtres{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 6px;padding:3px 16px 8px;scrollbar-width:none}
+.filtres::-webkit-scrollbar{display:none}
+.filtres button{flex:none;border-radius:23px;font-size:15px;background:none;border:1.5px solid var(--line)}
+.filtres button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on)}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.rec{display:flex;align-items:center;gap:14px;text-align:left;background:var(--card);border-radius:18px;padding:12px 14px;font-weight:400;min-height:78px;width:100%}
+.rec i{font-style:normal;font-size:34px;line-height:1;flex:none;width:40px;text-align:center}
+.rec b{display:block;font:600 18px/1.2 var(--serif)}
+.rec small,.note{color:var(--muted);font-size:14px}
+.rec span{flex:1;min-width:0}
+.vide{color:var(--muted);padding:28px 0;text-align:center;grid-column:1/-1}
+.haut{display:flex;justify-content:space-between;gap:8px;padding-top:env(safe-area-inset-top);margin-bottom:16px}
+.titre{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.titre i{font-style:normal;font-size:52px;line-height:1}.titre h2{font-size:28px}
+.deux{display:grid;gap:14px}
+@media(min-width:760px){.deux{grid-template-columns:2fr 3fr;align-items:start}}
+.carte{background:var(--card);border-radius:20px;padding:18px}
+.carte h3{font-size:21px;margin-bottom:10px}
+.pers{display:flex;align-items:center;gap:10px;margin-bottom:8px}.pers span{flex:1;font-weight:600}
+.pers button{width:46px;padding:0;font-size:22px}
+.ing label{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.ing input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--green)}
+.ing input:checked+span{color:var(--muted);text-decoration:line-through}
+ol{margin:0;padding-left:26px}ol li{padding:7px 0 7px 4px}ol li::marker{font:600 18px var(--serif);color:var(--muted)}
+ol small{color:var(--muted);white-space:nowrap}
+.rang{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#barre{position:fixed;inset:auto 0 0;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(transparent,var(--bg) 35%);z-index:5}
+#barre>div{max-width:948px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#barre .suite{width:100%;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:56px;border-radius:18px;text-align:left}
+.min{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:16px;padding:6px 6px 6px 16px}
+.min b{font-size:21px;font-variant-numeric:tabular-nums}.min span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.min button{background:var(--card)}
+.min.sonne{background:var(--red);color:#fff}@media (prefers-color-scheme:dark){.min.sonne{color:#2a0d05}}.min.sonne button{color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.min.sonne b{animation:son .5s infinite alternate}@keyframes son{to{opacity:.45}}}
+#cuisine{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 14px)}
+#cuisine>*{width:100%;max-width:820px;margin-left:auto;margin-right:auto}
+#cuisine .haut{padding:0;margin-bottom:8px;align-items:center}
+#cuisine .haut span{font:600 16px/1.2 var(--serif);flex:1;text-align:center}
+.pas{display:flex;gap:5px;margin-bottom:14px}.pas i{flex:1;height:5px;border-radius:3px;background:var(--line)}.pas i.fait{background:var(--sel)}
+#texte{flex:1;min-height:0;overflow-y:auto}
+#texte h2{font-size:18px;color:var(--muted);margin-bottom:10px}
+#texte p{font:500 clamp(25px,5vw,40px)/1.35 var(--serif);margin:0 0 18px;text-wrap:pretty}
+#texte .ing{font-size:20px}
+#minuteurs{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px;max-height:40vh;overflow-y:auto}
+.fleches{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:12px}.fleches button{min-height:76px;font-size:20px;border-radius:20px}
+.champ{display:block;margin-bottom:16px;font-weight:600}.champ input,.champ textarea{display:block;width:100%;margin-top:6px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px 13px;font-weight:400;font-size:17px}
+.champ small{font-weight:400;color:var(--muted)}
+.trois{display:grid;grid-template-columns:80px 1fr 1fr;gap:10px}
+.oled{background:#05080a;border-radius:10px;padding:10px;width:max-content;max-width:100%;overflow:auto;margin:0 0 10px;color:#7fd8ff;font:15px/1.35 ui-monospace,Menlo,monospace}
+.oled b{color:#ffd84a}
+#mot{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 104px);margin:auto;width:fit-content;max-width:420px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;z-index:20;text-align:center}
+</style>
+</head>
+<body>
+<div id="page"></div>
+<div id="barre"><div></div></div>
+<div id="cuisine" hidden>
+  <div class="haut"><button id="cFermer">Réduire</button><span id="cNom"></span><button id="cFin">Fini</button></div>
+  <div class="pas" id="cPas"></div>
+  <div id="texte" aria-live="polite"></div>
+  <div id="minuteurs"></div>
+  <div class="fleches"><button id="cAvant">Avant</button><button id="cApres" class="plein">Suivant</button></div>
+</div>
+<div id="mot" role="status" hidden></div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const VERSION = "__VERSION__";
+const UNIVERS = {express:"Express", quotidien:"Quotidien", bistrot:"Bistrot et monde", etoile:"Étoilé", sucre:"Sucré et bases"};
+let data = {recettes:[], carnet:[], favoris:[]}, etat = {carnet:0, cours:null, minuteurs:[]}, recu = 0, charge = false;
+let filtre = "tout", mots = "", pers = {}, coches = {}, ouvert = false, coupe = false, dirty = false;
+
+const toutes = () => [...data.carnet, ...data.recettes];
+const trouve = id => toutes().find(r => r.id === id);
+const plat = s => s.replace(/œ/g,"oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const duree = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2,"0") : "");
+const temps = r => duree(r.minutes) + (r.repos ? " + " + duree(r.repos) + " de repos" : "");
+function nombre(v) {
+  if (v >= 20) return String(Math.round(v));
+  const e = Math.floor(v + .01), f = v - e, s = [[.25,"¼"],[.5,"½"],[.75,"¾"]].find(x => Math.abs(f - x[0]) < .02);
+  if (s) return (e || "") + s[1];
+  return String(Math.round(v * 10) / 10).replace(".", ",");
+}
+function ligne(i, k) {
+  const q = i.q == null ? null : i.q * k;
+  return [q == null ? "" : nombre(q), i.u || "", i.nom].filter(Boolean).join(" ").replace(/\((s|x)\)/g, q >= 2 ? "$1" : "");
+}
+
+/* ---------- le Mac ---------- */
+function mot(t) { const m = $("#mot"); m.textContent = t; m.hidden = false; clearTimeout(mot.t); mot.t = setTimeout(() => m.hidden = true, 3500); }
+async function demande(chemin, corps) {
+  const r = await fetch(chemin, {cache:"no-store", signal:AbortSignal.timeout(6000), ...(corps && {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(corps)})});
+  if (!r.ok) throw Error(r.status);
+  return r.json();
+}
+let envois = 0;
+async function cuisine(ordre) {
+  envois++;
+  try { recois(await demande("cours", ordre)); return true; }
+  catch { mot("Le Mac n'a pas répondu. Réessaie."); return false; }
+  finally { envois--; }
+}
+async function charger() { data = await demande("recettes.json"); charge = true; }
+function recois(e) {
+  const avant = JSON.stringify([etat.cours, etat.minuteurs.map(m => m.id)]);
+  etat = e; recu = performance.now();
+  if (!e.cours) ouvert = false;
+  if (JSON.stringify([e.cours, e.minuteurs.map(m => m.id)]) !== avant) { barre(); plan(); }
+  tic();
+}
+async function sonder() {
+  if (document.hidden || envois) return;
+  const n = envois;
+  try {
+    const e = await demande("etat.json");
+    if (envois !== n) return;
+    if (e.version !== VERSION && VERSION[0] !== "_" && !e.cours && !location.hash.startsWith("#/ecrire")) return location.reload();
+    if (e.carnet !== etat.carnet || !charge) { await charger(); if (!location.hash.startsWith("#/ecrire")) page(); etat.cours = null; }
+    recois(e); sonder.rate = 0;
+  } catch { if (++sonder.rate === 3) mot("Le Mac ne répond plus. Es-tu sur le Wi-Fi de la maison ?"); if (!charge) page(); }
+}
+sonder.rate = 0;
+
+/* ---------- les pages ---------- */
+function page() {
+  const [, quoi, id] = location.hash.split("/");
+  const r = id && trouve(decodeURIComponent(id));
+  if (quoi === "ecrire") ecrire(r); else if (quoi === "recette" && r) fiche(r); else accueil();
+  barre();
+}
+function accueil() {
+  document.title = "L'Atelier Végétal";
+  $("#page").innerHTML = `<header><div><h1>L'Atelier Végétal</h1><label><input id="cherche" type="search" placeholder="Recette ou ingrédient" aria-label="Chercher une recette ou un ingrédient" autocomplete="off"></label></div></header>
+  <main><div class="filtres"></div><div class="liste"></div><div class="rang" id="outils" hidden></div></main>`;
+  $("#cherche").value = mots;
+  $("#cherche").oninput = e => { mots = e.target.value; liste(); };
+  $(".filtres").innerHTML = Object.entries({tout:"Tout", favoris:"♥ Favoris", perso:"Mon carnet", rapide:"20 min ou moins", ...UNIVERS}).map(([k, n]) => `<button data-f="${k}">${n}</button>`).join("");
+  $(".filtres").onclick = e => { const b = e.target.closest("button"); if (b) { filtre = b.dataset.f; liste(); } };
+  $("#outils").innerHTML = `<button class="plein" id="nouv">Écrire une recette</button><button id="exp">Exporter</button><button id="imp">Importer</button><input type="file" id="fich" accept=".json,application/json" hidden>`;
+  $("#nouv").onclick = () => location.hash = "#/ecrire";
+  $("#exp").onclick = exporter; $("#imp").onclick = () => $("#fich").click(); $("#fich").onchange = importer;
+  liste();
+}
+function liste() {
+  document.querySelectorAll(".filtres button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === filtre));
+  $("#outils").hidden = filtre !== "perso";
+  const cles = plat(mots).split(/[\s,]+/).filter(Boolean);
+  const l = toutes().filter(r => {
+    if (filtre === "favoris" ? !data.favoris.includes(r.id) : filtre === "rapide" ? r.minutes + (r.repos || 0) > 20 : filtre !== "tout" && r.univers !== filtre) return false;
+    const tout = plat([r.nom, ...r.ingredients.map(i => i.nom.replace(/\((s|x)\)/g, ""))].join(" "));
+    return cles.every(c => tout.includes(c.length > 3 ? c.replace(/[sx]$/, "") : c));
+  });
+  const vide = !charge ? "Je cherche les recettes sur le Mac…" : mots ? "Rien avec ces mots. Essaie un seul ingrédient." : filtre === "favoris" ? "Ouvre une recette et touche ♡ pour la garder ici." : "Ton carnet est vide. Écris ta première recette.";
+  $(".liste").innerHTML = l.map(r => `<button class="rec" data-id="${esc(r.id)}"><i aria-hidden="true">${esc(r.emoji)}</i><span><b>${esc(r.nom)}</b><small>${temps(r)}${data.favoris.includes(r.id) ? " · ♥" : ""}</small></span></button>`).join("") || `<p class="vide">${vide}</p>`;
+  $(".liste").onclick = e => { const b = e.target.closest(".rec"); if (b) { scrollTo.y = scrollY; location.hash = "#/recette/" + encodeURIComponent(b.dataset.id); } };
+}
+const ingredients = (r, n) => `<div class="ing">${r.ingredients.map((i, k) => `<label><input type="checkbox" data-k="${k}" ${(coches[r.id] || new Set).has(k) ? "checked" : ""}><span>${esc(ligne(i, n / r.pers))}</span></label>`).join("")}</div>`;
+function cocher(boite, r) {
+  boite.onchange = e => { if (e.target.dataset.k == null) return; const s = coches[r.id] ||= new Set; e.target.checked ? s.add(+e.target.dataset.k) : s.delete(+e.target.dataset.k); };
+}
+function fiche(r) {
+  document.title = r.nom;
+  const n = pers[r.id] || r.pers, fav = data.favoris.includes(r.id);
+  $("#page").innerHTML = `<main><div class="haut"><button id="retour">← Recettes</button><button id="fav" aria-pressed="${fav}">${fav ? "♥ Favori" : "♡ Favori"}</button></div>
+  <div class="titre"><i aria-hidden="true">${esc(r.emoji)}</i><div><h2>${esc(r.nom)}</h2><span class="note">${temps(r)}</span></div></div>
+  <div class="deux"><section class="carte"><div class="pers"><span>Pour ${n} ${r.id === "cookies-aux-pepites" ? "cookies" : n > 1 ? "personnes" : "personne"}</span><button id="moins" aria-label="Moins" ${n < 2 ? "disabled" : ""}>−</button><button id="plus" aria-label="Plus" ${n > 29 ? "disabled" : ""}>+</button></div>
+  <p class="note" style="margin:0 0 6px">Coche ce que tu as déjà.</p>${ingredients(r, n)}<div class="rang"><button id="courses">Copier ce qui manque</button></div></section>
+  <section class="carte"><h3>Les étapes</h3><ol>${r.etapes.map(e => `<li>${esc(e.texte)}${e.min ? ` <small>· ${duree(e.min)}</small>` : ""}</li>`).join("")}</ol></section></div>
+  ${r.univers === "perso" ? `<div class="rang"><button id="modif">Modifier</button><button id="suppr" class="rouge">Supprimer</button></div>` : `<div class="rang"><button id="copie">Adapter dans mon carnet</button></div>`}</main>`;
+  $("#retour").onclick = () => location.hash = "#/";
+  $("#fav").onclick = async () => { try { await demande("carnet", {favori:r.id, oui:!fav}); await charger(); page(); } catch { mot("Le Mac n'a pas répondu. Réessaie."); } };
+  $("#moins").onclick = () => { pers[r.id] = n - 1; fiche(r); }; $("#plus").onclick = () => { pers[r.id] = n + 1; fiche(r); };
+  cocher($(".ing"), r);
+  $("#courses").onclick = () => {
+    const l = r.ingredients.filter((_, k) => !(coches[r.id] || new Set).has(k)).map(i => "- " + ligne(i, n / r.pers));
+    if (!l.length) return mot("Tu as déjà tout.");
+    mot(copier(`${r.nom} (pour ${n})\n${l.join("\n")}`) ? "Copié. Colle la liste dans Notes ou dans un message." : "La copie n'a pas marché.");
+  };
+  if ($("#modif")) $("#modif").onclick = () => location.hash = "#/ecrire/" + encodeURIComponent(r.id);
+  if ($("#copie")) $("#copie").onclick = () => location.hash = "#/ecrire/" + encodeURIComponent(r.id);
+  if ($("#suppr")) $("#suppr").onclick = async e => {
+    if (!e.target.dataset.sur) { e.target.dataset.sur = 1; e.target.textContent = "Toucher encore pour supprimer"; return; }
+    try { await demande("carnet", {supprimer:r.id}); await charger(); location.hash = "#/"; } catch { mot("Le Mac n'a pas répondu. Réessaie."); }
+  };
+}
+/* navigator.clipboard demande une page https : on copie à l'ancienne */
+function copier(t) { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;top:0;opacity:0"; document.body.append(a); a.select(); a.setSelectionRange(0, t.length); const ok = document.execCommand("copy"); a.remove(); return ok; }
+
+/* ---------- écrire dans le carnet ---------- */
+const UNITES = /^(kg|g|mg|ml|cl|dl|l|c\. ?à ?s\.?|c\. ?à ?c\.?|cs|cc|càs|càc|cuillères? à soupe|cuillères? à café|gousses?|pincées?|tranches?|branches?|feuilles?|bouquets?|sachets?|verres?|tasses?|poignées?)\s+/i;
+function lisIngredient(t) {
+  t = t.trim().replace(/^[-•*]\s*/, "");
+  const m = t.match(/^(?:(\d+)\s*\/\s*(\d+)|(\d+(?:[.,]\d+)?)?\s?([½¼¾])?)\s*(?=\S)/);
+  const f = {"½":.5, "¼":.25, "¾":.75};
+  if (!m || !m[0] || (m[1] && !+m[2])) return {nom:t};
+  const reste = t.slice(m[0].length), u = reste.match(UNITES);
+  const o = {q:m[1] ? m[1] / m[2] : parseFloat((m[3] || "0").replace(",", ".")) + (f[m[4]] || 0)};
+  if (u) o.u = u[1];
+  o.nom = u ? reste.slice(u[0].length) : reste;
+  return o;
+}
+function lisEtape(t) {
+  t = t.trim().replace(/^\d+[.)]\s+/, "");
+  const h = t.match(/(\d+)\s?(?:h|heures?)(?:\s?(\d+))?(?![a-zà-ü])/i), m = t.match(/(\d+)\s?(?:min|mn|minutes?)(?![a-zà-ü])/i);
+  const min = m && !(h && h[2]) ? (h ? h[1] * 60 : 0) + +m[1] : h ? h[1] * 60 + +(h[2] || 0) : 0;
+  return min > 0 && min <= 1440 ? {texte:t, min} : {texte:t};
+}
+const lignes = t => t.split("\n").map(x => x.trim()).filter(Boolean);
+function ascii(t) { return t.replace(/œ/g,"oe").replace(/’/g,"'").replace(/½/g,"1/2").replace(/¼/g,"1/4").normalize("NFD").replace(/[^\x20-\x7e]/g,""); }
+function couper(t) { const l = [""]; for (const w of ascii(t).split(/\s+/)) { let m = w; if ((l.at(-1) + " " + m).trim().length <= 21) { l[l.length - 1] = (l.at(-1) + " " + m).trim(); continue; } while (m.length > 21) { l.push(m.slice(0, 21)); m = m.slice(21); } l.push(m); } return l.filter(Boolean); }
+function ecrire(r) {
+  const n = r || {nom:"", emoji:"🌱", minutes:30, pers:2, ingredients:[], etapes:[]}, mien = r && r.univers === "perso";
+  document.title = "Écrire une recette"; dirty = false;
+  $("#page").innerHTML = `<main><div class="haut"><button id="annul">Annuler</button><button class="plein" id="garde">Enregistrer</button></div><h2 style="margin-bottom:18px">${mien ? "Modifier la recette" : r ? "Ta version" : "Nouvelle recette"}</h2>
+  <label class="champ">Nom<input id="fNom" maxlength="80" value="${esc(n.nom)}"></label>
+  <div class="trois"><label class="champ">Image<input id="fEmo" maxlength="8" value="${esc(n.emoji)}"></label><label class="champ">Minutes<input id="fMin" type="number" inputmode="numeric" min="1" max="2000" value="${n.minutes}"></label><label class="champ">Personnes<input id="fPers" type="number" inputmode="numeric" min="1" max="30" value="${n.pers}"></label></div>
+  <label class="champ">Ingrédients <small>un par ligne, comme « 200 g farine »</small><textarea id="fIng" rows="8">${esc(n.ingredients.map(i => ligne(i, 1)).join("\n"))}</textarea></label>
+  <label class="champ">Étapes <small>une par ligne ; « 12 min » dans la phrase crée le minuteur</small><textarea id="fEta" rows="11">${esc(n.etapes.map(e => e.texte + (e.min && !lisEtape(e.texte).min ? ` (${duree(e.min)})` : "")).join("\n"))}</textarea></label>
+  <h3>Sur le petit écran</h3><p class="note" style="margin:4px 0 10px">Une étape courte tient sur une seule page.</p><div id="apercu"></div></main>`;
+  const voir = () => $("#apercu").innerHTML = lignes($("#fEta").value).slice(0, 40).map((t, k, a) => { const l = couper(lisEtape(t).texte), p = Math.ceil(l.length / 4) || 1; return `<pre class="oled"><b>Etape ${k + 1}/${a.length}</b>${p > 1 ? "  (" + p + " pages)" : ""}\n${esc(l.slice(0, 4).map(x => x.padEnd(21)).join("\n"))}</pre>`; }).join("");
+  voir(); $("#page main").oninput = () => { dirty = true; voir(); };
+  const sortie = () => mien ? "#/recette/" + encodeURIComponent(r.id) : "#/";
+  $("#annul").onclick = e => { if (dirty && !e.target.dataset.sur) { e.target.dataset.sur = 1; e.target.textContent = "Toucher encore pour tout perdre"; return; } location.hash = r ? "#/recette/" + encodeURIComponent(r.id) : "#/"; };
+  $("#garde").onclick = async e => {
+    const rec = {...(mien && {id:r.id}), nom:$("#fNom").value.trim(), emoji:$("#fEmo").value.trim(), minutes:+$("#fMin").value, pers:+$("#fPers").value, ingredients:lignes($("#fIng").value).map(lisIngredient), etapes:lignes($("#fEta").value).map(lisEtape)};
+    if (!rec.nom) return mot("Donne un nom à la recette."); if (!rec.etapes.length) return mot("Écris au moins une étape.");
+    if (!(rec.minutes >= 1) || !(rec.pers >= 1)) return mot("Vérifie les minutes et le nombre de personnes.");
+    e.target.disabled = true;
+    try { const a = await demande("carnet", {recette:rec}); await charger(); location.replace("#/recette/" + encodeURIComponent(a.id)); }
+    catch (x) { mot(x.message === "400" ? "Une ligne est trop longue ou il y a trop d'étapes (40 au plus)." : "Pas enregistré : le Mac n'a pas répondu."); e.target.disabled = false; }
+  };
+}
+function exporter() {
+  if (!data.carnet.length) return mot("Ton carnet est vide.");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data.carnet, null, 1)], {type:"application/json"})); a.download = "mon-carnet-vegetal.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+/* accepte aussi les carnets d'autres pages : noms de champs français ou anglais, ingrédients et étapes en simples phrases */
+function adapte(x) {
+  const pre = (...k) => k.map(n => x[n]).find(v => v != null), liste = v => Array.isArray(v) ? v : typeof v === "string" ? lignes(v) : [];
+  const phrase = v => typeof v === "string" ? v : [v.q ?? v.quantite ?? v.qty, v.u ?? v.unite ?? v.unit, v.nom ?? v.name ?? v.texte ?? v.text ?? v.desc].filter(y => y != null && y !== "").join(" ");
+  const etape = v => { const m = v && (v.min ?? v.minutes ?? v.timer), o = lisEtape(phrase(v)); return +m > 0 ? {...o, min:+m} : o; };
+  return {nom:String(pre("nom", "name", "titre", "title") || "").trim(), emoji:String(pre("emoji", "icon", "icone") || "🌱"), minutes:parseInt(pre("minutes", "temps", "time", "duree", "duration")) || 30, pers:parseInt(pre("pers", "portions", "servings", "personnes")) || 2,
+    ingredients:liste(pre("ingredients")).map(i => i && i.nom && (i.q == null || typeof i.q === "number") ? i : lisIngredient(phrase(i))), etapes:liste(pre("etapes", "steps", "instructions")).map(etape)};
+}
+async function importer(e) {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let l; try { l = JSON.parse(await f.text()); } catch { return mot("Ce fichier n'est pas un carnet."); }
+  if (!Array.isArray(l)) l = l.recettes || l.recipes || l.carnet || [l];
+  const deja = new Set(toutes().map(r => plat(r.nom))); let ok = 0, double = 0, non = 0;
+  for (const x of l) { try { const r = adapte(x); if (deja.has(plat(r.nom))) { double++; continue; } await demande("carnet", {recette:r}); deja.add(plat(r.nom)); ok++; } catch { non++; } }
+  await charger().catch(() => {}); page(); mot(`${ok} ajoutée${ok > 1 ? "s" : ""}${double ? `, ${double} déjà là` : ""}${non ? `, ${non} illisible${non > 1 ? "s" : ""}` : ""}.`);
+}
+
+/* ---------- en cuisine ---------- */
+const reste = m => m.reste - (performance.now() - recu) / 1000;
+const chrono = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+const minuteurs = () => etat.minuteurs.map(m => `<div class="min" data-m="${m.id}"><b></b><span>${esc(m.nom)}</span><button data-stop="${m.id}">Arrêter</button></div>`).join("");
+function barre() {
+  const [, quoi, id] = location.hash.split("/"), r = quoi === "recette" && id && trouve(decodeURIComponent(id)), c = etat.cours && trouve(etat.cours.id);
+  let h = ouvert ? "" : minuteurs();
+  if (c) h += `<button class="suite plein" id="reprendre"><span>${esc(c.nom)}</span><span>Reprendre</span></button>`;
+  if (r && (!c || c.id !== r.id)) h += `<button class="suite ${c ? "" : "plein"}" id="cuisiner"><span>${c ? "Cuisiner celle-ci à la place" : "Cuisiner"}</span><span>→</span></button>`;
+  $("#barre").hidden = !h || quoi === "ecrire"; $("#barre>div").innerHTML = h;
+  if ($("#reprendre")) $("#reprendre").onclick = () => { reveil(); ouvert = true; plan(); barre(); };
+  if ($("#cuisiner")) $("#cuisiner").onclick = async () => { reveil(); ouvert = true; if (await cuisine({id:r.id, etape:r.ingredients.length ? -1 : 0, pers:pers[r.id] || r.pers})) { plan(); barre(); } else ouvert = false; };
+  tic();
+}
+let dessine = "";
+function plan() {
+  const c = etat.cours, r = c && trouve(c.id);
+  $("#cuisine").hidden = !ouvert || !r; document.body.style.overflow = $("#cuisine").hidden ? "" : "hidden";
+  if ($("#cuisine").hidden) { dessine = ""; return endors(); }
+  const e = r.etapes[c.etape], fin = c.etape === r.etapes.length - 1;
+  $("#cNom").textContent = r.nom;
+  $("#cPas").innerHTML = r.etapes.map((_, k) => `<i class="${k <= c.etape ? "fait" : ""}"></i>`).join("");
+  const cle = JSON.stringify([c, r]);
+  if (cle !== dessine) {
+    dessine = cle;
+    $("#texte").innerHTML = e ? `<h2>Étape ${c.etape + 1} sur ${r.etapes.length}</h2><p>${esc(e.texte)}</p>${e.min ? `<button class="plein" id="lancer">Lancer ${duree(e.min)}</button>` : ""}` : `<h2>Pour ${c.pers}, sors tout ça</h2>${ingredients(r, c.pers)}`;
+    $("#texte").scrollTop = 0; $("#texte").onchange = null; if (!e) cocher($("#texte"), r);
+    if ($("#lancer")) $("#lancer").onclick = () => { reveil(); cuisine({minuteur:e.min * 60, nom:`Étape ${c.etape + 1} · ${r.nom}`.slice(0, 60)}); };
+  }
+  $("#minuteurs").innerHTML = minuteurs();
+  $("#cAvant").disabled = c.etape < 0; $("#cApres").textContent = fin ? "C'est prêt !" : c.etape < 0 ? "Commencer" : "Suivant";
+  tic();
+}
+$("#cFermer").onclick = () => { ouvert = false; plan(); barre(); };
+const finir = async () => { if (await cuisine({fin:true})) { ouvert = false; plan(); barre(); } };
+$("#cFin").onclick = e => {
+  if (etat.minuteurs.length && !e.target.dataset.sur) { e.target.dataset.sur = 1; mot("Un minuteur tourne encore. Touche « Fini » encore une fois pour tout arrêter."); setTimeout(() => delete e.target.dataset.sur, 4000); return; }
+  finir();
+};
+$("#cApres").onclick = () => { reveil(); const r = trouve(etat.cours.id); if (etat.cours.etape === r.etapes.length - 1) $("#cFin").click(); else cuisine({pas:1}); };
+$("#cAvant").onclick = () => cuisine({pas:-1});
+document.addEventListener("click", e => { const b = e.target.closest("[data-stop]"); if (b) cuisine({arreter:+b.dataset.stop}); });
+document.addEventListener("keydown", e => { if ($("#cuisine").hidden || e.target.matches("input")) return; if (e.key === "ArrowRight") $("#cApres").click(); if (e.key === "ArrowLeft" && !$("#cAvant").disabled) $("#cAvant").click(); if (e.key === "Escape") $("#cFermer").click(); });
+let bip = 0;
+function tic() {
+  let sonne = false;
+  for (const m of etat.minuteurs) { const s = reste(m); if (s <= 0) sonne = true; document.querySelectorAll(`[data-m="${m.id}"]`).forEach(d => { d.classList.toggle("sonne", s <= 0); d.querySelector("b").textContent = s <= 0 ? "C'est prêt" : chrono(s); }); }
+  if (sonne && performance.now() - bip > 1400) { bip = performance.now(); sonner(); }
+}
+/* le son et l'écran allumé ne sont permis qu'après un toucher ; l'iPhone réserve wakeLock aux pages https, d'où la petite vidéo muette */
+let son, video;
+function reveil() {
+  try { son ||= new (window.AudioContext || window.webkitAudioContext)(); if (son.state !== "running") son.resume(); } catch {}
+  if (navigator.wakeLock) { navigator.wakeLock.request("screen").then(v => { reveil.verrou = v; if ($("#cuisine").hidden) endors(); }).catch(() => {}); return; }
+  if (!video) { video = document.createElement("video"); video.setAttribute("playsinline", ""); video.loop = true; video.title = "Écran allumé"; video.src = "data:video/mp4;base64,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"; }
+  video.play().catch(() => {});
+}
+function endors() { if (reveil.verrou) { reveil.verrou.release().catch(() => {}); reveil.verrou = null; } if (video) video.pause(); }
+function sonner() {
+  if (!son || son.state !== "running") return;
+  [0, .22, .44].forEach((d, k) => { const o = son.createOscillator(), g = son.createGain(), t = son.currentTime + d; o.frequency.value = [880, 1109, 1319][k]; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.connect(g).connect(son.destination); o.start(t); o.stop(t + .55); });
+}
+document.addEventListener("pointerdown", () => { if (etat.minuteurs.length && !son) { try { son = new (window.AudioContext || window.webkitAudioContext)(); son.resume(); } catch {} } }, {passive:true});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { sonder(); if (ouvert) reveil(); } });
+addEventListener("hashchange", () => { $("#mot").hidden = true; const y = location.hash.length < 3 ? scrollTo.y || 0 : 0; page(); scrollTo(0, y); });
+page(); sonder(); setInterval(sonder, 2000); setInterval(tic, 250);
+</script>
+</body>
+</html>
