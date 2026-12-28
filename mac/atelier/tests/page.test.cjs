@@ -13,6 +13,11 @@ const {chromium, devices} = require("playwright"), {spawn} = require("child_proc
     const photo = (p, n) => photos && p.screenshot({path:path.join(photos, n + ".png")});
     const large = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     assert.equal(await tel.locator(".rec").count(), JSON.parse(fs.readFileSync(path.join(__dirname, "../recettes.json"))).length); assert(await large(tel)); await photo(tel, "1-liste"); await photo(ordi, "1-ordi");
+    // l'écran Waveshare reçoit les mêmes quantités et les mêmes durées que la page
+    for (const r of (await api("recettes.json")).recettes) for (const n of [1, 3, r.pers]) {
+      const f = await api(`recette.json?id=${r.id}&pers=${n}`);
+      assert.deepEqual({i:f.ingredients, d:f.etapes.map(e => e.durees), p:f.portion}, await tel.evaluate(([r, n]) => ({i:r.ingredients.map(i => ligne(i, n / r.pers)), d:r.etapes.map(durees), p:portion(r, n)}), [r, n]), r.id);
+    }
     await tel.fill("#cherche", "curry, epinard, coco"); assert.equal(await tel.locator(".rec").count(), 1);
     await tel.click(".rec"); assert(await large(tel)); assert.match(await tel.textContent(".ing"), /250 g pois/);
     await tel.click("#plus"); await tel.click("#plus"); assert.match(await tel.textContent(".ing"), /415 g pois.*1¾ oignon/s); await photo(tel, "2-fiche");

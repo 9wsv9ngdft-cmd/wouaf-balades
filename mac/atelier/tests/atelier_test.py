@@ -96,27 +96,33 @@ class AtelierTest(unittest.TestCase):
         for _ in range(5):
             self.post("cours", {"pas": -1})
         self.assertEqual(self.get("etat.json")["cours"]["etape"], -1)
-        self.assertIn("300 g lentilles", self.get("ecran"))
+        self.assertEqual(self.get("ecran.json")["cours"]["ingredients"], ["300 g lentilles corail", "sel"])
         self.post("cours", {"fin": True})
         self.assertIsNone(self.get("etat.json")["cours"])
 
-    def test_screen_text_fits_the_oled(self):
-        self.assertIn("#Atelier", self.get("ecran"))
-        self.post("cours", {"id": "dahl", "etape": 0})
+    def test_wall_screen(self):
+        self.assertEqual(self.get("ecran.json"), {"cours": None, "minuteurs": []})
+        self.assertEqual(self.get("liste.json"), [{"id": "dahl", "nom": "Dahl", "univers": "quotidien", "minutes": 30, "repos": 0, "favori": False}])
+        self.post("cours", {"id": "dahl", "etape": 1})
         self.post("cours", {"minuteur": 1, "nom": "Pâtes"})
-        text = self.get("ecran")
-        self.assertTrue(text.isascii())
-        self.assertTrue(text.startswith("@0\n#0:01\nPates\n#Etape 1/2\n"))
-        rows = 0
-        for line in text.splitlines()[1:]:
-            rows = 0 if line.startswith("#") else rows + 1
-            self.assertLessEqual(len(line.lstrip("#")), 21)
-            self.assertLessEqual(rows, 4)
+        screen = self.get("ecran.json")
+        self.assertEqual(screen["cours"], {"id": "dahl", "nom": "Dahl", "pers": 2, "portion": "personnes", "etape": 1, "total": 2,
+                                           "texte": "Cuire à feu doux.", "durees": [15], "ingredients": []})
         time.sleep(1.1)
-        self.assertTrue(self.get("ecran").startswith("@1\n#C'EST PRET\n"))
-        timer = self.get("etat.json")["minuteurs"][0]
+        timer = self.get("ecran.json")["minuteurs"][0]
+        self.assertLessEqual(timer["reste"], 0)
         self.post("cours", {"arreter": timer["id"]})
-        self.assertEqual(self.get("etat.json")["minuteurs"], [])
+        self.assertEqual(self.get("ecran.json")["minuteurs"], [])
+
+    def test_recipe_sheet_follows_the_portions(self):
+        def sheet(query):
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/atelier/recette.json?{query}", timeout=5) as r:
+                return json.load(r)
+        self.assertEqual(sheet("id=dahl&pers=3")["ingredients"][0], "225 g lentilles corail")
+        for query in ("id=rien", "id=dahl&pers=99", "id=dahl&pers=x"):
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                sheet(query)
+            caught.exception.close()
 
 
 if __name__ == "__main__":

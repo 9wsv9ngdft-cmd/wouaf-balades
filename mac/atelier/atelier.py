@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""L'Atelier Végétal : le carnet de recettes de la maison, servi par le Mac aux téléphones et au petit écran de la cuisine.
+"""L'Atelier Végétal : le carnet de recettes de la maison, servi par le Mac aux téléphones et au grand écran du salon.
 
 Python seul, rien à installer, aucune sortie sur Internet. Tout le monde voit la même recette en cours et les mêmes minuteurs.
 
   GET  /atelier/               la page
   GET  /atelier/recettes.json  { recettes, carnet, favoris }
   GET  /atelier/etat.json      { version, carnet (numéro), cours: { id, etape, pers } | null, minuteurs: [{ id, nom, reste }] }
-  GET  /atelier/ecran          texte sans accents pour l'écran OLED (voir screen_text)
+  Pour l'écran Waveshare, des réponses courtes aux textes déjà mis en forme :
+  GET  /atelier/liste.json     [{ id, nom, univers, minutes, repos, niveau?, favori }]
+  GET  /atelier/recette.json?id=…&pers=…  { id, nom, …, pers, portion, ingredients: [texte], etapes: [{ texte, durees }] }
+  GET  /atelier/ecran.json     { cours: null | { id, nom, pers, portion, etape, total, texte, durees, ingredients }, minuteurs }
+                               (etape -1 = les ingrédients, remplis seulement à ce moment-là ; durees en minutes)
   POST /atelier/carnet         { recette: {…} } | { supprimer: id } | { favori: id, oui: true | false }
   POST /atelier/cours          { id, etape?, pers? } | { pas: 1 | -1 } | { fin: true }
                                | { minuteur: secondes, nom? } | { arreter: numéro }
@@ -20,12 +24,10 @@ import json
 import os
 import re
 import sys
-import textwrap
 import threading
 import time
-import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 PORT = int(os.environ.get("ATELIER_PORT", "8104"))
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,7 +42,8 @@ MAX_RECIPES = 500
 MAX_TIMERS = 8
 RINGING = 120  # un minuteur fini sonne 2 minutes au plus, puis s'efface
 IDLE = 6 * 3600  # une recette oubliée se ferme toute seule
-COLS, ROWS = 21, 4  # l'écran OLED 128 x 64, sous le titre
+DURATION = re.compile(  # la même règle que « durees » dans la page
+    r"(\d+)(?:\s?(?:-|à)\s?\d+)?\s?(?:(?:heures?|h)(?![a-zà-ü])(?:\s?(\d+)(?!\s?°|\d))?(?:\s?min)?|(min|mn|minutes?)(?![a-zà-ü]))", re.I)
 
 
 def text(value, limit, needed=True):
@@ -91,13 +94,6 @@ def clean_recipe(raw):
             step["min"] = number(item["min"], 0.1, 1440)
         recipe["etapes"].append(step)
     return recipe
-
-
-def plain(value):
-    """Le petit écran ne connaît que l'ASCII."""
-    value = value.replace("œ", "oe").replace("Œ", "OE").replace("’", "'").replace("½", "1/2").replace("¼", "1/4").replace("°", " deg")
-    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
-    return re.sub(r"\s+", " ", value).strip()
 
 
 class Workshop:
@@ -219,29 +215,50 @@ class Workshop:
             self.touched = time.monotonic()
             return self.state()
 
-    def screen_text(self):
-        """Ligne 1 : « @1 » si un minuteur sonne, sinon « @0 ». Puis, comme /ecran de Wouaf, « #Titre » = nouvel écran, et ses lignes."""
+    def catalog(self):
+        with self.lock:
+            return [{"id": r["id"], "nom": r["nom"], "univers": r["univers"], "minutes": r["minutes"], "repos": r.get("repos", 0),
+                     **({"niveau": r["niveau"]} if "niveau" in r else {}), "favori": r["id"] in self.favorites}
+                    for r in self.notebook + self.recipes]
+
+    def sheet(self, key, people):
+        with self.lock:
+            recipe = self.find(key)
+        if not recipe:
+            return None
+        people = people or recipe["pers"]
+        return {
+            **{k: recipe[k] for k in ("id", "nom", "univers", "minutes", "niveau", "repos") if k in recipe},
+            "pers": people,
+            "portion": portion(recipe, people),
+            "ingredients": [quantity(i, people / recipe["pers"]) for i in recipe["ingredients"]],
+            "etapes": [{"texte": e["texte"], "durees": durations(e)} for e in recipe["etapes"]],
+        }
+
+    def screen(self):
         with self.lock:
             state = self.state()
-            ringing = any(t["reste"] <= 0 for t in state["minuteurs"])
-            out = [f"@{int(ringing)}"]
-            recipe = self.find(state["cours"]["id"]) if state["cours"] else None
-        for timer in sorted(state["minuteurs"], key=lambda t: t["reste"])[:1]:
-            left = max(0, int(timer["reste"] + 0.99))
-            clock = f"{left // 3600}:{left // 60 % 60:02d}:{left % 60:02d}" if left >= 3600 else f"{left // 60}:{left % 60:02d}"
-            out += ["#C'EST PRET" if left == 0 else f"#{clock}", *wrap(timer["nom"])[:ROWS]]
-        if not recipe:
-            return "\n".join(out if len(out) > 1 else out + ["#Atelier", "Choisis une recette", "sur ton telephone"]) + "\n"
-        step = state["cours"]["etape"]
-        if step < 0:
-            title = "Ingredients"
-            lines = [line for item in recipe["ingredients"] for line in wrap(quantity(item, state["cours"]["pers"] / recipe["pers"]))]
-        else:
-            title = f"Etape {step + 1}/{len(recipe['etapes'])}"
-            lines = wrap(recipe["etapes"][step]["texte"])
-        for start in range(0, max(1, len(lines)), ROWS):
-            out += [f"#{title}", *lines[start:start + ROWS]]
-        return "\n".join(out) + "\n"
+            current = state["cours"]
+            if current:
+                sheet, step = self.sheet(current["id"], current["pers"]), current["etape"]
+                shown = sheet["etapes"][step] if step >= 0 else {"texte": "", "durees": []}
+                current = {**{k: sheet[k] for k in ("id", "nom", "pers", "portion")}, "etape": step, "total": len(sheet["etapes"]),
+                           **shown, "ingredients": sheet["ingredients"] if step < 0 else []}
+            return {"cours": current, "minuteurs": state["minuteurs"]}
+
+
+def plural(words, many):
+    return re.sub(r"\((s|x)\)", r"\1" if many else "", words)  # « 1 gousse », « 2 gousses »
+
+
+def portion(recipe, people):
+    return plural(recipe.get("portion", "personne(s)"), people >= 2)
+
+
+def durations(step):
+    found = [int(a) if c else int(a) * 60 + int(b or 0) for a, b, c in DURATION.findall(step["texte"])]
+    found = list(dict.fromkeys(m for m in found if 0 < m <= 1440))[:4]
+    return found or ([step["min"]] if step.get("min") else [])
 
 
 def scaled(value, ratio):
@@ -254,18 +271,22 @@ def scaled(value, ratio):
 
 
 def quantity(item, ratio):
-    parts = []
-    if item.get("q") is not None:
-        value = scaled(item["q"], ratio)
-        parts.append(f"{value:.0f}" if value >= 20 else f"{value:.2f}".rstrip("0").rstrip("."))
+    value = scaled(item.get("q") or 0, ratio)
+    parts = [] if item.get("q") is None else [readable(value)]
     if item.get("u"):
         parts.append(item["u"])
-    words = " ".join(parts + [item["nom"]])
-    return re.sub(r"\((s|x)\)", r"\1" if scaled(item.get("q") or 0, ratio) >= 2 else "", words)  # « 1 gousse », « 2 gousses »
+    return plural(" ".join(parts + [item["nom"]]), value >= 2)
 
 
-def wrap(value):
-    return textwrap.wrap(plain(value), COLS) or [""]
+def readable(value):
+    """« 1½ », « 0,2 », « 250 », comme dans la page."""
+    if value >= 20:
+        return str(int(value + 0.5))
+    whole = int(value + 0.01)
+    for part, sign in ((0.25, "¼"), (0.5, "½"), (0.75, "¾")):
+        if abs(value - whole - part) < 0.02:
+            return f"{whole or ''}{sign}"
+    return str(int(value * 10 + 0.5) / 10).removesuffix(".0").replace(".", ",")
 
 
 with open(os.path.join(HERE, "app", "index.html"), "rb") as f:
@@ -295,7 +316,8 @@ class Site(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.home():
             return self.reply(403, {"error": "maison"})
-        path = urlsplit(self.path).path
+        address = urlsplit(self.path)
+        path = address.path
         if path in ("/", "/atelier"):
             self.send_response(302)
             self.send_header("Location", "/atelier/")
@@ -305,8 +327,17 @@ class Site(BaseHTTPRequestHandler):
             return self.reply(200, workshop.all())
         if path == "/atelier/etat.json":
             return self.reply(200, workshop.state())
-        if path == "/atelier/ecran":
-            return self.send(200, "text/plain; charset=us-ascii", workshop.screen_text().encode("ascii"))
+        if path == "/atelier/ecran.json":
+            return self.reply(200, workshop.screen())
+        if path == "/atelier/liste.json":
+            return self.reply(200, workshop.catalog())
+        if path == "/atelier/recette.json":
+            wanted = parse_qs(address.query)
+            people = wanted.get("pers", ["0"])[0]
+            if not re.fullmatch(r"[0-9]|[12][0-9]|30", people):
+                return self.reply(400, {"error": "pers"})
+            sheet = workshop.sheet(wanted.get("id", [""])[0], int(people))
+            return self.reply(200, sheet) if sheet else self.reply(404, {"error": "?"})
         if path in FILES:
             name, kind = FILES[path]
             if name == "index.html":

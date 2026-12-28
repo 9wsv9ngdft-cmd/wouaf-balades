@@ -79,8 +79,6 @@ ol small{color:var(--muted);white-space:nowrap}
 .champ{display:block;margin-bottom:16px;font-weight:600}.champ input,.champ textarea{display:block;width:100%;margin-top:6px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px 13px;font-weight:400;font-size:17px}
 .champ small{font-weight:400;color:var(--muted)}
 .trois{display:grid;grid-template-columns:80px 1fr 1fr;gap:10px}
-.oled{background:#05080a;border-radius:10px;padding:10px;width:max-content;max-width:100%;overflow:auto;margin:0 0 10px;color:#7fd8ff;font:15px/1.35 ui-monospace,Menlo,monospace}
-.oled b{color:#ffd84a}
 #mot{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 104px);margin:auto;width:fit-content;max-width:420px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;z-index:20;text-align:center}
 </style>
 </head>
@@ -248,8 +246,6 @@ function durees(e) {
 }
 const portion = (r, n) => (r.portion || (n > 1 ? "personnes" : "personne")).replace(/\((s|x)\)/g, n >= 2 ? "$1" : "");
 const lignes = t => t.split("\n").map(x => x.trim()).filter(Boolean);
-function ascii(t) { return t.replace(/œ/g,"oe").replace(/’/g,"'").replace(/½/g,"1/2").replace(/¼/g,"1/4").normalize("NFD").replace(/[^\x20-\x7e]/g,""); }
-function couper(t) { const l = [""]; for (const w of ascii(t).split(/\s+/)) { let m = w; if ((l.at(-1) + " " + m).trim().length <= 21) { l[l.length - 1] = (l.at(-1) + " " + m).trim(); continue; } while (m.length > 21) { l.push(m.slice(0, 21)); m = m.slice(21); } l.push(m); } return l.filter(Boolean); }
 function ecrire(r) {
   const n = r || {nom:"", emoji:"🌱", minutes:30, pers:2, ingredients:[], etapes:[]}, mien = r && r.univers === "perso";
   document.title = "Écrire une recette"; dirty = false;
@@ -258,10 +254,8 @@ function ecrire(r) {
   <div class="trois"><label class="champ">Image<input id="fEmo" maxlength="8" value="${esc(n.emoji)}"></label><label class="champ">Minutes<input id="fMin" type="number" inputmode="numeric" min="1" max="2000" value="${n.minutes}"></label><label class="champ">Personnes<input id="fPers" type="number" inputmode="numeric" min="1" max="30" value="${n.pers}"></label></div>
   <label class="champ">Ingrédients <small>un par ligne, comme « 200 g farine »</small><textarea id="fIng" rows="8">${esc(n.ingredients.map(i => ligne(i, 1)).join("\n"))}</textarea></label>
   <label class="champ">Étapes <small>une par ligne ; « 12 min » dans la phrase crée le minuteur</small><textarea id="fEta" rows="11">${esc(n.etapes.map(e => e.texte + (e.min && !lisEtape(e.texte).min ? ` (${duree(e.min)})` : "")).join("\n"))}</textarea></label>
-  <h3>Sur le petit écran</h3><p class="note" style="margin:4px 0 10px">Une étape courte tient sur une seule page.</p><div id="apercu"></div></main>`;
-  const voir = () => $("#apercu").innerHTML = lignes($("#fEta").value).slice(0, 40).map((t, k, a) => { const l = couper(lisEtape(t).texte), p = Math.ceil(l.length / 4) || 1; return `<pre class="oled"><b>Etape ${k + 1}/${a.length}</b>${p > 1 ? "  (" + p + " pages)" : ""}\n${esc(l.slice(0, 4).map(x => x.padEnd(21)).join("\n"))}</pre>`; }).join("");
-  voir(); $("#page main").oninput = () => { dirty = true; voir(); };
-  const sortie = () => mien ? "#/recette/" + encodeURIComponent(r.id) : "#/";
+</main>`;
+  $("#page main").oninput = () => { dirty = true; };
   $("#annul").onclick = e => { if (dirty && !e.target.dataset.sur) { e.target.dataset.sur = 1; e.target.textContent = "Toucher encore pour tout perdre"; return; } location.hash = r ? "#/recette/" + encodeURIComponent(r.id) : "#/"; };
   $("#garde").onclick = async e => {
     const rec = {...(mien && {id:r.id}), nom:$("#fNom").value.trim(), emoji:$("#fEmo").value.trim(), minutes:+$("#fMin").value, pers:+$("#fPers").value, ingredients:lignes($("#fIng").value).map(lisIngredient), etapes:lignes($("#fEta").value).map(lisEtape)};
