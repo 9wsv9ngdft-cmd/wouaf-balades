@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PS4">
+<meta name="theme-color" content="#e9edf4" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#10141d" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<title>PS4</title>
+<style>
+:root{color-scheme:light dark;--bg:#e9edf4;--ink:#161c2a;--muted:#4f5a70;--card:#fff;--pad:#26304a;--stop:#c8322b;--glow:#2f7cf6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141d;--ink:#eef2fa;--muted:#aeb8cc;--card:#1b2231;--pad:#3a4766}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);overscroll-behavior:none}
+body{color:var(--ink);font:17px/1.35 ui-rounded,-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{min-height:100dvh;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:18px;
+  padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px)}
+.etat{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:20px 0}
+.manette{width:min(62vw,240px);margin-bottom:18px;color:var(--pad);transition:opacity .5s}
+.manette .lum{fill:#8892a6;transition:fill .5s}
+.allumee .lum{fill:var(--glow);animation:respire 2.6s ease-in-out infinite}
+.veille .lum{fill:#e08a1e}
+.absente .manette,.perdu .manette{opacity:.45}
+.joue .manette{animation:joue 1.7s ease-in-out infinite}
+@keyframes respire{50%{opacity:.45}}
+@keyframes joue{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-4px)}}
+h1{font-size:30px;line-height:1.15;margin:0;text-wrap:balance}
+#depuis,#jeudepuis{margin:0;color:var(--muted);font-size:18px}
+#jeu{margin:14px 0 0;font-size:24px;font-weight:700;line-height:1.2;text-wrap:balance}
+#stop{font:700 24px/1 ui-rounded,-apple-system,system-ui,sans-serif;width:100%;height:84px;border:0;border-radius:26px;background:var(--stop);color:#fff}
+#stop:disabled{background:var(--card);color:var(--muted)}
+#note{margin:-6px 0 0;text-align:center;color:var(--muted);font-size:15px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app">
+  <section class="etat" aria-live="polite">
+    <svg class="manette" viewBox="0 0 240 150" aria-hidden="true">
+      <path fill="currentColor" d="M58 22c-22 0-32 14-38 40L8 114c-4 19 5 30 18 30 11 0 18-7 25-18l13-21h112l13 21c7 11 14 18 25 18 13 0 22-11 18-30l-12-52c-6-26-16-40-38-40z"/>
+      <rect class="lum" x="88" y="14" width="64" height="9" rx="4.5"/>
+      <rect x="86" y="32" width="68" height="36" rx="7" fill="#fff" opacity=".16"/>
+      <g fill="#fff" opacity=".85"><rect x="51" y="42" width="10" height="32" rx="3"/><rect x="40" y="53" width="32" height="10" rx="3"/></g>
+      <g fill="none" stroke-width="3.4"><path stroke="#5fd3a8" d="m184 36 7 12h-14z"/><circle stroke="#ff8a86" cx="202" cy="59" r="6.4"/><path stroke="#8fb6ff" d="m178.500 76.500 11 11m0-11-11 11"/><rect stroke="#f3a5dc" x="160" y="53" width="12" height="12"/></g>
+      <g fill="#fff" opacity=".28"><circle cx="86" cy="87" r="14"/><circle cx="154" cy="87" r="14"/></g>
+    </svg>
+    <h1 id="titre">Je cherche la PS4…</h1>
+    <p id="depuis"></p>
+    <p id="jeu" hidden></p>
+    <p id="jeudepuis" hidden></p>
+  </section>
+  <button id="stop" disabled>Stop</button>
+  <p id="note">Bouton pas encore relié à la box</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+// ces applis ne sont pas des jeux
+const APPS = /netflix|youtube|prime video|disney|twitch|spotify|molotov|crunchyroll|navigateur|browser|lecteur|media player|playstation store|mycanal|deezer|\bplex\b|\btv\b/i;
+let version;
+
+function temps(s) {
+  const m = Math.floor(s / 60), h = Math.floor(m / 60), j = Math.floor(h / 24);
+  if (m < 1) return "moins d’une minute";
+  if (h < 1) return m + " min";
+  if (j < 1) return h + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : "");
+  return j + (j > 1 ? " jours" : " jour");
+}
+const depuis = (s, sur) => "depuis " + (sur ? "" : "au moins ") + temps(s);
+function met(id, texte) { $(id).hidden = !texte; if ($(id).textContent !== texte) $(id).textContent = texte; }
+
+function montre(e) {
+  const on = e.etat === "allumee", jeu = on && e.jeu, appli = jeu && APPS.test(jeu);
+  $("app").className = (e.etat || "perdu") + (jeu && !appli ? " joue" : "");
+  met("titre", { allumee: "PS4 allumée", veille: "PS4 en veille", absente: "PS4 éteinte ou hors du Wi-Fi" }[e.etat] || "Je cherche la PS4…");
+  met("depuis", e.etat ? depuis(e.depuis, e.sur) : "");
+  met("jeu", !on ? "" : !jeu ? "Aucun jeu ouvert" : appli ? "Regarde " + jeu : "Joue à " + jeu);
+  // le jeu ouvert dès l'allumage : inutile de répéter la même durée
+  met("jeudepuis", jeu && temps(e.jeu_depuis) !== temps(e.depuis) ? depuis(e.jeu_depuis, e.jeu_sur) : "");
+}
+
+async function regarde() {
+  try {
+    const r = await fetch("etat.json", { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw 0;
+    const e = await r.json();
+    if (version && e.v !== version) return location.reload();
+    version = e.v;
+    montre(e);
+  } catch {
+    $("app").className = "perdu";
+    met("titre", "Le Mac ne répond pas");
+    met("depuis", "Es-tu sur le Wi-Fi de la maison ?");
+    met("jeu", ""); met("jeudepuis", "");
+  }
+}
+async function boucle() { if (!document.hidden) await regarde(); setTimeout(boucle, 5000); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) regarde(); });
+boucle();
+</script>
+</body>
+</html>

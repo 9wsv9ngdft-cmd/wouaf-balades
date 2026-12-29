@@ -1202,3 +1202,9 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   Maison : cuisine en bas à droite, machine à laver montée à l'étage, chambre sous le toit ; feu, couvercle, vapeur et four s'animent (`rc_tic`) si `rc_cuit` : recette ouverte et du mouvement depuis moins de 90 min, ou un minuteur (une recette oubliée s'éteint).
   Toucher la cuisine = la recette en cours, sinon la liste ; 5e panne = les recettes du Mac (bit 16). Tuile « Cuisine » dans la rangée du haut, à la place de Musique et Avions (qui ont leur onglet). Images : `tableau/scenes/`, JPEG en **yuvj420p** (l'écran ne lit pas le 4:4:4).
 - Test : `tests/brief.test.mjs`.
+
+## 🎮 Page « PS4 » (29/12, demandé par Eric)
+- Rien de commun avec Wouaf. `mac/ps4/` : page servie par le Mac (port 8106, service `fr.maison.ps4`, `sh mac/ps4/installer.sh`), Wi-Fi de la maison seulement. La PS4 répond d'elle-même (UDP 987, sans mot de passe) :
+  allumée / en veille / absente, depuis quand, jeu ouvert (`/etat.json`). Seule la session en cours est gardée, pas d'historique. La première PS4 vue est retenue (`~/.ps4/console.txt`, jamais dans le dépôt : il est public).
+- Bouton **Stop / Remettre le Wi-Fi** : grisé tant que la commande de la box (SFR Box 8, WiFi › Filtrage MAC, mode « refusés », jamais « autorisés ») n'est pas trouvée. Mot de passe de la box : tapé par Eric sur le Mac, jamais ici.
+- Test : `python3 mac/ps4/tests/essai.py` (fausse PS4).
