@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maison">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#18223a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<title>Maison</title>
+<style>
+/* Une maison le soir : chaque appli est une fenêtre, allumée quand l'appli répond. Les nuages ont besoin d'Internet. */
+:root{color-scheme:dark;--ciel:#18223a;--ciel2:#3b4a6e;--mur:#efe3cf;--toit:#a4503c;--toit2:#874030;--encre:#2b2620;
+  --allume:#ffd98a;--eteint:#59637b;--herbe:#33513f;--nuage:#e9edf6}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--ciel)}
+body{margin:0;min-height:100vh;min-height:100dvh;color:#f6f2ea;font:16px/1.25 ui-rounded,-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;
+  background:linear-gradient(var(--ciel),var(--ciel2));display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 14px) 0 0}
+h1{font-size:26px;margin:0}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tout{width:100%;max-width:520px;margin:0 auto;padding:0 14px;flex:1;display:flex;flex-direction:column}
+.haut{display:flex;align-items:baseline;gap:10px;padding:0 4px}
+#dit{font-size:14px;color:#d5dbea}
+h2{font-size:14px;font-weight:500;margin:14px 4px 8px;color:#d5dbea}
+#nuages{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#nuages a{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:8px 12px;border-radius:28px;background:var(--nuage);color:#232c40;font-weight:650}
+#nuages .e{font-size:25px;line-height:1}
+.toit{height:74px;margin:22px -8px 0;background:var(--toit);clip-path:polygon(17% 0,83% 0,100% 100%,0 100%);
+  background-image:repeating-linear-gradient(transparent 0 15px,var(--toit2) 15px 17px)}
+.mur{flex:1;background:var(--mur);color:var(--encre);padding:16px 12px 20px;margin:0 6px}
+#fenetres{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px}
+#fenetres a{display:block;text-align:center;min-width:0}
+.vitre{position:relative;display:flex;align-items:center;justify-content:center;height:74px;border:5px solid #fffaf0;border-radius:12px 12px 4px 4px;
+  box-shadow:0 4px 0 #cdbb9b;font-size:38px;line-height:1;background:var(--allume);transition:background .5s}
+#fenetres b{display:block;margin-top:10px;font-size:15px;line-height:1.15}
+small{display:block;font-size:13px;line-height:1.2;margin-top:2px;color:#5f5546}
+a:active .vitre,#nuages a:active{transform:scale(.96)}
+.non .vitre{background:var(--eteint)}
+.non .e{opacity:.45}
+#nuages .non{background:#8b95ab}
+.sol{height:calc(env(safe-area-inset-bottom) + 18px);background:var(--herbe)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="tout">
+  <div class="haut"><h1>Maison</h1><div id="dit" role="status">J'ouvre les volets…</div></div>
+  <div id="cadreNuages"><h2>Ces applis ont besoin d'Internet</h2><nav id="nuages" aria-label="Applis par Internet"></nav></div>
+  <div class="toit" aria-hidden="true"></div>
+  <div class="mur"><nav id="fenetres" aria-label="Applis de la maison"></nav></div>
+</div>
+<div class="sol"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let version = null, applis = [], dessin = "";
+
+function el(genre, texte, classe) {
+  const e = document.createElement(genre);
+  if (texte) e.textContent = texte;
+  if (classe) e.className = classe;
+  return e;
+}
+const adresse = u => u.replace("{mac}", location.hostname);
+function bouton(a) {
+  const l = el("a"), e = el("span", a.emoji, "e");
+  l.href = adresse(a.url);
+  l.dataset.id = a.id;
+  e.setAttribute("aria-hidden", "true");
+  if (a.internet) { l.append(e, el("span", a.nom)); return l; }
+  const v = el("span", "", "vitre");
+  v.append(e);
+  l.append(v, el("b", a.nom), el("small", a.note || ""));
+  l.dataset.note = a.note || "";
+  return l;
+}
+async function lire(adresse, ms) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(adresse, { cache: "no-store", signal: c.signal });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+async function rafraichir() {
+  try {
+    const d = await lire("applis.json", 6000);
+    // nouvelle version de la page : l'icône la prend toute seule
+    if (version && d.version !== version) return location.reload();
+    version = d.version;
+    if (JSON.stringify(d.applis) !== dessin) {
+      dessin = JSON.stringify(d.applis);
+      applis = d.applis;
+      $("fenetres").replaceChildren(...applis.filter(a => !a.internet).map(bouton));
+      $("nuages").replaceChildren(...applis.filter(a => a.internet).map(bouton));
+      $("cadreNuages").hidden = !applis.some(a => a.internet);
+    }
+    const etat = await lire("etat.json", 9000);
+    let muets = 0;
+    document.querySelectorAll("a[data-id]").forEach(l => {
+      const non = etat[l.dataset.id] === false;
+      l.classList.toggle("non", non);
+      // une appli peut avoir deux adresses : on ouvre celle qui répond
+      if (etat[l.dataset.id]) l.href = adresse(etat[l.dataset.id]);
+      const s = l.querySelector("small");
+      if (s) { s.textContent = non ? "Ne répond pas" : l.dataset.note; muets += non; }
+    });
+    $("dit").textContent = muets ? muets + (muets > 1 ? " applis ne répondent pas" : " appli ne répond pas") : "Tout répond";
+  } catch (e) {
+    $("dit").textContent = "Le Mac ne répond pas. Es-tu sur le Wi-Fi de la maison ?";
+  }
+}
+rafraichir();
+setInterval(() => { if (!document.hidden) rafraichir(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) rafraichir(); });
+addEventListener("pageshow", e => { if (e.persisted) rafraichir(); });
+</script>
+</body>
+</html>
