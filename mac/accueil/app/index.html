@@ -69,10 +69,14 @@ function el(genre, texte, classe) {
   return e;
 }
 const adresse = u => u.replace("{mac}", location.hostname);
+// Page ouverte par Tailscale (adresse 100.64 à 100.127, ou nom sans .local) : seules les applis du Mac suivent
+const h = location.hostname, cent = /^100\.(\d+)\./.exec(h);
+const dehors = cent ? cent[1] >= 64 && cent[1] < 128 : h.endsWith(".ts.net") || (!h.includes(".") && h !== "localhost");
+const reste = a => dehors && !a.internet && !a.url.includes("{mac}");
 function bouton(a) {
   const l = el("a"), e = el("span", a.emoji, "e");
-  l.href = adresse(a.url);
-  l.dataset.id = a.id;
+  if (reste(a)) { l.className = "non"; l.setAttribute("aria-disabled", "true"); a = { ...a, note: "À la maison" }; }
+  else { l.href = adresse(a.url); l.dataset.id = a.id; }
   e.setAttribute("aria-hidden", "true");
   if (a.internet) { l.append(e, el("span", a.nom)); return l; }
   const v = el("span", "", "vitre");
@@ -112,9 +116,9 @@ async function rafraichir() {
       const s = l.querySelector("small");
       if (s) { s.textContent = non ? "Ne répond pas" : l.dataset.note; muets += non; }
     });
-    $("dit").textContent = muets ? muets + (muets > 1 ? " applis ne répondent pas" : " appli ne répond pas") : "Tout répond";
+    $("dit").textContent = muets ? muets + (muets > 1 ? " applis ne répondent pas" : " appli ne répond pas") : "Tout répond" + (dehors ? ", par Tailscale" : "");
   } catch (e) {
-    $("dit").textContent = "Le Mac ne répond pas. Es-tu sur le Wi-Fi de la maison ?";
+    $("dit").textContent = "Le Mac ne répond pas. " + (dehors ? "Tailscale est-il allumé ?" : "Es-tu sur le Wi-Fi de la maison ?");
   }
 }
 rafraichir();
