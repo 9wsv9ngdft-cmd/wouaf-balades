@@ -108,10 +108,10 @@ function bouton() {
   b.className = coupe ? "remettre" : "";
   b.textContent = occupe ? (coupe ? "Je remets…" : "Je coupe…") : coupe ? "Remettre le Wi-Fi" : "Stop";
   met("note", message || (!w ? "Bouton pas encore relié à la box"
-    : occupe ? "Le Wi-Fi de la maison peut sauter un court moment"
+    : occupe ? "Le Wi-Fi de la maison revient dans une minute"
     // Stop vient d'être touché : la console met quelques secondes à disparaître
     : coupe && dernier.etat !== "absente" && !(w.depuis !== null && w.depuis < 90) ? "Wi-Fi coupé, mais elle répond encore : sans doute par le câble"
-    : coupe ? "" : "Coupe seulement le Wi-Fi de la PS4"));
+    : "Le Wi-Fi de toute la maison saute environ une minute"));
 }
 
 async function ordre(quoi, code) {
