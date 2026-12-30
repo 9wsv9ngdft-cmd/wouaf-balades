@@ -52,7 +52,7 @@ class Session:
         self.xsrf = None
         code, _ = self.call("GET", "/index.html", auth="Digest " + token(nonce, user, password))
         if code in (401, 403):
-            raise Refus("La box refuse l’identifiant ou le mot de passe.")
+            raise Refus("La box refuse l’identifiant ou le mot de passe." if code == 401 else "La box refuse la connexion (403) : trop d’essais, ou quelqu’un y est déjà connecté.")
         if code != 200 or not self.xsrf:
             raise Souci("La box n’a pas répondu comme prévu.")
 
