@@ -1,0 +1,373 @@
+# 🌿 La base low-tech sur l'écran 7 pouces : page p_lowtech, numéro 14.
+# Fabriqué par le projet « Low tech » (fabriquer-lowtech.py, à partir de projets.json), puis deux retouches ici, à refaire si on le refabrique :
+# les textes en tableaux constants (V0…, P : rien sur la pile de l'ESP32), et le doigt qui glisse n'appuie pas sur la carte dessous.
+# Pour l'ajouter, dans ecran-brief.yaml :  packages: { lowtech: !include lowtech.yaml }
+# Entrée : la tuile « Low-tech », en bas de l'onglet Tuiles. L'accueil ne change pas. Tout est dans l'écran : marche sans Internet.
+font:
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: ico_lt
+    size: 44
+    bpp: 4
+    glyphs: ["\U000F032A"]
+
+globals:
+  - { id: lt_p, type: int, initial_value: "-1" }          # projet ouvert, -1 = la liste
+  - { id: lt_page, type: int, initial_value: "0" }       # page de la liste
+  - id: lt_e                                              # où on en est dans chaque projet, gardé après une coupure
+    type: int[26]
+    restore_value: true
+
+script:
+  - id: lt_ouvrir
+    parameters: { p: int }
+    then:
+      - lambda: id(lt_p) = p;
+      - script.execute: lt_dessiner
+  - id: lt_tourner
+    parameters: { sens: int }
+    then:
+      - lambda: |-
+          static const int N[] = { 12, 12, 10, 10, 11, 11, 12, 13, 11, 11, 10, 10, 9, 11, 13, 13, 12, 10, 11, 12, 12, 11, 13, 12, 13, 12 };
+          if (id(lt_p) < 0) { id(lt_page) = std::clamp(id(lt_page) + sens, 0, 3); id(lt_dessiner).execute(); return; }
+          int &e = id(lt_e)[id(lt_p)];
+          // après la dernière vue, retour à la liste ; le projet reste marqué « fait »
+          if (e + sens >= N[id(lt_p)]) id(lt_p) = -1;
+          else e = std::max(0, e + sens);
+      - script.execute: lt_dessiner
+  - id: lt_dessiner
+    then:
+      - lambda: |-
+          struct Vue { const char *t, *x; };
+          struct Projet { const char *nom, *sous; const Vue *v; int n; };
+          static constexpr Vue V0[] = {{"En bref", "Trouver les fuites d'air froid et les boucher, pièce par pièce. C'est souvent le geste le moins cher pour avoir plus chaud.\n\nFacile, Un après-midi, environ 40 € (estimation)."}, {"Ce qu'il te faut", "À acheter : Bâtons d'encens ; Ruban de masquage ; 2 x Joint adhésif, 6 m ; Bas de porte à brosse ; Cartouche de mastic acrylique ; Pistolet à mastic.\nÀ trouver chez toi : Un mètre ; Un chiffon et de l'alcool ménager ; Un briquet."}, {"1. Choisis le bon jour", "Attends un jour froid et venteux : les fuites se voient mieux. Ferme portes et fenêtres. Éteins le poêle ou la cheminée s'il y en a, et attends qu'ils soient froids."}, {"2. Repère les fuites", "Passe lentement l'encens allumé le long des fenêtres, des portes, des plinthes et des tuyaux. Reste loin des rideaux. Si la fumée file sur le côté, il y a une fuite : colle un bout de ruban à cet endroit."}, {"3. Fais la liste", "Classe tes repères du plus gros trou au plus petit. On commence toujours par les gros. N'oublie pas la trappe des combles et le dessous des portes vers l'extérieur."}, {"4. Ne bouche jamais ceci", "Laisse libres les grilles d'aération, les entrées d'air en haut des fenêtres et la bouche de la VMC. Ne touche pas aux arrivées d'air d'une chaudière, d'un poêle ou d'une gazinière : les boucher peut provoquer une intoxication au monoxyde de carbone."}, {"5. Pose les joints de fenêtre", "Mesure l'espace entre le cadre et le battant pour choisir l'épaisseur. Nettoie à l'alcool et laisse sécher. Colle le joint sans l'étirer, en coupant net dans les angles. La fenêtre doit fermer sans forcer."}, {"6. Traite le bas des portes", "Mesure la largeur, coupe le bas de porte à brosse et visse-le ou colle-le. La brosse doit frôler le sol. Pour une porte peu utilisée, un boudin en tissu suffit."}, {"7. Bouche les fentes fixes", "Applique un cordon de mastic le long des plinthes et autour des tuyaux. Lisse-le avec un doigt mouillé et laisse sécher le temps indiqué sur la cartouche. Près d'un conduit chaud, n'utilise ni mousse ni mastic ordinaire."}, {"8. Contrôle le résultat", "Repasse l'encens aux mêmes endroits. La fumée doit monter droit. Retire tes rubans au fur et à mesure et recommence là où ça souffle encore."}, {"9. Continue d'aérer", "Une maison plus étanche garde aussi l'humidité. Ouvre en grand 5 à 10 minutes par jour. L'alerte aération te dira si l'air devient trop humide."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V1[] = {{"En bref", "Une caisse très isolée qui finit la cuisson toute seule. Tu fais bouillir, tu ranges la cocotte dedans, tu éteins le feu.\n\nTrès facile, 1 h, environ 12 € (estimation)."}, {"Ce qu'il te faut", "À acheter : Thermomètre de cuisine.\nÀ trouver chez toi : Une cocotte avec un couvercle qui ferme bien ; Une caisse ou un gros carton plus grand que la cocotte ; De vieilles couvertures ou une couette, de quoi remplir 10 cm partout ; Un coussin épais pour le dessus."}, {"1. Choisis la caisse", "Pose la cocotte au milieu de la caisse. Il faut garder au moins 10 cm libres tout autour, dessous et dessus."}, {"2. Isole le fond et les côtés", "Tasse les couvertures au fond, puis autour de la cocotte, pour former un nid à sa forme. N'utilise ni polystyrène ni plastique contre une cocotte brûlante : ils peuvent fondre."}, {"3. Prépare le couvercle", "Le coussin doit couvrir toute la cocotte et toucher les bords. C'est par le haut que la chaleur s'échappe le plus."}, {"4. Fais bouillir", "Commence par un plat avec du liquide : riz, soupe, ragoût. Remplis la cocotte aux trois quarts. Porte à gros bouillons, puis laisse bouillir 10 minutes. C'est un point de départ : il faut entre 5 et 30 minutes selon le plat, les gros morceaux demandant plus."}, {"5. Range et attends", "Éteins le feu. Sans ouvrir le couvercle, pose vite la cocotte dans son nid et couvre avec le coussin. Laisse 1 h pour du riz, environ 3 h pour un ragoût. N'ouvre pas pour regarder."}, {"6. Contrôle la température", "À la sortie, plante le thermomètre au milieu. Il faut plus de 63 °C. En dessous, refais bouillir avant de manger. Vérifie aussi que c'est bien cuit : la viande hachée et la volaille doivent l'être jusqu'au cœur."}, {"7. Attention aux haricots rouges", "Mal cuits, ils sont toxiques. Trempe-les au moins 5 heures, jette l'eau, puis fais-les bouillir fort au moins 10 minutes avant de les mettre dans la caisse. En boîte, ils sont déjà cuits."}, {"8. Ne garde pas au tiède", "Mange tout de suite. Mets les restes au réfrigérateur dans les deux heures. La marmite sert à cuire, pas à conserver."}, {"9. Note tes temps", "Écris dans les notes ce qui a marché : quel plat, combien de minutes de feu, combien d'heures dans la caisse. Après trois ou quatre plats, tu auras ton propre tableau."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V2[] = {{"En bref", "Un rideau épais qui couvre bien la fenêtre la nuit, quand la vitre est l'endroit le plus froid du mur.\n\nFacile, 2 à 3 h, environ 60 € (estimation)."}, {"Ce qu'il te faut", "À acheter : 2 x Tissu épais, environ 3 m ; Velcro à coudre et à coller, 5 m.\nÀ trouver chez toi : Une vieille couverture pour l'intérieur ; Un mètre, des épingles et des ciseaux ; Une machine à coudre, ou aiguille et patience."}, {"1. Mesure la fenêtre", "Mesure la largeur et la hauteur du cadre. Ajoute 10 cm de chaque côté, 10 cm en haut, et descends jusqu'au rebord ou au sol. Note le tout."}, {"2. Vérifie le radiateur", "Si un radiateur est sous la fenêtre, arrête le rideau juste au-dessus. Un rideau devant le radiateur envoie la chaleur vers la vitre. Devant un convecteur électrique, c'est aussi un risque d'incendie."}, {"3. Coupe les tissus", "Coupe le tissu épais et la doublure aux mesures, plus 2 cm de couture de chaque côté. Coupe la couverture sans marge : elle ira entre les deux."}, {"4. Couds l'enveloppe", "Mets les deux tissus endroit contre endroit. Couds trois côtés, retourne, glisse la couverture à plat et ferme le quatrième côté. Fais quelques points au milieu pour qu'elle ne glisse pas."}, {"5. Pose le velcro", "Couds la partie douce sur le haut et les deux côtés du rideau. Nettoie le mur ou le cadre, colle la partie qui gratte et appuie fort. Laisse la colle prendre le temps indiqué avant d'accrocher."}, {"6. Accroche et cherche les fuites", "Ferme le rideau le soir. Passe la main sur les bords : l'air froid ne doit pas couler sur les côtés. Ajoute du velcro là où il baille."}, {"7. Ouvre chaque matin", "La vitre devient plus froide derrière le rideau et de la buée peut s'y former. Ouvre tous les matins, essuie s'il le faut et aère. Le soleil d'hiver doit pouvoir entrer."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V3[] = {{"En bref", "Du papier bulle collé à l'eau sur une vitre froide. Il emprisonne de l'air et la fenêtre perd moins de chaleur. À garder pour une fenêtre par laquelle personne ne regarde.\n\nTrès facile, 30 min, environ 8 € (estimation)."}, {"Ce qu'il te faut", "À acheter : Papier bulle à grosses bulles, 5 m.\nÀ trouver chez toi : Une paire de ciseaux et un mètre ; Un vaporisateur d'eau."}, {"1. Choisis la fenêtre", "Prends une fenêtre froide, plutôt en simple vitrage, dont tu n'as pas besoin de voir l'extérieur : bureau, escalier, buanderie. La lumière passe, mais la vue devient floue."}, {"2. Nettoie la vitre", "Lave et essuie le verre. La poussière et le gras empêchent les bulles de tenir."}, {"3. Mesure et coupe", "Mesure la vitre, pas le cadre. Coupe le papier bulle juste à cette taille, sans boucher la petite grille d'aération du haut de la fenêtre s'il y en a une."}, {"4. Mouille le verre", "Vaporise de l'eau partout sur la vitre. Il faut un film d'eau, pas des coulures."}, {"5. Pose les bulles", "Colle le côté des bulles contre le verre encore mouillé. Lisse avec la main, du milieu vers les bords."}, {"6. Consolide si besoin", "Si un coin se décolle en séchant, ajoute un petit bout de double face. Deux couches isolent un peu plus, mais coupent davantage la vue."}, {"7. Range au printemps", "Décolle en partant d'un coin : cela ne laisse pas de trace. Numérote chaque morceau pour le remettre l'hiver suivant."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V4[] = {{"En bref", "La trappe est souvent un simple panneau de bois : l'air chaud monte et s'échappe. On l'isole et on la rend étanche.\n\nMoyen, 2 h, environ 55 € (estimation)."}, {"Ce qu'il te faut", "À acheter : Panneau isolant rigide, 5 cm ; Joint adhésif, 6 m ; 2 x Petit verrou ou crochet ; Colle pour panneau ; Lunettes de protection ; Masques FFP2 ; Lampe frontale.\nÀ trouver chez toi : Un escabeau stable et des gants ; Un mètre et une scie ou un cutter."}, {"1. Prépare l'accès", "Pose l'escabeau sur un sol plat et demande à quelqu'un de le tenir. Mets le masque, les gants et les lunettes : il y a de la poussière et de vieilles fibres là-haut."}, {"2. Regarde avant de toucher", "Ne marche que sur les solives, jamais entre elles : le plafond peut céder. Repère les fils électriques. Si la maison date d'avant 1997 et que tu vois un isolant ou des plaques suspects, ne les touche pas : fais vérifier l'amiante."}, {"3. Mesure et coupe", "Mesure le dessus de la trappe. Coupe le panneau 1 cm plus petit sur chaque bord, pour que la trappe se ferme sans frotter."}, {"4. Fixe l'isolant", "Colle ou visse le panneau sur la face côté combles. Vérifie que les vis ne traversent pas la trappe. Laisse sécher à plat."}, {"5. Pose le joint", "Nettoie le cadre où repose la trappe. Colle le joint mousse sur tout le tour, sans trou dans les angles."}, {"6. Serre la trappe", "Ajoute les deux verrous pour que la trappe écrase le joint. Sans serrage, l'air continue de passer."}, {"7. Teste", "Un jour froid, passe un bâton d'encens autour de la trappe fermée. La fumée doit monter droit. Sinon, resserre ou double le joint."}, {"8. Regarde la suite", "Note l'épaisseur d'isolant dans le reste des combles. S'il y en a peu, c'est un chantier plus gros, mais très utile. Un conseiller France Rénov' peut te renseigner gratuitement avant tout achat."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V5[] = {{"En bref", "Un seau fermé où les restes fermentent en cuisine, même la viande et les plats cuits que le compost n'aime pas.\n\nFacile, 1 h pour le fabriquer, environ 39 € (estimation)."}, {"Ce qu'il te faut", "À acheter : 2 x Seau de 15 à 20 litres avec couvercle ; Petit robinet à visser ; Activateur bokashi, 1 kg.\nÀ trouver chez toi : Une perceuse ; Une assiette pour tasser."}, {"1. Perce le seau du haut", "Fais une vingtaine de trous de 5 mm dans le fond d'un des deux seaux. Le jus coulera par là."}, {"2. Pose le robinet", "Perce le deuxième seau à 2 cm du fond, visse le robinet avec son joint, puis teste avec de l'eau. Il ne doit pas goutter."}, {"3. Emboîte", "Glisse le seau percé dans l'autre. Il doit rester de la place en bas pour le jus. Vérifie que le couvercle ferme bien."}, {"4. Fais la première couche", "Saupoudre une fine couche d'activateur au fond. Ajoute environ 5 cm de restes coupés en petits morceaux."}, {"5. Tasse et recouvre", "Presse avec l'assiette pour chasser l'air, saupoudre encore d'activateur et ferme. Recommence à chaque ajout. Évite les liquides et les gros os."}, {"6. Tire le jus", "Ouvre le robinet tous les 2 à 3 jours. Dilue ce jus dans 100 fois son volume d'eau avant d'arroser le jardin : une cuillère à soupe dans un litre et demi."}, {"7. Laisse fermenter", "Quand le seau est plein, ferme-le 2 semaines sans l'ouvrir, entre 15 et 25 °C. Un voile blanc et une odeur aigre sont normaux. Du noir ou une odeur de pourri : c'est raté."}, {"8. Rends-le à la terre", "Enterre le contenu sous une vingtaine de centimètres de terre, loin des racines, ou mets-le au milieu du compost. Recouvre bien, à cause des animaux. Attends quelques semaines avant de planter là."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V6[] = {{"En bref", "La lactofermentation garde les légumes des mois, seulement avec du sel. Pas de cuisson, pas de frigo pour la mise en route.\n\nFacile, 45 min, puis 4 semaines, environ 22 € (estimation)."}, {"Ce qu'il te faut", "À acheter : 2 x Bocal d'un litre à joint caoutchouc ; Sachet de sel non iodé ; Balance de cuisine.\nÀ trouver chez toi : 1 kg de chou, carottes ou betteraves bien frais ; Un couteau ou une râpe, et un saladier ; Un petit poids propre qui entre dans le bocal."}, {"1. Lave tout", "Lave les bocaux, les joints et tes mains au savon, puis laisse sécher à l'air. Rince les légumes à l'eau claire. Garde une belle feuille de chou."}, {"2. Râpe et pèse", "Râpe ou coupe très fin. Pèse les légumes une fois préparés : le sel dépend de ce poids."}, {"3. Ajoute le sel", "Compte 10 à 15 g de sel par kilo de légumes. Prends un sel sans iode. N'en mets pas moins : c'est lui qui protège le bocal."}, {"4. Masse", "Malaxe 5 à 10 minutes, jusqu'à ce que les légumes rendent beaucoup de jus."}, {"5. Remplis et tasse", "Tasse par petites couches pour chasser l'air. Laisse 2 à 3 cm libres en haut. Le jus doit recouvrir les légumes. S'il en manque, ajoute de l'eau à 30 g de sel par litre."}, {"6. Garde les légumes sous le jus", "Pose la feuille de chou, puis le poids. Tout ce qui dépasse à l'air peut moisir. Ferme le bocal."}, {"7. Laisse travailler", "Mets une assiette dessous, car du jus peut déborder : c'est normal. Garde entre 18 et 22 °C, à l'ombre, pendant 4 semaines. N'ouvre pas."}, {"8. Descends au frais", "Range ensuite les bocaux dans l'endroit le plus frais de la maison. Une fois ouvert, un bocal va au réfrigérateur."}, {"9. Regarde avant de goûter", "Une odeur acide est normale. Si tu vois de la moisissure colorée, si c'est gluant ou si l'odeur est repoussante, jette tout sans goûter."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V7[] = {{"En bref", "Des vers transforment les épluchures en terreau et en engrais liquide. Il aime l'ombre, donc ton terrain lui va bien.\n\nFacile, 2 h, environ 54 € (estimation)."}, {"Ce qu'il te faut", "À acheter : 3 x Bac plastique opaque empilable, 20 litres ; Petit robinet à visser ; Vers de compost, 500 g.\nÀ trouver chez toi : Une perceuse ; Du carton brun, du papier journal et un vaporisateur ; Deux briques ou cales."}, {"1. Trouve la place", "Il faut de l'ombre et entre 15 et 25 °C. Au jardin l'été, à l'abri ; dedans ou au garage l'hiver, car les vers craignent le gel."}, {"2. Prépare le bac du bas", "Il ne sert qu'à recevoir le jus. Perce un trou près du fond, visse le robinet et teste avec de l'eau."}, {"3. Perce les deux autres bacs", "Fais une trentaine de trous de 5 mm dans leur fond : les vers montent par là. Ajoute une ligne de petits trous en haut, pour l'air."}, {"4. Monte la tour", "Pose le bac du bas sur les briques, puis un bac percé dessus. Garde le troisième pour plus tard. Ferme avec un couvercle."}, {"5. Fais la litière", "Déchire du carton et du journal, humidifie comme une éponge essorée et mets-en 10 cm. Ajoute une poignée de marc de café et une de terre."}, {"6. Installe les vers", "Dépose-les sur la litière avec leur terreau, sans mélanger. Recouvre d'un carton humide et ferme. Attends 24 à 36 heures avant de les nourrir."}, {"7. Nourris peu à peu", "Mets de petites épluchures sous le carton, avec autant de carton sec. Pas de viande, de poisson, de laitage ni de gras. Évite l'ail, l'oignon et les agrumes."}, {"8. Surveille", "Ça sent mauvais : arrête de nourrir, ajoute du carton et aère. C'est sec : vaporise. Laisse le robinet s'écouler souvent, pour que les vers ne se noient pas."}, {"9. Sers-toi du jus", "Dilue 1 part de jus dans 9 parts d'eau et arrose le pied des plantes, pas les légumes qu'on mange crus."}, {"10. Récolte", "Quand le bac est plein, pose le troisième dessus et nourris là-haut. Les vers montent. Après 3 ou 4 mois, vide celui du bas et mélange ce compost avec deux tiers de terre."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V8[] = {{"En bref", "Des carottes, des betteraves et des navets rangés dans du sable humide. Ils se gardent environ 3 mois au frais, sans frigo.\n\nTrès facile, 1 h, environ 10 € (estimation)."}, {"Ce qu'il te faut", "À acheter : 2 x Sac de sable de rivière, 25 kg.\nÀ trouver chez toi : Une caisse en bois ou un bac solide ; 5 à 10 kg de légumes racines sans blessure ; Un arrosoir."}, {"1. Trouve l'endroit", "Il faut un coin sombre, hors gel et sous 12 °C : cave, garage ou pièce non chauffée. Une buanderie chaude ne convient pas."}, {"2. Trie les légumes", "Ne garde que les légumes sains, sans coup ni coupure. Un seul légume abîmé peut gâter les autres : mange ceux-là tout de suite."}, {"3. Prépare-les", "Coupe les feuilles à 1 cm du haut. Ôte la terre à la main, sans laver ni brosser fort."}, {"4. Humidifie le sable", "Il doit être à peine humide : il tient en boule dans la main, sans goutter. Trop mouillé, il fait pourrir."}, {"5. Remplis par couches", "Mets 5 cm de sable, une rangée de légumes qui ne se touchent pas, puis du sable. Continue jusqu'en haut et finis par 5 cm de sable."}, {"6. Pose la caisse", "Surélève-la sur deux cales pour que l'air passe dessous. Pleine, elle est lourde : remplis-la à sa place définitive."}, {"7. Contrôle chaque mois", "Prends ce qu'il te faut en partant du haut. Retire tout légume mou. Si le sable est sec, humidifie un peu."}, {"8. Garde les pommes de terre à part", "Range-les au noir, dans un sac en papier ou un cageot, dans un endroit sec. Jette celles qui ont beaucoup verdi : elles sont toxiques."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V9[] = {{"En bref", "L'air sèche gratuitement et remplace le sèche-linge, l'un des plus gros consommateurs de la maison. À l'ombre, c'est plus lent, mais le vent suffit.\n\nFacile, 2 h, environ 67 € (estimation)."}, {"Ce qu'il te faut", "À acheter : 2 x Poteau bois de 2,2 m, classe 4 ; 2 x Pied de poteau à enfoncer ; Corde à linge, 15 m ; 2 x Crochet à visser et sa cheville ; Tendeur de corde ; Niveau à bulle.\nÀ trouver chez toi : Une masse, une scie et une perceuse ; Un escabeau et un mètre."}, {"1. Choisis le couloir de vent", "Prends l'endroit le plus venté du jardin plutôt que le plus joli. Un peu de soleil le matin suffit. Évite le dessous des arbres : oiseaux et sève."}, {"2. Vérifie le sol", "Repère les tuyaux et les câbles enterrés avant d'enfoncer quoi que ce soit. En copropriété, regarde le règlement."}, {"3. Enfonce les pieds", "Espace-les de 4 à 5 m. Enfonce chaque pied à la masse avec une cale en bois, en vérifiant le niveau souvent."}, {"4. Dresse les poteaux", "Glisse les poteaux et serre. Incline-les de 2 ou 3 cm vers l'extérieur : le poids du linge les ramènera droits."}, {"5. Pose les crochets", "Visse un crochet à 2 m de haut sur chaque poteau, tourné vers l'autre. Plus bas, on se prend la corde dans le cou."}, {"6. Tends la corde", "Attache un bout, passe le tendeur à l'autre et serre. La corde ne doit pas descendre de plus de 5 cm au milieu, à vide."}, {"7. Fais l'essai", "Accroche une lessive mouillée et regarde si un poteau penche. Si oui, enfonce mieux son pied ou ajoute un hauban."}, {"8. Sèche bien l'hiver", "Dedans, choisis une pièce aérée et ouvre 5 à 10 minutes deux fois par jour, sinon l'eau finit en buée. L'alerte aération t'aidera."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V10[] = {{"En bref", "Un seau, un manche et une assiette : de quoi laver une petite lessive sans machine, en panne de courant ou en voyage.\n\nTrès facile, 20 min, environ 11 € (estimation)."}, {"Ce qu'il te faut", "À acheter : Seau de 15 à 20 litres avec couvercle ; Manche en bois rond.\nÀ trouver chez toi : Une vieille assiette en plastique, moins large que la moitié du seau ; Une perceuse et une vis avec sa cheville ; De la colle chaude ou époxy."}, {"1. Perce le manche", "Fais un trou au centre d'un bout du manche, à la taille de la cheville."}, {"2. Colle la cheville", "Mets de la colle dans le trou et enfonce la cheville pendant que la colle est encore molle."}, {"3. Fixe l'assiette", "Perce le centre de l'assiette. Visse-la au bout du manche, le creux vers le bas pour limiter les éclaboussures."}, {"4. Protège le linge", "Couvre la tête de la vis de colle, pour qu'elle n'accroche pas les tissus. Laisse durcir complètement."}, {"5. Remplis le seau", "Mets le linge, environ 4 litres d'eau tiède et une cuillère à soupe de lessive. Ne remplis pas plus de la moitié."}, {"6. Brasse", "Une poussée par seconde pendant 5 à 10 minutes. Fais tourner le manche le long du bord : au centre, le linge ne circule pas."}, {"7. Rince et essore", "Vide, remets de l'eau claire et brasse encore 2 minutes. Recommence jusqu'à ce que l'eau soit claire. Tords, puis étends."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V11[] = {{"En bref", "Des cristaux qui boivent l'eau de l'air dans un placard. Pour un petit coin humide seulement : cela n'assèche pas une pièce.\n\nTrès facile, 15 min, environ 6 € (estimation)."}, {"Ce qu'il te faut", "À acheter : Chlorure de calcium (recharge d'absorbeur), 1 kg.\nÀ trouver chez toi : Une bouteille en plastique d'un litre et demi ; Un morceau de tissu fin et un élastique ; Des gants."}, {"1. Cherche d'abord la cause", "Regarde s'il y a une fuite, un mur mouillé ou du linge rangé humide. Les cristaux ne réparent rien : ils aident une fois la cause réglée."}, {"2. Coupe la bouteille", "Coupe-la aux deux tiers de la hauteur. Retourne le haut, sans bouchon, dans le bas : tu obtiens un entonnoir au-dessus d'un réservoir."}, {"3. Ferme le goulot", "Tends le tissu sur le goulot avec l'élastique. L'eau passe, les cristaux restent."}, {"4. Verse les cristaux", "Mets des gants, car le produit irrite la peau et les yeux. Verse trois ou quatre poignées dans l'entonnoir."}, {"5. Pose-le dans le placard", "Mets-le bien à plat au fond, sur une assiette, loin du cuir et du métal. Garde-le hors de portée des enfants et du chien."}, {"6. Vide et recharge", "Regarde chaque semaine. Vide l'eau salée dans l'évier en rinçant bien, jamais au jardin. Recharge quand les cristaux ont fondu."}, {"7. Laisse respirer le placard", "Écarte les vêtements du mur et ouvre les portes quand tu aères la pièce. Si le réservoir se remplit toujours aussi vite, cherche encore la cause."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V12[] = {{"En bref", "Un panneau réfléchissant derrière le radiateur renvoie la chaleur vers la pièce. Le gain reste modeste, 6 % au plus dans un essai, et seulement sur un mur extérieur non isolé.\n\nTrès facile, 30 min, environ 15 € (estimation)."}, {"Ce qu'il te faut", "À acheter : Panneau réfléchissant isolant pour radiateur ; Ruban double face.\nÀ trouver chez toi : Un mètre et des ciseaux ; Un chiffon humide au bout d'un bâton."}, {"1. Vérifie que ça vaut le coup", "Il faut un radiateur à eau contre un mur extérieur mal isolé. Sur un mur isolé ou entre deux pièces chauffées, passe à un autre projet."}, {"2. Écarte les radiateurs électriques", "Ne pose rien derrière un convecteur ou un radiateur électrique : c'est un risque de surchauffe et d'incendie."}, {"3. Laisse refroidir et nettoie", "Coupe le radiateur et attends qu'il soit froid. Passe le chiffon humide sur le mur derrière, puis laisse sécher."}, {"4. Mesure et coupe", "Mesure la largeur entre les fixations et la hauteur du radiateur. Coupe le panneau un peu plus petit, pour qu'il ne dépasse pas."}, {"5. Colle le panneau", "Mets du double face sur tout le tour. Glisse le panneau derrière le radiateur, face brillante vers la pièce, puis presse contre le mur."}, {"6. Contrôle", "Rallume. Le panneau ne doit pas toucher le radiateur et l'air doit circuler librement. Vérifie après une journée qu'il tient toujours."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V13[] = {{"En bref", "Une toile accrochée dehors, devant la vitre. Elle arrête le soleil avant qu'il chauffe le verre, puis se range l'hiver.\n\nFacile, 2 h, environ 32 € (estimation)."}, {"Ce qu'il te faut", "À acheter : Toile d'ombrage, environ 2 m ; Kit d'œillets ; 4 x Crochet à visser et sa cheville.\nÀ trouver chez toi : Un mètre, une craie et des ciseaux ; Une machine à coudre, ou du fil solide ; Une perceuse et un escabeau."}, {"1. Choisis la fenêtre", "Regarde l'été, ou demande-toi laquelle reçoit le soleil direct l'après-midi. Chez toi, l'ombre du terrain en protège sans doute déjà plusieurs : n'équipe que celles qui chauffent."}, {"2. Vérifie si tu as le droit", "Une toile amovible pose rarement problème, mais un changement de façade peut demander une déclaration. En copropriété ou près d'un monument, demande avant."}, {"3. Mesure", "Prends la largeur et la hauteur de la fenêtre. Ajoute 10 cm de chaque côté pour couvrir les bords, et 5 cm pour les ourlets."}, {"4. Couds les ourlets", "Replie chaque bord deux fois et couds. Un bord simple se déchire vite au vent."}, {"5. Pose les œillets", "Mets un œillet à chaque coin, dans la partie doublée, et un au milieu du haut si la toile dépasse 1,20 m."}, {"6. Fixe les crochets", "Au rez-de-chaussée ou depuis l'intérieur, perce, mets les chevilles et visse les crochets. Ne te penche pas par une fenêtre et ne monte pas haut sur une échelle seul."}, {"7. Accroche en laissant l'air passer", "Garde 5 à 10 cm entre la toile et la vitre, pour que la chaleur s'échappe. Tends sans forcer."}, {"8. Décroche quand il faut", "Rentre la toile avant un coup de vent et pendant l'hiver. Le soleil d'hiver, lui, est le bienvenu."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V14[] = {{"En bref", "Un creux planté qui reçoit l'eau du toit et la laisse entrer dans la terre. Il s'arrose seul quand il pleut, et accepte l'ombre.\n\nMoyen, Un week-end, environ 71 € (estimation)."}, {"Ce qu'il te faut", "À acheter : 12 x Plante vivace de mi-ombre en godet ; Tuyau de descente et coude ; Niveau à bulle.\nÀ trouver chez toi : Une bêche, une pelle et un râteau ; Une corde, des piquets et un mètre ; Des feuilles mortes ou du broyat ; Des cailloux pour l'arrivée d'eau."}, {"1. Vérifie que c'est permis", "Demande à ta mairie si tu peux détourner une gouttière vers le jardin. Repère les réseaux enterrés : eau, gaz, électricité."}, {"2. Choisis la place", "Reste à 3 m au moins de la maison et des voisins, plus bas que le toit, loin des grosses racines et d'une fosse. L'eau doit pouvoir déborder sans gêner personne."}, {"3. Teste la terre", "Creuse un trou de 30 cm de large et de profondeur. Remplis-le d'eau. S'il en reste après 24 heures, change d'endroit : l'eau stagnerait."}, {"4. Calcule la taille", "Compte 10 à 20 % de la surface de toit qui s'y verse. Pour 20 m² de toit, prévois donc 2 à 4 m²."}, {"5. Trace et creuse", "Dessine une forme arrondie avec la corde. Creuse de 15 à 20 cm, avec un fond bien plat et des bords en pente douce."}, {"6. Fais le bord", "Avec la terre retirée, monte un petit talus du côté bas. Laisse un passage 5 cm moins haut : c'est par là que débordera le trop-plein."}, {"7. Amène l'eau", "Prolonge la descente avec le tuyau, en pente vers le creux. Pose des cailloux à l'arrivée pour que l'eau ne creuse pas la terre."}, {"8. Plante", "Choisis des vivaces de mi-ombre qui supportent l'eau et le sec : iris, astilbe, carex, fougère. Les plus assoiffées vont au fond. Compte 4 ou 5 plantes par m²."}, {"9. Paille et arrose", "Étale 5 à 7 cm de feuilles ou de broyat. Arrose chaque semaine le premier été, sauf s'il pleut."}, {"10. Regarde après l'orage", "L'eau doit disparaître en un jour. Sinon, aère le fond à la fourche ou agrandis. Désherbe deux fois par an et enlève les feuilles du tuyau."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V15[] = {{"En bref", "Une cuve surélevée sous la gouttière arrose les plantes goutte à goutte, seulement grâce à la hauteur de l'eau.\n\nMoyen, Un week-end, environ 175 € (estimation)."}, {"Ce qu'il te faut", "À acheter : Cuve de 300 litres opaque avec couvercle ; Collecteur de gouttière avec filtre ; 8 x Parpaing ; 4 x Dalle de 40 cm ; Sangle ; Robinet de cuve ; Filtre fin pour arrosage ; Tuyau et goutteurs basse pression, 10 m ; Moustiquaire fine ; Plaque « Eau non potable » ; Niveau à bulle.\nÀ trouver chez toi : Une scie et un mètre."}, {"1. Vérifie le toit et les règles", "L'eau convient au jardin si le toit n'a ni plomb ni amiante-ciment. Demande à ta mairie si elle impose une règle et si elle donne une aide. Cette eau ne doit jamais rejoindre les tuyaux d'eau potable."}, {"2. Choisis l'endroit", "Prends une descente de gouttière proche des plantes. Le terrain ombragé est un avantage : l'eau reste plus fraîche et les algues poussent moins. La cuve doit être plus haute que les plantes."}, {"3. Prépare un sol solide", "Une cuve de 300 litres pleine pèse plus de 300 kg. Décaisse la terre meuble, tasse, pose des dalles et vérifie le niveau. Monte ensuite les parpaings bien à plat, croisés et sans jeu."}, {"4. Pose la cuve", "Pose-la vide et vérifie qu'elle ne bouge pas. Attache-la au mur par une sangle, surtout si des enfants jouent près d'elle."}, {"5. Branche la gouttière", "Marque la descente à la hauteur du haut de la cuve et coupe-la d'équerre. Emboîte le collecteur et relie-le à la cuve. Quand elle est pleine, l'eau doit repartir dans la descente."}, {"6. Ferme contre les moustiques", "Mets le couvercle et une moustiquaire fine sur chaque ouverture. Une cuve ouverte devient vite un nid à moustiques, et c'est un danger pour les enfants et les animaux."}, {"7. Installe le robinet", "Place-le à 5 cm du fond pour laisser les dépôts en bas. Ajoute le filtre fin juste après. Pose la plaque « Eau non potable ». Le robinet doit pouvoir être verrouillé."}, {"8. Déroule le goutte-à-goutte", "Pars du robinet avec le gros tuyau, puis pose les goutteurs au pied des plantes, toujours en descendant. Garde des lignes courtes, 10 m au plus pour commencer. Bouche le bout."}, {"9. Règle le débit", "Ouvre le robinet et attends que l'air sorte. Mets un verre sous un goutteur proche et un sous le plus loin, pendant 10 minutes. Si le dernier reçoit beaucoup moins, raccourcis la ligne ou remonte la cuve."}, {"10. Pense à l'hiver", "Avant le gel, vide la cuve et les tuyaux, laisse le robinet ouvert et remets la gouttière en direct. Au printemps, nettoie la cuve et le filtre."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V16[] = {{"En bref", "Une petite lumière rouge s'allume quand l'air est trop humide. Tu ouvres en grand quelques minutes, elle s'éteint, tu refermes. Moins de buée, moins de moisissures.\n\nFacile, 1 h, rien à acheter (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Carte ESP32 avec câble USB ; Plaque d'essai et fils ; Chargeur USB 5 V, 1 A ou plus ; Capteur DHT11 (température, humidité) ; LED de couleur ; Résistance de 220 ohms."}, {"1. Pose les pièces", "Débranche l'ESP32 : on câble toujours sans courant. Enfonce-le à cheval sur la rainure centrale de la plaque d'essai. Pose le DHT11 et la LED plus loin sur la plaque, chaque patte sur une rangée différente."}, {"2. Relie le capteur", "Lis les lettres imprimées sur le module DHT11, car l'ordre change selon les modèles.\n+ ou VCC va sur 3V3.\n- ou GND va sur GND.\nS ou OUT va sur la broche 18.\nN'utilise pas la broche 5V : le signal abîmerait l'ESP32."}, {"3. Relie la lumière", "La LED a une patte longue et une patte courte.\nBroche 23, puis la résistance, puis la patte longue.\nPatte courte sur GND.\nSans la résistance, la LED peut griller."}, {"4. Vérifie avant le courant", "Suis chaque fil du doigt, du capteur jusqu'à l'ESP32. Contrôle surtout que 3V3 et GND ne sont pas inversés et qu'aucun fil nu n'en touche un autre."}, {"5. Installe le programme", "Ouvre ESPHome sur ton ordinateur et crée un appareil nommé « aeration ». Remplace tout son contenu par le programme, puis mets le nom et le code de ton Wi-Fi dans les secrets d'ESPHome. Branche l'ESP32 en USB et choisis Installer.\n\nLe programme à copier est sur la page du téléphone."}, {"6. Fais le test du souffle", "Ouvre les journaux d'ESPHome : l'humidité s'affiche toutes les 30 secondes. Souffle doucement sur le capteur pendant 10 secondes. Le chiffre monte et la LED s'allume au-dessus de 65 %. Si rien ne s'affiche, revérifie le fil de la broche 18."}, {"7. Mets-le à sa place", "Débranche, puis pose le montage dans la pièce, à hauteur d'épaule. Tiens-le loin d'une fenêtre, d'un radiateur et des projections d'eau. Rebranche-le sur le chargeur USB. Dans une salle de bain, garde le chargeur et le montage loin de la douche et de la baignoire."}, {"8. Prends l'habitude", "Lumière rouge : ouvre la fenêtre en grand 5 à 10 minutes, ou 2 à 5 minutes si tu ouvres des deux côtés. Referme ensuite, même si la lumière met un peu de temps à s'éteindre.\nMême sans alerte, aère chaque jour."}, {"9. Règle le seuil", "Note l'humidité pendant une semaine. Le DHT11 se trompe d'environ 5 points, donc 65 % est un point de départ. Si la lumière reste allumée tout le temps, monte à 70. Si tu as de la buée sans alerte, descends à 60."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V17[] = {{"En bref", "Ta prise Tapo mesure ce que chaque appareil consomme, même éteint. Tu trouves les gourmands et tu coupes.\n\nTrès facile, 1 h, puis 1 semaine, rien à acheter (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Prise mesureuse Tapo P110.\nÀ trouver chez toi : Un carnet, ou les notes de cette page ; Une multiprise à interrupteur, si tu en as une."}, {"1. Fais la liste", "Note les appareils toujours branchés : télé, box, console, enceinte, imprimante, cafetière, chargeurs."}, {"2. Reste dans les limites", "Regarde la puissance maximale écrite sur la prise. N'y branche ni multiprise chargée, ni gros chauffage, et ne l'empile pas avec une autre prise. N'y mets jamais un appareil médical."}, {"3. Mesure éteint", "Branche un appareil sur la prise, éteins-le, attends 5 minutes et lis les watts dans l'application Tapo. Note le chiffre."}, {"4. Mesure allumé", "Allume-le et note encore. Pour un frigo ou une machine, laisse la prise un jour ou un cycle entier et lis les kWh."}, {"5. Calcule", "Un appareil qui prend 1 watt toute l'année consomme 8,8 kWh. Multiplie par ses watts de veille, puis par le prix du kWh écrit sur ta facture."}, {"6. Coupe les gourmands", "Mets les appareils de la télé sur la multiprise à interrupteur. Ne coupe pas la box si l'alarme ou le téléphone en dépend, ni le frigo, ni le congélateur."}, {"7. Vérifie", "Remets la prise au même endroit pendant une semaine. Compare et écris le gain dans tes notes."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V18[] = {{"En bref", "Une petite lumière qui s'allume quand tu passes la nuit, et s'éteint toute seule après une minute.\n\nFacile, 1 h, rien à acheter (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Carte ESP32 avec câble USB ; Plaque d'essai et fils ; Chargeur USB 5 V, 1 A ou plus ; Détecteur de mouvement PIR ; LED de couleur ; Résistance de 220 ohms."}, {"1. Pose les pièces", "Débranche l'ESP32 et enfonce-le à cheval sur la rainure de la plaque d'essai. Pose la LED à côté. Garde le détecteur au bout de ses trois fils."}, {"2. Relie le détecteur", "Lis les lettres sur le module, sous le dôme blanc ou au dos.\nVCC va sur 5V (ou VIN).\nGND va sur GND.\nOUT va sur la broche 27."}, {"3. Relie la lumière", "Broche 23, résistance de 220 ohms, patte longue de la LED.\nPatte courte sur GND.\nSans la résistance, la LED peut griller."}, {"4. Vérifie avant le courant", "Suis chaque fil du doigt. Le 5V ne doit aller qu'au détecteur, jamais sur une broche numérotée."}, {"5. Installe le programme", "Ouvre ESPHome sur ton ordinateur et crée un appareil « veilleuse ». Remplace tout par le programme, avec le nom et le code de ton Wi-Fi dans les secrets. Branche l'ESP32 en USB et choisis Installer. Attends ensuite une minute : le détecteur se réveille.\n\nLe programme à copier est sur la page du téléphone."}, {"6. Règle le détecteur", "Il a deux petites vis. Tourne celle du temps au minimum, car c'est le programme qui compte. Règle l'autre, la distance, en marchant devant."}, {"7. Mets-le en place", "Pose-le à hauteur de genou, tourné vers le passage et non vers un radiateur ou une fenêtre. Si le chien l'allume, remonte-le un peu."}, {"8. Change la durée", "Dans le programme, remplace 60s par la durée que tu veux, puis réinstalle."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V19[] = {{"En bref", "Un petit capteur posé au sol, près de la machine. La lumière s'allume dès que l'eau le touche.\n\nFacile, 1 h, environ 4 € (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Carte ESP32 avec câble USB ; Plaque d'essai et fils ; Chargeur USB 5 V, 1 A ou plus ; LED de couleur ; Résistance de 220 ohms.\nÀ acheter : Capteur d'eau à pistes, signal analogique."}, {"1. Pose les pièces", "Débranche l'ESP32 et enfonce-le à cheval sur la rainure de la plaque d'essai. Pose la LED à côté."}, {"2. Relie le capteur", "Lis les lettres sur le module.\n+ va sur 3V3.\n- va sur GND.\nS va sur la broche 34.\nN'utilise pas la broche 5V."}, {"3. Relie la lumière", "Broche 23, résistance de 220 ohms, patte longue de la LED.\nPatte courte sur GND.\nSans la résistance, la LED peut griller."}, {"4. Vérifie avant le courant", "Suis chaque fil du doigt. Contrôle que 3V3 et GND ne sont pas inversés."}, {"5. Installe le programme", "Ouvre ESPHome sur ton ordinateur et crée un appareil « fuite ». Remplace tout par le programme, avec le nom et le code de ton Wi-Fi dans les secrets. Branche l'ESP32 en USB et choisis Installer. Les journaux affichent une valeur proche de 0 quand le capteur est sec.\n\nLe programme à copier est sur la page du téléphone."}, {"6. Fais le test", "Pose le bas du capteur sur une éponge mouillée, sans mouiller le haut ni les fils. La lumière s'allume en quelques secondes. Sèche-le : elle s'éteint."}, {"7. Installe-le", "Pose le capteur à plat au sol, près de la machine. L'ESP32 et le chargeur vont en hauteur, sur un mur sec. L'eau ne doit jamais pouvoir les atteindre."}, {"8. Contrôle chaque mois", "Refais le test de l'éponge. Les pistes s'usent avec le temps : change le capteur s'il réagit mal."}, {"9. Sache couper l'eau", "Repère dès maintenant le robinet de la machine et la vanne générale. L'alerte prévient, elle ne coupe rien. S'il y a de l'eau près d'une prise, coupe d'abord le courant au tableau."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V20[] = {{"En bref", "Un capteur dans le pot et une lumière qui dit quand arroser. Tu n'arroses plus trop, ni trop peu.\n\nFacile, 1 h, environ 7 € (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Carte ESP32 avec câble USB ; Plaque d'essai et fils ; Chargeur USB 5 V, 1 A ou plus ; LED de couleur ; Résistance de 220 ohms.\nÀ acheter : Capteur d'humidité du sol capacitif."}, {"1. Pose les pièces", "Débranche l'ESP32 et enfonce-le à cheval sur la rainure de la plaque d'essai. Pose la LED à côté."}, {"2. Relie le capteur", "Lis les lettres sur le module.\nVCC va sur 3V3.\nGND va sur GND.\nAOUT va sur la broche 34.\nN'utilise pas la broche 5V."}, {"3. Relie la lumière", "Broche 23, résistance de 220 ohms, patte longue de la LED.\nPatte courte sur GND.\nSans la résistance, la LED peut griller."}, {"4. Vérifie avant le courant", "Suis chaque fil du doigt. Contrôle que 3V3 et GND ne sont pas inversés."}, {"5. Installe le programme", "Ouvre ESPHome sur ton ordinateur et crée un appareil « soif ». Remplace tout par le programme, avec le nom et le code de ton Wi-Fi dans les secrets. Branche l'ESP32 en USB et choisis Installer. Une valeur en % s'affiche dans les journaux chaque minute.\n\nLe programme à copier est sur la page du téléphone."}, {"6. Règle le sec et le mouillé", "Chaque capteur est différent. Dans les journaux, note la tension avec le capteur à l'air, puis dans un verre d'eau jusqu'au trait. Remplace 2.80 et 1.20 dans le programme par tes deux chiffres et réinstalle."}, {"7. Plante le capteur", "Enfonce-le dans la terre jusqu'au trait, pas plus loin : l'électronique du haut craint l'eau. Tiens l'ESP32 hors du pot."}, {"8. Apprends ta plante", "Regarde le chiffre quand la terre te semble sèche au doigt. Mets ce chiffre à la place de 30. Une plante grasse veut plus bas, une fougère plus haut."}, {"9. Protège le haut", "Couvre la partie électronique d'un peu de film ou de vernis, sans toucher la partie enterrée. Arrose de l'autre côté du pot."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V21[] = {{"En bref", "Deux capteurs comparent dedans et dehors. L'été, une lumière verte te dit quand ouvrir les fenêtres pour rafraîchir les murs.\n\nMoyen, 2 h, environ 10 € (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Carte ESP32 avec câble USB ; Plaque d'essai et fils ; Chargeur USB 5 V, 1 A ou plus ; Capteur DHT11 (température, humidité) ; LED de couleur ; Résistance de 220 ohms.\nÀ acheter : Capteur DHT11 (température, humidité) ; Câble fin à 3 fils, 3 m.\nÀ trouver chez toi : Un gobelet blanc retourné et percé, comme abri."}, {"1. Commence par l'alerte aération", "Si tu ne l'as pas faite, fais-la d'abord : c'est le même montage avec un seul capteur. Ici, on en ajoute un deuxième."}, {"2. Relie les deux capteurs", "Débranche l'ESP32. Les deux + vont sur 3V3 et les deux - sur GND.\nLe signal du capteur de dedans va sur la broche 18.\nLe signal du capteur du dehors va sur la broche 19."}, {"3. Relie la lumière verte", "Broche 23, résistance, patte longue de la LED. Patte courte sur GND."}, {"4. Installe le programme", "Dans ESPHome, crée un appareil « nuit-fraiche » et colle le programme. Choisis le modèle DHT11 ou DHT22 selon tes capteurs, puis installe par le câble USB.\n\nLe programme à copier est sur la page du téléphone."}, {"5. Vérifie que les capteurs sont d'accord", "Laisse-les côte à côte pendant 30 minutes et note l'écart dans les journaux. S'il dépasse 1 °C, corrige la ligne « offset » du capteur du dehors avec cet écart."}, {"6. Installe le capteur du dehors", "Mets-le au nord ou à l'ombre, à l'abri de la pluie sous son gobelet percé. Fais passer le câble fin par un joint de fenêtre sans l'écraser. L'ESP32 et le chargeur restent toujours à l'intérieur."}, {"7. Le soir, suis la lumière", "Elle s'allume quand il fait au moins 2 °C de moins dehors, et plus de 24 °C dedans. Ouvre alors en grand, si possible des deux côtés de la maison. N'ouvre pas une fenêtre accessible de la rue quand tu dors."}, {"8. Le matin, referme tout", "Dès que la lumière s'éteint, ferme les fenêtres, puis les volets du côté du soleil. Les murs refroidis gardent la fraîcheur une partie de la journée."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V22[] = {{"En bref", "Un bac à compost à l'ombre, avec une sonde qui montre quand le tas chauffe et quand il faut le retourner.\n\nMoyen, Une demi-journée, environ 36 € (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Carte ESP32 avec câble USB ; Plaque d'essai et fils.\nÀ acheter : Fil de fer ; Batterie USB ; Sonde étanche DS18B20, câble d'au moins 1 m ; Résistance de 4,7 kilo-ohms ; Boîte étanche.\nÀ trouver chez toi : 4 palettes marquées HT, souvent données par les magasins ; Des branches pour le fond ; Un seau de cuisine et une réserve de feuilles mortes ou de carton brun ; Un bâton d'un mètre."}, {"1. Trouve la place", "Choisis un coin à l'ombre, à l'abri du vent, posé directement sur la terre. Évite les creux où l'eau reste. Laisse un passage pour retourner le tas."}, {"2. Monte le bac", "Dresse les 4 palettes en carré et lie les angles au fil de fer. Celle de devant doit s'ouvrir. Prends des palettes marquées HT, traitées à la chaleur, et jamais MB, traitées au gaz."}, {"3. Fais le premier lit", "Étale 10 à 15 cm de branches au fond pour laisser passer l'air et l'eau. Ajoute ensuite une couche de feuilles mortes."}, {"4. Remplis en alternant", "À chaque seau de cuisine, ajoute autant de matière sèche : feuilles, carton brun, petit bois. C'est moitié humide, moitié sec. Mets le frais au milieu et recouvre. Évite viande, fromage et poisson, qui attirent les rats."}, {"5. Contrôle l'humidité", "Presse une poignée dans ta main. Si quelques gouttes perlent, tout va bien. Si ça coule ou sent mauvais, ajoute du sec et de l'air. Si rien ne perle, arrose un peu."}, {"6. Câble la sonde", "Débranche l'ESP32. Fil rouge de la sonde sur 3V3, fil noir sur GND, fil jaune sur la broche 4. La résistance va entre la broche 4 et 3V3. Vérifie les couleurs sur la notice de ta sonde, car elles peuvent changer."}, {"7. Installe le programme", "Dans ESPHome, crée un appareil « compost », colle le programme et installe-le par le câble USB. Serre la sonde dans ta main : la température doit monter.\n\nLe programme à copier est sur la page du téléphone."}, {"8. Mets la sonde au cœur", "Attache la sonde au bout du bâton et enfonce-la au milieu du tas. Range l'ESP32 et la batterie dans la boîte étanche, hors du sol. N'installe pas de prise de courant dehors pour ça."}, {"9. Lis la température et retourne", "Brasse au moins une fois par mois. La sonde t'aide à choisir le jour : quand la température, après être montée, redescend vers celle du dehors, le tas manque d'air. Un petit bac chauffe parfois très peu et composte quand même."}, {"10. Récolte", "Compte 4 à 5 mois dans un bac bien brassé, 6 mois à un an en tas. Le compost est prêt quand il est brun, friable et qu'il sent la forêt. Tamise-le, remets les gros morceaux au tas et étale le reste au pied des plantes."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V23[] = {{"En bref", "Un flotteur dans la cuve de pluie et une lumière quand elle est presque vide. À faire après la cuve.\n\nFacile, 1 h 30, environ 35 € (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Carte ESP32 avec câble USB ; Plaque d'essai et fils ; LED de couleur ; Résistance de 220 ohms.\nÀ acheter : Batterie USB ; Contact à flotteur ; Câble fin à 3 fils, 3 m ; Boîte étanche."}, {"1. Commence par la cuve", "Ce projet complète « Eau de pluie sans pompe ». Un simple seau suffit pour l'essayer avant."}, {"2. Teste le flotteur", "Débranche l'ESP32. Un fil du flotteur va sur la broche 27, l'autre sur GND. Le sens n'a pas d'importance, et il ne faut rien relier au 3V3 ni au 5V."}, {"3. Relie la lumière", "Broche 23, résistance de 220 ohms, patte longue de la LED.\nPatte courte sur GND.\nSans la résistance, la LED peut griller."}, {"4. Installe le programme", "Ouvre ESPHome sur ton ordinateur et crée un appareil « cuve ». Remplace tout par le programme, avec le nom et le code de ton Wi-Fi dans les secrets. Branche l'ESP32 en USB et choisis Installer. Dans les journaux, « Il reste de l'eau » change quand tu lèves le flotteur.\n\nLe programme à copier est sur la page du téléphone."}, {"5. Mets-le dans le bon sens", "Flotteur levé, la lumière doit être éteinte. Si c'est l'inverse, retourne le flotteur sur sa tige, ou change « inverted: true » en « false »."}, {"6. Rallonge et protège les fils", "Rallonge avec le câble fin. Isole chaque raccord et garde-les au-dessus de l'eau."}, {"7. Pose le flotteur", "Fixe-le dans la cuve à 15 cm du fond, là où rien ne bloque son mouvement. Passe le câble par un petit trou en haut et rebouche-le contre les moustiques."}, {"8. Range le reste au sec", "Mets l'ESP32 et la batterie dans la boîte étanche, à l'ombre et en hauteur. Pas de prise de courant dehors pour ça. La batterie est à recharger régulièrement."}, {"9. Fais l'essai complet", "Vide la cuve jusqu'au flotteur : la lumière s'allume. Rentre la batterie avant le gel."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V24[] = {{"En bref", "Une petite pompe arrose tes pots quand la terre est sèche, même en vacances. À faire après la plante qui a soif.\n\nMoyen, 3 h, environ 16 € (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Carte ESP32 avec câble USB ; Plaque d'essai et fils ; Chargeur USB 5 V, 1 A ou plus ; Module relais 5 V.\nÀ acheter : Capteur d'humidité du sol capacitif ; Mini-pompe à eau 5 V ; Tuyau souple fin pour la pompe, 2 m.\nÀ trouver chez toi : Un seau d'eau avec couvercle."}, {"1. Commence par la plante qui a soif", "Le capteur se règle de la même façon. Fais-la d'abord et note tes deux tensions, à sec et dans l'eau."}, {"2. Relie le capteur", "Débranche tout.\nVCC du capteur sur 3V3.\nGND sur GND.\nAOUT sur la broche 34."}, {"3. Relie le relais et la pompe", "VCC du relais sur 5V, GND sur GND, IN sur la broche 26.\nFil rouge de la pompe sur la borne NO, borne COM sur 5V.\nFil noir de la pompe sur GND."}, {"4. Vérifie avant le courant", "Le 5V ne doit aller qu'au relais et à la pompe. Ici, tout reste en 5 volts : ne branche jamais le 230 volts sur ce montage."}, {"5. Installe le programme", "Ouvre ESPHome sur ton ordinateur et crée un appareil « arrosage ». Remplace tout par le programme, avec le nom et le code de ton Wi-Fi dans les secrets. Branche l'ESP32 en USB et choisis Installer. Mets tes deux tensions à la place de 2.80 et 1.20.\n\nLe programme à copier est sur la page du téléphone."}, {"6. Teste dans un seau", "Plonge toute la pompe dans l'eau, jamais à sec : elle s'abîme vite. Mets le capteur à l'air. Une minute après le démarrage, la pompe tourne 10 secondes. Si elle tourne tout le temps, active la ligne « inverted: true »."}, {"7. Mesure la dose", "Fais couler les 10 secondes dans un verre gradué. Trop ou pas assez pour ton pot : change les 10s du programme."}, {"8. Évite le siphon", "Garde le niveau du seau plus bas que le pot. Sinon l'eau continue à couler toute seule quand la pompe s'arrête."}, {"9. Installe", "Mets l'ESP32, le relais et le chargeur à l'intérieur ou au sec, plus haut que l'eau. Ferme le seau contre les moustiques."}, {"10. Surveille avant de partir", "Laisse-le marcher une semaine sous tes yeux. Le programme limite à un arrosage de 10 secondes toutes les 6 heures. Prévois un seau assez grand et une soucoupe sous le pot."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Vue V25[] = {{"En bref", "Un vrai capteur de CO2 : il te dit quand l'air de la chambre ou du bureau est trop confiné. Plus précis que l'humidité, mais plus cher.\n\nFacile, 1 h, environ 50 € (estimation)."}, {"Ce qu'il te faut", "Tu l'as déjà : Carte ESP32 avec câble USB ; Plaque d'essai et fils ; Chargeur USB 5 V, 1 A ou plus ; LED de couleur ; Résistance de 220 ohms.\nÀ acheter : Module CO2 SCD41."}, {"1. Vérifie que tu en as besoin", "L'alerte aération suffit souvent. Celui-ci est utile dans une pièce fermée où l'on dort ou travaille longtemps."}, {"2. Relie le capteur", "Débranche l'ESP32.\nVCC ou VDD sur 3V3.\nGND sur GND.\nSDA sur la broche 21.\nSCL sur la broche 22."}, {"3. Relie la lumière", "Broche 23, résistance de 220 ohms, patte longue de la LED.\nPatte courte sur GND.\nSans la résistance, la LED peut griller."}, {"4. Vérifie avant le courant", "Contrôle surtout que SDA et SCL ne sont pas inversés. Rien ne grille, mais le capteur ne répond pas."}, {"5. Installe le programme", "Ouvre ESPHome sur ton ordinateur et crée un appareil « co2 ». Remplace tout par le programme, avec le nom et le code de ton Wi-Fi dans les secrets. Branche l'ESP32 en USB et choisis Installer. La première mesure arrive après une minute environ.\n\nLe programme à copier est sur la page du téléphone."}, {"6. Laisse-le s'habituer", "Pose-le près d'une fenêtre ouverte pendant 10 minutes : il doit descendre vers 400 à 500 ppm. Il se corrige ensuite tout seul, à condition que la pièce soit bien aérée au moins une fois par semaine."}, {"7. Place-le", "Mets-le à hauteur de tête, loin de ton visage et de la fenêtre. Ton souffle direct fausse la mesure."}, {"8. Aère au signal", "La lumière s'allume au-dessus de 1000 ppm et s'éteint sous 800. Ouvre en grand 5 à 10 minutes. Les repères officiels se situent entre 1000 et 1500 ppm."}, {"9. Ne confonds pas", "Ce capteur mesure le CO2, pas le monoxyde de carbone, qui est mortel. Si tu as une chaudière, un poêle ou un chauffe-eau à gaz, il te faut un vrai détecteur de CO à part."}, {"C'est fini, bravo !", "Regarde pendant quelques jours si ça marche bien. Pour revoir une étape, touche Précédent."}};
+          static constexpr Projet P[] = {
+            {"Chasse aux courants d'air", "Un après-midi, environ 40 €", V0, sizeof V0 / sizeof *V0},
+            {"Marmite norvégienne", "1 h, environ 12 €", V1, sizeof V1 / sizeof *V1},
+            {"Rideau d'hiver", "2 à 3 h, environ 60 €", V2, sizeof V2 / sizeof *V2},
+            {"Survitrage à bulles", "30 min, environ 8 €", V3, sizeof V3 / sizeof *V3},
+            {"Trappe des combles", "2 h, environ 55 €", V4, sizeof V4 / sizeof *V4},
+            {"Seau bokashi", "1 h pour le fabriquer, environ 39 €", V5, sizeof V5 / sizeof *V5},
+            {"Légumes en bocal", "45 min, puis 4 semaines, environ 22 €", V6, sizeof V6 / sizeof *V6},
+            {"Lombricomposteur", "2 h, environ 54 €", V7, sizeof V7 / sizeof *V7},
+            {"Caisse à carottes", "1 h, environ 10 €", V8, sizeof V8 / sizeof *V8},
+            {"Corde à linge", "2 h, environ 67 €", V9, sizeof V9 / sizeof *V9},
+            {"Lessive au seau", "20 min, environ 11 €", V10, sizeof V10 / sizeof *V10},
+            {"Absorbeur d'humidité", "15 min, environ 6 €", V11, sizeof V11 / sizeof *V11},
+            {"Réflecteur de radiateur", "30 min, environ 15 €", V12, sizeof V12 / sizeof *V12},
+            {"Pare-soleil en toile", "2 h, environ 32 €", V13, sizeof V13 / sizeof *V13},
+            {"Jardin de pluie", "Un week-end, environ 71 €", V14, sizeof V14 / sizeof *V14},
+            {"Eau de pluie sans pompe", "Un week-end, environ 175 €", V15, sizeof V15 / sizeof *V15},
+            {"Alerte aération", "1 h, rien à acheter", V16, sizeof V16 / sizeof *V16},
+            {"Chasse aux veilles", "1 h, puis 1 semaine, rien à acheter", V17, sizeof V17 / sizeof *V17},
+            {"Veilleuse de passage", "1 h, rien à acheter", V18, sizeof V18 / sizeof *V18},
+            {"Alerte fuite d'eau", "1 h, environ 4 €", V19, sizeof V19 / sizeof *V19},
+            {"Plante qui a soif", "1 h, environ 7 €", V20, sizeof V20 / sizeof *V20},
+            {"Nuit fraîche", "2 h, environ 10 €", V21, sizeof V21 / sizeof *V21},
+            {"Compost suivi", "Une demi-journée, environ 36 €", V22, sizeof V22 / sizeof *V22},
+            {"Niveau de la cuve", "1 h 30, environ 35 €", V23, sizeof V23 / sizeof *V23},
+            {"Arrosage automatique", "3 h, environ 16 €", V24, sizeof V24 / sizeof *V24},
+            {"Air usé, on ouvre", "1 h, environ 50 €", V25, sizeof V25 / sizeof *V25},
+          };
+          const bool nuit = (lv_color_to_u32(lv_obj_get_style_bg_color(id(p_vue)->obj, LV_PART_MAIN)) & 0xFFFFFF) == 0;
+          const uint32_t fond = nuit ? 0x000000 : 0xD8E9D6, carte = nuit ? 0x0B120E : 0xF8FCF7, texte = nuit ? 0x9DB3A4 : 0x183022, doux = nuit ? 0x6F8477 : 0x4B6856, vert = nuit ? 0x7FA88E : 0x24543A, ok = nuit ? 0x5E9A76 : 0x257A4B;
+          auto fondu = [](lv_obj_t *o, uint32_t k) { lv_obj_set_style_bg_color(o, lv_color_hex(k), 0); };
+          auto encre = [](lv_obj_t *o, uint32_t k) { lv_obj_set_style_text_color(o, lv_color_hex(k), 0); };
+          const int p = id(lt_p);
+          fondu(id(p_lowtech)->obj, fond); encre(id(lt_titre), vert);
+          for (auto *b : { id(lt_retour), id(lt_fiche), id(lt_prec) }) fondu(b, carte);
+          for (auto *l : { id(lt_retour_t), id(lt_prec_t), id(lt_t) }) encre(l, vert);
+          encre(id(lt_x), texte); encre(id(lt_ou), doux);
+          fondu(id(lt_suiv), vert); encre(id(lt_suiv_t), carte);
+          lv_obj_set_flag(id(lt_liste), LV_OBJ_FLAG_HIDDEN, p >= 0);
+          lv_obj_set_flag(id(lt_fiche), LV_OBJ_FLAG_HIDDEN, p < 0);
+          const int nb = sizeof P / sizeof *P, pages = (nb - 1) / 8 + 1, page_l = id(lt_page);
+          lv_obj_set_flag(id(lt_prec), LV_OBJ_FLAG_HIDDEN, p < 0 && page_l == 0);
+          lv_obj_set_flag(id(lt_suiv), LV_OBJ_FLAG_HIDDEN, p < 0 && page_l == pages - 1);
+          lv_label_set_text(id(lt_prec_t), "Précédent");
+          lv_label_set_text(id(lt_retour_t), p < 0 ? "‹ Tuiles" : "‹ Projets");
+          lv_label_set_text(id(lt_titre), p < 0 ? "Que veux-tu construire ?" : P[p].nom);
+          if (p < 0) {
+            lv_obj_t *C[] = { id(lt_c0), id(lt_c1), id(lt_c2), id(lt_c3), id(lt_c4), id(lt_c5), id(lt_c6), id(lt_c7) }, *N[] = { id(lt_n0), id(lt_n1), id(lt_n2), id(lt_n3), id(lt_n4), id(lt_n5), id(lt_n6), id(lt_n7) }, *S[] = { id(lt_s0), id(lt_s1), id(lt_s2), id(lt_s3), id(lt_s4), id(lt_s5), id(lt_s6), id(lt_s7) }, *A[] = { id(lt_a0), id(lt_a1), id(lt_a2), id(lt_a3), id(lt_a4), id(lt_a5), id(lt_a6), id(lt_a7) };
+            lv_label_set_text(id(lt_suiv_t), "Suivant");
+            lv_label_set_text(id(lt_ou), ("Page " + std::to_string(page_l + 1) + " sur " + std::to_string(pages)).c_str());
+            for (int k = 0; k < 8; k++) {
+              const int i = page_l * 8 + k;
+              lv_obj_set_flag(C[k], LV_OBJ_FLAG_HIDDEN, i >= nb);
+              if (i >= nb) continue;
+              const int e = id(lt_e)[i], n = P[i].n - 3;
+              fondu(C[k], carte); encre(N[k], texte); encre(S[k], doux); encre(A[k], ok);
+              lv_label_set_text(N[k], P[i].nom); lv_label_set_text(S[k], P[i].sous);
+              lv_label_set_text(A[k], e > n + 1 ? "Fait" : e > 1 ? (std::to_string(e - 1) + " / " + std::to_string(n)).c_str() : "");
+            }
+            return;
+          }
+          const int n = P[p].n, e = std::clamp(id(lt_e)[p], 0, n - 1);
+          lv_label_set_text(id(lt_t), P[p].v[e].t);
+          lv_label_set_text(id(lt_x), P[p].v[e].x);
+          // un texte long passe dans la taille en dessous, pour tenir sans défiler
+          lv_obj_set_style_text_font(id(lt_x), id(f21)->get_lv_font(), 0);
+          lv_obj_update_layout(id(lt_x));
+          if (lv_obj_get_height(id(lt_x)) > 222) lv_obj_set_style_text_font(id(lt_x), id(f17)->get_lv_font(), 0);
+          lv_label_set_text(id(lt_ou), e < 2 || e == n - 1 ? "" : ("Étape " + std::to_string(e - 1) + " sur " + std::to_string(n - 3)).c_str());
+          lv_label_set_text(id(lt_suiv_t), e == 0 ? "Le matériel" : e == 1 ? "Commencer" : e == n - 2 ? "J'ai fini" : e == n - 1 ? "Les projets" : "C'est fait");
+          lv_obj_set_flag(id(lt_prec), LV_OBJ_FLAG_HIDDEN, e == 0);
+  # la rangée du bas passe de 4 à 5 tuiles : agenda, bus, météo, douches, low-tech
+  - id: !extend vitrine
+    then:
+      - lambda: |-
+          lv_obj_t *t[] = { id(tu_age), id(tu_bus), id(tu_met), id(tu_dou) };
+          for (int i = 0; i < 4; i++) {
+            lv_obj_set_x(t[i], 12 + i * 157); lv_obj_set_width(t[i], 148);
+            for (int k = 1; k < 4; k++) lv_obj_set_width(lv_obj_get_child(t[i], k), 122);
+          }
+          static const char *const NOM[] = { "Chasse aux courants d'air", "Marmite norvégienne", "Rideau d'hiver", "Survitrage à bulles", "Trappe des combles", "Seau bokashi", "Légumes en bocal", "Lombricomposteur", "Caisse à carottes", "Corde à linge", "Lessive au seau", "Absorbeur d'humidité", "Réflecteur de radiateur", "Pare-soleil en toile", "Jardin de pluie", "Eau de pluie sans pompe", "Alerte aération", "Chasse aux veilles", "Veilleuse de passage", "Alerte fuite d'eau", "Plante qui a soif", "Nuit fraîche", "Compost suivi", "Niveau de la cuve", "Arrosage automatique", "Air usé, on ouvre" };
+          static const int N[] = { 12, 12, 10, 10, 11, 11, 12, 13, 11, 11, 10, 10, 9, 11, 13, 13, 12, 10, 11, 12, 12, 11, 13, 12, 13, 12 };
+          int en = -1;
+          for (int i = 0; i < 26 && en < 0; i++) if (id(lt_e)[i] > 1 && id(lt_e)[i] < N[i] - 1) en = i;
+          lv_label_set_text(id(tu_low_b), en < 0 ? "26 projets" : ("Étape " + std::to_string(id(lt_e)[en] - 1)).c_str());
+          lv_label_set_text(id(tu_low_s), en < 0 ? "à construire, pas à pas" : NOM[en]);
+  # la page 14 s'ajoute aux deux scripts existants, sans les réécrire
+  - id: !extend aller
+    then:
+      - if: { condition: { lambda: "return n == 14;" }, then: [ { lambda: "id(lt_p) = -1;" }, { script.execute: lt_dessiner }, { lvgl.page.show: p_lowtech } ] }
+  - id: !extend couleurs
+    then:
+      - if: { condition: { lambda: "return id(page) == 14;" }, then: [ { script.execute: lt_dessiner } ] }
+
+lvgl:
+  pages:
+    - id: !extend p_tuiles
+      widgets:
+        - button:
+            id: tu_low
+            x: 640
+            y: 218
+            width: 148
+            height: 198
+            radius: 22
+            bg_color: 0x1F7A50
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            on_click:
+              - script.execute: { id: aller, n: 14 }
+            widgets:
+              - label: { x: 14, y: 14, width: 60, text_font: ico_lt, text_color: 0xFFFFFF, text: "\U000F032A" }
+              - label: { x: 14, y: 66, width: 122, text_font: f17, text_color: 0xDDE3EA, text: "Low-tech" }
+              - label: { id: tu_low_b, x: 14, y: 92, width: 122, height: 30, text_font: f21, text_color: 0xFFFFFF, long_mode: DOT, text: "" }
+              - label: { id: tu_low_s, x: 14, y: 128, width: 122, max_height: 60, text_font: f15, text_color: 0xDDE3EA, long_mode: WRAP, text: "" }
+    - id: p_lowtech
+      bg_color: 0xD8E9D6
+      scrollable: false
+      on_swipe_left:
+        - lambda: "if (lv_indev_active() != nullptr) lv_indev_wait_release(lv_indev_active()); id(lt_tourner).execute(1);"
+      on_swipe_right:
+        - lambda: "if (lv_indev_active() != nullptr) lv_indev_wait_release(lv_indev_active()); if (id(lt_p) >= 0 || id(lt_page) > 0) id(lt_tourner).execute(-1); else id(aller).execute(6);"
+      widgets:
+        - button:
+            id: lt_retour
+            x: 12
+            y: 12
+            width: 124
+            height: 46
+            radius: 14
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - lambda: "if (id(lt_p) < 0) id(aller).execute(6); else id(lt_ouvrir).execute(-1);"
+            widgets:
+              - label: { id: lt_retour_t, align: CENTER, text_font: f17, text: "" }
+        - label: { id: lt_titre, x: 156, y: 16, text_font: f24, text: "" }
+        - obj:
+            id: lt_liste
+            x: 0
+            y: 70
+            width: 800
+            height: 286
+            styles: zone
+            scrollable: false
+            widgets:
+            - button:
+                id: lt_c0
+                x: 12
+                y: 0
+                width: 382
+                height: 66
+                radius: 16
+                border_width: 0
+                pad_all: 0
+                on_click:
+                  - lambda: "id(lt_ouvrir).execute(id(lt_page) * 8 + 0);"
+                widgets:
+                  - label: { id: lt_n0, x: 18, y: 7, text_font: f21, text: "" }
+                  - label: { id: lt_s0, x: 18, y: 37, text_font: f15, text: "" }
+                  - label: { id: lt_a0, align: TOP_RIGHT, x: -18, y: 14, text_font: f17, text: "" }
+            - button:
+                id: lt_c1
+                x: 406
+                y: 0
+                width: 382
+                height: 66
+                radius: 16
+                border_width: 0
+                pad_all: 0
+                on_click:
+                  - lambda: "id(lt_ouvrir).execute(id(lt_page) * 8 + 1);"
+                widgets:
+                  - label: { id: lt_n1, x: 18, y: 7, text_font: f21, text: "" }
+                  - label: { id: lt_s1, x: 18, y: 37, text_font: f15, text: "" }
+                  - label: { id: lt_a1, align: TOP_RIGHT, x: -18, y: 14, text_font: f17, text: "" }
+            - button:
+                id: lt_c2
+                x: 12
+                y: 72
+                width: 382
+                height: 66
+                radius: 16
+                border_width: 0
+                pad_all: 0
+                on_click:
+                  - lambda: "id(lt_ouvrir).execute(id(lt_page) * 8 + 2);"
+                widgets:
+                  - label: { id: lt_n2, x: 18, y: 7, text_font: f21, text: "" }
+                  - label: { id: lt_s2, x: 18, y: 37, text_font: f15, text: "" }
+                  - label: { id: lt_a2, align: TOP_RIGHT, x: -18, y: 14, text_font: f17, text: "" }
+            - button:
+                id: lt_c3
+                x: 406
+                y: 72
+                width: 382
+                height: 66
+                radius: 16
+                border_width: 0
+                pad_all: 0
+                on_click:
+                  - lambda: "id(lt_ouvrir).execute(id(lt_page) * 8 + 3);"
+                widgets:
+                  - label: { id: lt_n3, x: 18, y: 7, text_font: f21, text: "" }
+                  - label: { id: lt_s3, x: 18, y: 37, text_font: f15, text: "" }
+                  - label: { id: lt_a3, align: TOP_RIGHT, x: -18, y: 14, text_font: f17, text: "" }
+            - button:
+                id: lt_c4
+                x: 12
+                y: 144
+                width: 382
+                height: 66
+                radius: 16
+                border_width: 0
+                pad_all: 0
+                on_click:
+                  - lambda: "id(lt_ouvrir).execute(id(lt_page) * 8 + 4);"
+                widgets:
+                  - label: { id: lt_n4, x: 18, y: 7, text_font: f21, text: "" }
+                  - label: { id: lt_s4, x: 18, y: 37, text_font: f15, text: "" }
+                  - label: { id: lt_a4, align: TOP_RIGHT, x: -18, y: 14, text_font: f17, text: "" }
+            - button:
+                id: lt_c5
+                x: 406
+                y: 144
+                width: 382
+                height: 66
+                radius: 16
+                border_width: 0
+                pad_all: 0
+                on_click:
+                  - lambda: "id(lt_ouvrir).execute(id(lt_page) * 8 + 5);"
+                widgets:
+                  - label: { id: lt_n5, x: 18, y: 7, text_font: f21, text: "" }
+                  - label: { id: lt_s5, x: 18, y: 37, text_font: f15, text: "" }
+                  - label: { id: lt_a5, align: TOP_RIGHT, x: -18, y: 14, text_font: f17, text: "" }
+            - button:
+                id: lt_c6
+                x: 12
+                y: 216
+                width: 382
+                height: 66
+                radius: 16
+                border_width: 0
+                pad_all: 0
+                on_click:
+                  - lambda: "id(lt_ouvrir).execute(id(lt_page) * 8 + 6);"
+                widgets:
+                  - label: { id: lt_n6, x: 18, y: 7, text_font: f21, text: "" }
+                  - label: { id: lt_s6, x: 18, y: 37, text_font: f15, text: "" }
+                  - label: { id: lt_a6, align: TOP_RIGHT, x: -18, y: 14, text_font: f17, text: "" }
+            - button:
+                id: lt_c7
+                x: 406
+                y: 216
+                width: 382
+                height: 66
+                radius: 16
+                border_width: 0
+                pad_all: 0
+                on_click:
+                  - lambda: "id(lt_ouvrir).execute(id(lt_page) * 8 + 7);"
+                widgets:
+                  - label: { id: lt_n7, x: 18, y: 7, text_font: f21, text: "" }
+                  - label: { id: lt_s7, x: 18, y: 37, text_font: f15, text: "" }
+                  - label: { id: lt_a7, align: TOP_RIGHT, x: -18, y: 14, text_font: f17, text: "" }
+        - obj:
+            id: lt_fiche
+            x: 12
+            y: 68
+            width: 776
+            height: 284
+            styles: carte
+            scrollable: false
+            hidden: true
+            widgets:
+              - label: { id: lt_t, x: 20, y: 10, width: 736, text_font: f24, text: "" }
+              - label: { id: lt_x, x: 20, y: 54, width: 736, text_font: f21, long_mode: WRAP, text: "" }
+        - button:
+            id: lt_prec
+            x: 12
+            y: 360
+            width: 190
+            height: 54
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: { id: lt_tourner, sens: -1 }
+            widgets:
+              - label: { id: lt_prec_t, align: CENTER, text_font: f21, text: "Précédent" }
+        - label: { id: lt_ou, x: 220, y: 374, width: 360, text_align: center, text_font: f17, text: "" }
+        - button:
+            id: lt_suiv
+            x: 598
+            y: 360
+            width: 190
+            height: 54
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: { id: lt_tourner, sens: 1 }
+            widgets:
+              - label: { id: lt_suiv_t, align: CENTER, text_font: f21, text: "" }
