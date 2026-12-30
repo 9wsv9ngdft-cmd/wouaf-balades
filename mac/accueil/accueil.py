@@ -8,8 +8,11 @@ La liste vit dans ~/.accueil/applis.json, relue à chaque visite : rien à relan
   accueil.py retirer --id plantes
 Dans une adresse, {mac} = le Mac tel que le téléphone l'a ouvert, {nom} = son nom en .local (pour le https).
 Ajouter un id déjà présent met son bouton à jour, à la même place.
+
+La lavante-séchante (/machine.json) se regarde seulement : ses infos viennent du hub, qui les tient de l'écran du salon.
+Cette page ne connaît ni la prise ni Home Assistant, donc rien ici ne peut éteindre la machine (voulu par Eric, 30/12).
 """
-import argparse, hashlib, json, os, re, socket, subprocess, sys, threading, time
+import argparse, hashlib, json, math, os, re, socket, subprocess, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -18,6 +21,7 @@ LISTE = os.environ.get("ACCUEIL_LISTE", os.path.join(ICI, "applis.json"))
 PORT = int(os.environ.get("ACCUEIL_PORT", "8103"))
 FICHIERS = {"/": ("index.html", "text/html; charset=utf-8"), "/icone.png": ("icone.png", "image/png"),
             "/manifest.json": ("manifest.json", "application/manifest+json")}
+CAPTEURS = os.environ.get("ACCUEIL_CAPTEURS", "http://127.0.0.1:8095/capteurs")
 FRAIS = 30  # secondes : un appareil n'est pas interrogé plus souvent, quel que soit le nombre de téléphones (la caméra chauffe)
 
 
@@ -95,6 +99,27 @@ class Etats:
 ETATS = Etats()
 
 
+def machine():
+    """La lavante-séchante. L'écran décide (3 min au-dessus de 10 W = elle tourne, 10 min en dessous = finie), on répète.
+
+    La ligne de l'écran : température, âge, humidité, watts, kWh, Home Assistant répond, état, départ, fin, compteur au départ et à la fin.
+    """
+    try:
+        with urllib.request.urlopen(CAPTEURS, timeout=5) as r:
+            v = r.read(400).decode().split()
+        w, relie, etat, debut, fin = float(v[3]), v[5] == "1", int(v[6]), int(v[7]), int(v[8])
+    except (OSError, ValueError, IndexError):
+        return {"etat": "inconnu"}
+    if not relie or not math.isfinite(w):
+        return {"etat": "inconnu"}
+    if etat == 1:
+        # sous 10 W, elle fait une pause ou elle a fini : l'écran le saura au bout de 10 min
+        return {"etat": "tourne" if w > 10 else "verifie", "watts": round(w), "debut": debut}
+    if w > 10:
+        return {"etat": "demarre", "watts": round(w)}
+    return {"etat": "finie" if etat == 2 else "repos", "watts": round(w), "fin": fin}
+
+
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         chemin = self.path.split("?")[0]
@@ -105,6 +130,8 @@ class Page(BaseHTTPRequestHandler):
                 applis = lire()
                 vus = ETATS.lire([[a["url"], *a.get("sinon", [])] for a in applis])
                 return self.json({a["id"]: v and v.replace("{nom}", NOM) for a, v in zip(applis, vus)})
+            if chemin == "/machine.json":
+                return self.json(machine())
             if chemin not in FICHIERS:
                 return self.envoyer(404, "text/plain; charset=utf-8", "Rien ici.".encode())
             f, genre = FICHIERS[chemin]

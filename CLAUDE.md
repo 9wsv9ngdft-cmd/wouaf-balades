@@ -1207,3 +1207,5 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - Rien de commun avec Wouaf. `homeassistant/machine-a-laver.yaml` : modèle d'automatisation (blueprint) importé dans Home Assistant par son adresse GitHub ; prise Tapo P110 sur la lavante-séchante Candy (étiquette 1600 W).
   Démarre à > 10 W pendant 3 min, relevé toutes les 30 s ; finie = 10 min sans consommer. Anomalies : arrêt avant 15 min, plus de 10 h de marche (un séchage seul peut dépasser 5 h, vu le 26/12), plus de 2 200 W pendant 2 min, prise injoignable 10 min.
   **Ne coupe jamais la prise** sans l'accord d'Eric. Après une modification, il faut réimporter le modèle dans Home Assistant.
+- **Page Maison** (30/12, demandé par Eric) : `mac/accueil/accueil.py` `/machine.json` = état de la machine tel que l'écran 7 pouces le connaît (hub, `/capteurs`), affiché en haut du mur, watts en petit.
+  **Regarder seulement** : jamais de bouton ni d'accès à la prise ou à Home Assistant depuis cette page (toute la maison l'ouvre). Test : `tests/accueil_test.py`.
