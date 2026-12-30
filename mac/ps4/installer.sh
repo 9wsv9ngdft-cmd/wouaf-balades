@@ -11,7 +11,7 @@ if [ ! -f "$PLIST" ] && lsof -nP -iTCP:8106 -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 mkdir -p "$HOME/.ps4/app" "$HOME/Library/LaunchAgents"
 chmod 700 "$HOME/.ps4"
-cp "$ICI/ps4.py" "$HOME/.ps4/"
+cp "$ICI/ps4.py" "$ICI/box.py" "$ICI/relier.command" "$HOME/.ps4/"
 cp "$ICI"/app/* "$HOME/.ps4/app/"
 cat > "$PLIST" <<FIN
 <?xml version="1.0" encoding="UTF-8"?>
@@ -32,3 +32,4 @@ for essai in 1 2 3 4 5; do
 done
 sleep 2
 curl -fsS -o /dev/null http://127.0.0.1:8106/ && echo "La page marche : http://$(scutil --get LocalHostName).local:8106/"
+[ -f "$HOME/.ps4/box.json" ] || echo "Pour relier le bouton à la box : open ~/.ps4/relier.command"

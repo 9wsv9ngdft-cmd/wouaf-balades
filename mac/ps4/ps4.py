@@ -3,7 +3,7 @@
 
 La console répond d'elle-même à la question « tu es là ? » (UDP 987), sans mot de passe.
 On garde seulement la session en cours, pour savoir depuis quand elle dure : pas d'historique.
-Python seul, rien à installer.
+Couper ou remettre son Wi-Fi : voir box.py. Python seul, rien à installer.
 """
 
 import hashlib
@@ -16,6 +16,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
+
+import box
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PS4_PAGE_PORT", "8106"))
@@ -135,7 +137,7 @@ class Console:
             def ago(t):
                 return round(now - (t or self.first))
             return {"v": VERSION, "etat": self.state, "depuis": ago(self.since), "sur": self.since is not None,
-                    "jeu": self.game, "jeu_depuis": ago(self.game_since), "jeu_sur": self.game_since is not None}
+                    "jeu": self.game, "jeu_depuis": ago(self.game_since), "jeu_sur": self.game_since is not None, "wifi": wifi.report()}
 
 
 class Site(BaseHTTPRequestHandler):
@@ -165,12 +167,36 @@ class Site(BaseHTTPRequestHandler):
                 return self.send(200, kind, f.read())
         return self.reply(404, {"error": "?"})
 
+    def do_POST(self):
+        ip = ipaddress.ip_address(self.client_address[0])
+        # l'en-tête empêche un autre site ouvert sur le téléphone d'appuyer à notre place
+        if not (ip.is_private or ip.is_loopback) or self.headers.get("X-PS4") != "1":
+            return self.reply(403, {"error": "maison"})
+        path = urlsplit(self.path).path
+        if path not in ("/stop", "/remettre"):
+            return self.reply(404, {"error": "?"})
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(size)) if 0 < size < 500 else {}
+            if not wifi.report():
+                raise box.Souci("Le bouton n’est pas encore relié à la box.")
+            if path == "/remettre":
+                wifi.check_code(body.get("code", ""))
+            wifi.turn(path == "/stop")
+        except box.Souci as e:
+            return self.reply(409, {"error": str(e)})
+        except (ValueError, AttributeError):
+            return self.reply(400, {"error": "Demande incomprise."})
+        return self.reply(200, console.report())
+
     def log_message(self, *args):
         pass
 
 
 with open(os.path.join(APP, "index.html"), "rb") as f:
     VERSION = hashlib.sha256(f.read()).hexdigest()[:10]
+
+wifi = box.Box()
 
 if __name__ == "__main__":
     console = Console()

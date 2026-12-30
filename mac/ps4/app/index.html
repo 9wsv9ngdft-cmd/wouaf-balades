@@ -33,8 +33,16 @@ h1{font-size:30px;line-height:1.15;margin:0;text-wrap:balance}
 #depuis,#jeudepuis{margin:0;color:var(--muted);font-size:18px}
 #jeu{margin:14px 0 0;font-size:24px;font-weight:700;line-height:1.2;text-wrap:balance}
 #stop{font:700 24px/1 ui-rounded,-apple-system,system-ui,sans-serif;width:100%;height:84px;border:0;border-radius:26px;background:var(--stop);color:#fff}
+#stop.remettre{background:#1f7a4d}
 #stop:disabled{background:var(--card);color:var(--muted)}
 #note{margin:-6px 0 0;text-align:center;color:var(--muted);font-size:15px}
+#code{display:flex;flex-direction:column;gap:12px}
+#code label{font-weight:700;text-align:center}
+#code input{font:700 30px/1 ui-rounded,-apple-system,system-ui,sans-serif;width:100%;height:68px;text-align:center;letter-spacing:.3em;border:2px solid var(--muted);border-radius:22px;background:var(--card);color:var(--ink)}
+#code div{display:flex;gap:12px}
+#code button{flex:1;height:60px;border:0;border-radius:22px;font:700 19px/1 ui-rounded,-apple-system,system-ui,sans-serif;background:var(--card);color:var(--ink)}
+#code button[type=submit]{background:#1f7a4d;color:#fff}
+.coupe .manette{opacity:.45}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -55,14 +63,19 @@ h1{font-size:30px;line-height:1.15;margin:0;text-wrap:balance}
     <p id="jeu" hidden></p>
     <p id="jeudepuis" hidden></p>
   </section>
+  <form id="code" hidden>
+    <label for="chiffres">Code pour remettre le Wi-Fi</label>
+    <input id="chiffres" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
+    <div><button type="button" id="annuler">Annuler</button><button type="submit">Remettre</button></div>
+  </form>
   <button id="stop" disabled>Stop</button>
-  <p id="note">Bouton pas encore relié à la box</p>
+  <p id="note" role="status">Bouton pas encore relié à la box</p>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 // ces applis ne sont pas des jeux
 const APPS = /netflix|youtube|prime video|disney|twitch|spotify|molotov|crunchyroll|navigateur|browser|lecteur|media player|playstation store|mycanal|deezer|\bplex\b|\btv\b/i;
-let version;
+let version, dernier, occupe = false, message = "";
 
 function temps(s) {
   const m = Math.floor(s / 60), h = Math.floor(m / 60), j = Math.floor(h / 24);
@@ -75,24 +88,62 @@ const depuis = (s, sur) => "depuis " + (sur ? "" : "au moins ") + temps(s);
 function met(id, texte) { $(id).hidden = !texte; if ($(id).textContent !== texte) $(id).textContent = texte; }
 
 function montre(e) {
+  dernier = e;
+  const coupe = !!(e.wifi && e.wifi.coupe);
   const on = e.etat === "allumee", jeu = on && e.jeu, appli = jeu && APPS.test(jeu);
-  $("app").className = (e.etat || "perdu") + (jeu && !appli ? " joue" : "");
-  met("titre", { allumee: "PS4 allumée", veille: "PS4 en veille", absente: "PS4 éteinte ou hors du Wi-Fi" }[e.etat] || "Je cherche la PS4…");
-  met("depuis", e.etat ? depuis(e.depuis, e.sur) : "");
+  $("app").className = (e.etat || "perdu") + (jeu && !appli ? " joue" : "") + (coupe && !on ? " coupe" : "");
+  met("titre", coupe && e.etat === "absente" ? "Wi-Fi de la PS4 coupé" : { allumee: "PS4 allumée", veille: "PS4 en veille", absente: "PS4 éteinte ou hors du Wi-Fi" }[e.etat] || "Je cherche la PS4…");
+  met("depuis", coupe && e.etat === "absente" ? (e.wifi.depuis === null ? "" : depuis(e.wifi.depuis, true)) : e.etat ? depuis(e.depuis, e.sur) : "");
   met("jeu", !on ? "" : !jeu ? "Aucun jeu ouvert" : appli ? "Regarde " + jeu : "Joue à " + jeu);
   // le jeu ouvert dès l'allumage : inutile de répéter la même durée
   met("jeudepuis", jeu && temps(e.jeu_depuis) !== temps(e.depuis) ? depuis(e.jeu_depuis, e.jeu_sur) : "");
+  bouton();
 }
+
+function bouton() {
+  const w = dernier && dernier.wifi, coupe = !!(w && w.coupe), b = $("stop");
+  const saisie = !$("code").hidden;
+  b.hidden = saisie;
+  b.disabled = !w || occupe;
+  b.className = coupe ? "remettre" : "";
+  b.textContent = occupe ? (coupe ? "Je remets…" : "Je coupe…") : coupe ? "Remettre le Wi-Fi" : "Stop";
+  met("note", message || (!w ? "Bouton pas encore relié à la box"
+    : occupe ? "Le Wi-Fi de la maison peut sauter un court moment"
+    // Stop vient d'être touché : la console met quelques secondes à disparaître
+    : coupe && dernier.etat !== "absente" && !(w.depuis !== null && w.depuis < 90) ? "Wi-Fi coupé, mais elle répond encore : sans doute par le câble"
+    : coupe ? "" : "Coupe seulement le Wi-Fi de la PS4"));
+}
+
+async function ordre(quoi, code) {
+  occupe = true; message = ""; bouton();
+  try {
+    const r = await fetch(quoi, { method: "POST", headers: { "X-PS4": "1", "Content-Type": "application/json" },
+      body: JSON.stringify({ code }), signal: AbortSignal.timeout(90000) });
+    const e = await r.json();
+    occupe = false;
+    if (r.ok) montre(e); else { message = e.error; bouton(); }
+  } catch {
+    // le téléphone a pu perdre le Wi-Fi pendant l'ordre : l'état relu dira s'il est passé
+    occupe = false; message = "Pas de réponse. Je regarde où ça en est."; bouton();
+    setTimeout(() => { message = ""; regarde(); }, 8000);
+  }
+}
+function saisir(oui) { $("code").hidden = !oui; $("chiffres").value = ""; message = ""; bouton(); if (oui) $("chiffres").focus(); }
+$("stop").onclick = () => dernier.wifi.coupe ? saisir(true) : ordre("stop");
+$("annuler").onclick = () => saisir(false);
+$("code").onsubmit = ev => { ev.preventDefault(); const c = $("chiffres").value; if (!c) return; saisir(false); ordre("remettre", c); };
 
 async function regarde() {
   try {
     const r = await fetch("etat.json", { signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw 0;
     const e = await r.json();
-    if (version && e.v !== version) return location.reload();
+    if (version && e.v !== version && !occupe) return location.reload();
     version = e.v;
     montre(e);
   } catch {
+    if (occupe) return;
+    dernier = null; $("code").hidden = true; bouton(); met("note", "");
     $("app").className = "perdu";
     met("titre", "Le Mac ne répond pas");
     met("depuis", "Es-tu sur le Wi-Fi de la maison ?");

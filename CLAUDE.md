@@ -1206,5 +1206,7 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 ## 🎮 Page « PS4 » (29/12, demandé par Eric)
 - Rien de commun avec Wouaf. `mac/ps4/` : page servie par le Mac (port 8106, service `fr.maison.ps4`, `sh mac/ps4/installer.sh`), Wi-Fi de la maison seulement. La PS4 répond d'elle-même (UDP 987, sans mot de passe) :
   allumée / en veille / absente, depuis quand, jeu ouvert (`/etat.json`). Seule la session en cours est gardée, pas d'historique. La première PS4 vue est retenue (`~/.ps4/console.txt`, jamais dans le dépôt : il est public).
-- Bouton **Stop / Remettre le Wi-Fi** : grisé tant que la commande de la box (SFR Box 8, WiFi › Filtrage MAC, mode « refusés », jamais « autorisés ») n'est pas trouvée. Mot de passe de la box : tapé par Eric sur le Mac, jamais ici.
-- Test : `python3 mac/ps4/tests/essai.py` (fausse PS4).
+- Bouton **Stop / Remettre le Wi-Fi** (30/12, `mac/ps4/box.py`) : allume / éteint seulement l'interrupteur du filtre MAC de la SFR Box 8 (`PUT /fwmngt.cmd?request=mac-filtering`, `mode_2_4` : 2 refusés, 0 éteint, **jamais 1** = coupe tous les autres),
+  jamais la liste ; relit la box ensuite. Refuse s'il y a un autre appareil dans la liste ou si la PS4 n'y est pas. « Remettre » demande un code (5 ratés = 10 min). Sans l'en-tête `X-XSRF-TOKEN`, la box répond 200 avec sa page de connexion.
+  Mot de passe tapé par Eric sur le Mac (`open ~/.ps4/relier.command`), gardé dans le Trousseau ; refusé une fois = plus aucun essai (la box se bloque). Changer le filtre peut faire sauter le Wi-Fi de la maison un court moment.
+- Tests : `python3 mac/ps4/tests/essai.py` (fausse PS4), `essai_box.py` (fausse box).
