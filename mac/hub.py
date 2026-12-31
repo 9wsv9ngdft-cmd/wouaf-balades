@@ -12,7 +12,11 @@ Oiseaux (BirdNET-Go, sur ce même Mac ; ffmpeg, déjà installé pour lui) :
   GET  /oiseaux.json?r=jour&o=0         vue d'ensemble : jour, semaine, mois ou annee ; o=1 : la période d'avant
   GET  /oiseau/bilan.json?sp=…          tout ce qu'on sait d'une espèce depuis le début
   GET  /oiseau.jpg?sp=Turdus%20merula   photo de l'espèce, à la taille de l'écran (gardée dans ~/.ecran-hub/photos)
-  GET  /capteurs                        thermomètre et machine à laver, tels que l'écran les connaît (pour sa copie sur l'iPhone)
+  GET  /capteurs                        machine à laver et thermomètre, pour la page Maison, la maison en 3D et la copie de l'écran sur l'iPhone.
+                                        La machine est lue dans Home Assistant s'il y a une clé (~/.ecran-hub/cle-ha, posée par cle-ha.command) :
+                                        l'écran peut alors être débranché. Lire seulement : aucune commande n'est jamais envoyée à la prise.
+  GET  /volet.json                      le volet roulant du salon, lu dans Home Assistant. Lire seulement : il ne se commande pas d'ici.
+  GET  /maison3d/3d-jour-clair.jpg      la maison d'Eric en 3D, pour l'accueil de l'écran (images rangées dans ~/.ecran-hub/maison3d, jamais dans le dépôt)
   GET  /camera.jpg                      image de la caméra en ce moment, à la taille de l'écran (jamais gardée)
   GET  /oiseau.json?sp=Turdus%20merula  auteur et licence de cette photo
   GET  /oiseau.wav?id=123               extrait enregistré, volume remonté (pour une enceinte à part)
@@ -30,10 +34,11 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 from calendar import monthrange
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit, urlunsplit
 
@@ -43,6 +48,12 @@ MAX = 60_000
 DAYS = 31
 BIRDNET = os.environ.get("HUB_BIRDNET", "http://127.0.0.1:8080/api/v2")
 ECRAN = os.environ.get("HUB_ECRAN", "http://ecran-brief.local:8000/capteurs")
+HA = os.environ.get("HUB_HA", "http://192.168.1.12")
+HA_KEY = os.path.join(os.path.dirname(FILE), "cle-ha")  # clé d'accès : jamais dans le dépôt, ni dans un message d'erreur
+HA_WATTS = "sensor.kessapeutfoot_kessapeutfoot_consommation_actuelle"
+HA_COVER = "volet fenêtre du salon"  # son nom dans Home Assistant
+SCENES = os.path.join(os.path.dirname(FILE), "maison3d")  # la vraie maison d'Eric : ces images ne sortent pas du Mac
+SCENE = re.compile(r"/maison3d/(3d-(?:matin|jour|soir|nuit)-(?:clair|couvert|pluie|neige)(?:-m)?\.jpg)")
 CAMERA = os.environ.get("HUB_CAMERA", "http://oiseaux.local/photo.jpg")
 GUETTEUR = os.environ.get("HUB_GUETTEUR", "http://127.0.0.1:8097/ecran.json")
 PHOTOS = os.path.join(os.path.dirname(FILE), "photos")
@@ -150,13 +161,168 @@ def frame(raw, size, before=""):
     return ffmpeg(raw, "-frames:v", "1", "-vf", crop, "-pix_fmt", "yuvj420p", "-q:v", "4", "-f", "mjpeg")
 
 
-class Sensors:
-    """Thermomètre de dehors et machine à laver, lus sur l'écran (lui seul est relié à Home Assistant), pour sa copie sur l'iPhone."""
+class Washer:
+    """La machine à laver, d'après les watts de sa prise. Mêmes règles que l'alerte de Home Assistant : elle tourne après 3 min au-dessus
+    de 10 W, elle a fini après 10 min en dessous. Si elle repart ensuite, c'est une nouvelle machine : Eric en enchaîne plusieurs dans l'heure."""
 
-    raw, again, lock = b"", 0, threading.Lock()
+    def __init__(self, state=0, start=0, end=0, high=0, low=0):
+        self.state, self.start, self.end, self.high, self.low = state, start, end, high, low
+
+    def copy(self):
+        return Washer(self.state, self.start, self.end, self.high, self.low)
+
+    def feed(self, w, t0, t1):
+        """w watts de t0 à t1 ; None : prise ou Home Assistant muets, ni départ ni arrêt."""
+        if w is None:
+            self.high = self.low = 0
+        elif w > 10:
+            self.low, self.high = 0, self.high or t0
+            if self.state != 1 and t1 - self.high >= 180:
+                self.state, self.start = 1, self.high
+            if self.state == 1:
+                self.end = t1
+        else:
+            self.high, self.low = 0, self.low or t0
+            if self.state == 1 and t1 - self.low >= 600:
+                self.state = 2
+
+    def line(self, w, now):
+        """Comme l'écran : watts, puis état, départ et fin ; linge oublié depuis 6 h = au repos."""
+        state = 0 if self.state == 2 and now - self.end > 6 * 3600 else self.state
+        return "nan" if w is None else f"{w:.1f}", state, int(self.start), 0 if self.state == 1 else int(self.end)
+
+
+class House:
+    """Home Assistant, en lecture seule. On relit l'historique des watts depuis la dernière fois : rien n'est manqué, même après un redémarrage."""
+
+    DAYS = 3
+    LAG = 30  # Home Assistant range ses mesures avec quelques secondes de retard : la fin est relue la fois d'après
+    washer, since, lock = Washer(), 0, threading.Lock()
+
+    @staticmethod
+    def key():
+        try:
+            with open(HA_KEY, encoding="ascii") as f:
+                return f.read().strip()
+        except (OSError, ValueError):
+            return ""
+
+    @staticmethod
+    def samples(key, start, end):
+        """[(heure, watts ou None)], le premier valant dès « start »."""
+        iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        url = f"{HA}/api/history/period/{iso(start)}?end_time={iso(end)}&filter_entity_id={HA_WATTS}&minimal_response&no_attributes"
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + key}), timeout=20 if end - start > 7200 else 4) as r:
+            rows = json.load(r)
+        out = []
+        for row in rows[0] if rows else []:
+            try:
+                w = float(row["state"])
+                w = w if 0 <= w < 1e5 else None
+            except ValueError:  # « unavailable », « unknown »
+                w = None
+            out.append((max(start, datetime.fromisoformat(row["last_changed"].replace("Z", "+00:00")).timestamp()), w))
+        return out
+
+    @classmethod
+    def read(cls, now=None):
+        """La fin de la ligne /capteurs, ou None sans clé ou sans réponse."""
+        with cls.lock:  # une seule relecture à la fois : les mesures ne sont comptées qu'une fois
+            return cls.catch_up(now)
+
+    @classmethod
+    def catch_up(cls, now):
+        key = cls.key()
+        if not key:
+            return None
+        now = int(now or time.time())
+        start = max(cls.since, now - cls.DAYS * 86400)
+        try:
+            rows = cls.samples(key, start, now + 1)
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        keep, w = max(start, now - cls.LAG), None
+        done, live = cls.washer.copy(), None
+        for (t, w), (after, _) in zip(rows, rows[1:] + [(now, None)]):
+            after = min(after, now)
+            if live is None and t < keep:
+                done.feed(w, t, min(after, keep))
+            if live is None and after >= keep:
+                live = done.copy()
+            if live is not None and after > keep:
+                live.feed(w, max(t, keep), after)
+        cls.washer, cls.since = done, keep
+        watts, state, begin, end = (live or done).line(w, now)
+        return f"{watts} nan 1 {state} {begin} {end} nan nan"
+
+
+class Shutter:
+    """Le volet roulant du salon, vu par Home Assistant. Aucune commande n'est jamais envoyée."""
+
+    STATES = {"open": "ouvert", "closed": "ferme", "opening": "monte", "closing": "descend", "unavailable": "panne"}
+    entity, asked, lock = "", 0.0, threading.Lock()
+
+    @staticmethod
+    def get(key, path):
+        with urllib.request.urlopen(urllib.request.Request(HA + path, headers={"Authorization": "Bearer " + key}), timeout=4) as r:
+            return json.load(r)
 
     @classmethod
     def read(cls):
+        """etat : absent (pas encore relié), muet (Home Assistant ne répond pas), panne, inconnu, ouvert, ferme, monte ou descend ; pos : 0 fermé, 100 ouvert."""
+        key = House.key()
+        if not key:
+            return {"etat": "absent"}
+        with cls.lock:
+            try:
+                if not cls.entity:
+                    if cls.asked and time.time() - cls.asked < 60:
+                        return {"etat": "absent"}
+                    cls.entity = next((x["entity_id"] for x in cls.get(key, "/api/states") if x["entity_id"].startswith("cover.") and (x["attributes"].get("friendly_name") or "").strip().lower() == HA_COVER), "")
+                    cls.asked = time.time()
+                    if not cls.entity:
+                        return {"etat": "absent"}
+                x = cls.get(key, "/api/states/" + cls.entity)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:  # renommé ou enlevé : on le cherchera de nouveau
+                    cls.entity = ""
+                    return {"etat": "absent"}
+                return {"etat": "muet"}
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                return {"etat": "muet"}
+        out, pos = {"etat": cls.STATES.get(x.get("state"), "inconnu")}, (x.get("attributes") or {}).get("current_position")
+        if out["etat"] in ("panne", "inconnu"):
+            return out
+        if isinstance(pos, (int, float)) and 0 <= pos <= 100:
+            out["pos"] = round(pos)
+        elif out["etat"] in ("ouvert", "ferme"):
+            out["pos"] = 100 if out["etat"] == "ouvert" else 0
+        return out
+
+
+def scene(name, today=None):
+    """Une image de la maison en 3D ; avec le sapin en décembre et jusqu'au 10 janvier."""
+    d = today or date.today()
+    paths = [os.path.join(SCENES, name)]
+    if d.month == 12 or (d.month == 1 and d.day <= 10):
+        paths.insert(0, os.path.join(SCENES, "sapin", name))
+    for p in paths:
+        if os.path.isfile(p):
+            with open(p, "rb") as f:
+                return f.read()
+    return None
+
+
+class Sensors:
+    """La ligne /capteurs : température, son âge, humidité, watts, kWh, Home Assistant répond, état, départ, fin, compteur au départ et à la fin."""
+
+    raw, again, lock = b"", 0, threading.Lock()   # ce que dit l'écran
+    house, house_again = None, 0                  # ce que dit Home Assistant
+    asking = threading.Lock()
+
+    @classmethod
+    def screen(cls):
+        """L'écran est le seul à connaître le thermomètre de dehors."""
         with cls.lock:
             if time.monotonic() >= cls.again:
                 try:
@@ -165,9 +331,25 @@ class Sensors:
                     cls.again = time.monotonic() + 10
                 except OSError:  # écran débranché : on ne fait pas attendre l'iPhone à chaque fois
                     cls.raw, cls.again = b"", time.monotonic() + 60
-            if not cls.raw:
-                raise OSError("l'écran ne répond pas")
             return cls.raw
+
+    @classmethod
+    def read(cls):
+        with cls.asking:
+            if time.monotonic() >= cls.house_again:
+                cls.house = House.read()
+                cls.house_again = time.monotonic() + 10
+            house = cls.house
+        if not house:
+            raw = cls.screen()
+            if not raw:
+                raise OSError("ni Home Assistant ni l'écran ne répondent")
+            return raw
+        # la machine n'attend pas l'écran : on prend ce qu'il a dit la dernière fois
+        if time.monotonic() >= cls.again and not cls.lock.locked():
+            threading.Thread(target=cls.screen, daemon=True).start()
+        air = cls.raw.decode("ascii", "replace").split()[:3]
+        return (" ".join(air if len(air) == 3 else ["nan", "999999", "nan"]) + " " + house).encode()
 
 
 def camera():
@@ -451,6 +633,12 @@ class Hub(BaseHTTPRequestHandler):
                 return self.reply(200, species_story(name))
             if url.path == "/capteurs":
                 return self.send(200, "text/plain", Sensors.read())
+            if url.path == "/volet.json":
+                return self.reply(200, Shutter.read())
+            m = SCENE.fullmatch(url.path)
+            if m:
+                raw = scene(m[1])
+                return self.send(200, "image/jpeg", raw) if raw else self.reply(404, {"error": "image"})
             if url.path == "/camera.jpg":
                 return self.send(200, "image/jpeg", camera())
             if url.path == "/oiseau.wav":
@@ -505,4 +693,5 @@ class Hub(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"Hub de l'écran : port {PORT}", file=sys.stderr)
+    threading.Thread(target=House.read, daemon=True).start()  # les trois derniers jours, avant la première visite
     ThreadingHTTPServer(("0.0.0.0", PORT), Hub).serve_forever()
