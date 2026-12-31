@@ -15,6 +15,9 @@ h2{font:600 20px/1.2 ui-rounded,-apple-system,sans-serif;margin:30px 0 10px}
 p{margin:4px 0 12px;color:var(--doux)}
 .vue{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#000;margin:14px 0 10px}
 .vue img{width:100%;height:100%;object-fit:contain;display:block}
+.vue img[hidden]{display:none}
+#noir{position:absolute;inset:0;margin:0;display:grid;place-content:center;padding:24px;text-align:center;color:#dfe6e0}
+#noir[hidden]{display:none}
 #grille{position:absolute;inset:0;display:none;grid-template:repeat(6,1fr)/repeat(8,1fr)}
 .choix #grille{display:grid}
 #grille button{border:1px solid #fff5;border-radius:0;background:none;padding:0;min-height:0}
@@ -29,7 +32,8 @@ figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background
 figcaption{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px}
 figcaption span{flex:1}
 figcaption small{display:block;color:var(--doux);font-size:15px}
-figcaption button{border:0;background:none;color:var(--rouge)}
+figcaption button{border:0;background:none;padding:8px 6px;color:var(--rouge)}
+figcaption .voir{color:var(--vif)}
 label{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px solid var(--trait)}
 input{width:24px;height:24px;accent-color:var(--vif)}
 #filmer{width:100%;min-height:54px;font-size:18px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:10px}
@@ -43,7 +47,7 @@ figcaption a{color:var(--vif);font-weight:600;text-decoration:none;padding:12px 
 </style>
 <h1>Dehors</h1>
 <p id="etat" role="status">Je regarde…</p>
-<div class="vue" id="vue"><img id="direct" alt="Ce que voit la caméra"><div id="grille"></div></div>
+<div class="vue" id="vue"><img id="direct" alt="Ce que voit la caméra" hidden><p id="noir">J'attends l'image…</p><div id="grille"></div></div>
 <button id="filmer">Enregistrer</button>
 <div class="rang"><button id="pause"></button><button id="prise"></button><button id="zones">Masquer des zones</button><button id="miroir">Retourner l'image</button></div>
 <p id="aide" hidden>Touche les cases à cacher, par exemple la rue ou chez le voisin. Elles ne sont ni regardées ni gardées en photo.</p>
@@ -55,8 +59,8 @@ figcaption a{color:var(--vif);font-weight:600;text-decoration:none;padding:12px 
 <h2>M'avertir sur l'iPhone</h2>
 <p id="ntfy"></p>
 <div id="alertes"></div>
-<p style="margin-top:14px">Les photos restent sur le Mac et s'effacent au bout de 7 jours. L'alerte envoyée au téléphone ne contient pas de photo.</p>
-<button id="tout">Effacer toutes les photos</button>
+<p style="margin-top:14px">Les photos et les petites vidéos restent sur le Mac et s'effacent au bout de 7 jours. L'alerte envoyée au téléphone n'en contient pas.</p>
+<button id="tout">Effacer tous les passages</button>
 <script>
 const $ = id => document.getElementById(id);
 let S, filtre = '', vu = '';
@@ -91,8 +95,8 @@ function deuxFois(b, faire) {
   };
 }
 function passages() {
-  const cle = filtre + JSON.stringify(S.l);
-  if (cle === vu) return;
+  const cle = filtre + JSON.stringify(S.l), film = document.querySelector('#liste video');
+  if (cle === vu || (film && !film.paused && vu.startsWith(filtre + '['))) return; // ne pas couper la vidéo qu'on regarde
   vu = cle;
   $('filtres').replaceChildren(...Object.entries(FILTRES).map(([k, n]) => bouton(n, () => { filtre = k; passages(); }, k === filtre)));
   const l = S.l.filter(garde);
@@ -105,7 +109,20 @@ function passages() {
     q.textContent = quand(r.t);
     const b = bouton('Effacer');
     deuxFois(b, () => envoyer('effacer', {id: r.id}));
-    s.append(q); c.append(s, b); f.append(i, c);
+    s.append(q); c.append(s);
+    if (r.v) {
+      const v = bouton('▶ Vidéo'), a = document.createElement('a');
+      a.textContent = 'Garder'; a.href = `passage/${r.id}.mp4?garder`; a.download = '';
+      v.className = 'voir';
+      v.onclick = () => {
+        const m = document.createElement('video');
+        m.controls = m.playsInline = m.muted = true; m.poster = i.src; m.src = `passage/${r.id}.mp4`;
+        i.replaceWith(m); v.replaceWith(a);
+        m.play().catch(() => {});
+      };
+      c.append(v);
+    }
+    c.append(b); f.append(i, c);
     return f;
   }));
 }
@@ -145,6 +162,7 @@ async function charger() {
     : m ? `En pause encore ${m > 90 ? Math.round(m / 60) + ' heures' : m + ' min'}. La caméra n'est pas regardée.`
     : S.faible ? "Le Wi-Fi de la caméra est trop faible : je laisse la place au son. Rapproche-la de la box, je reprendrai tout seul."
     : S.camera < 0 || S.camera > 60 ? "La caméra ne répond pas. Vérifie sa batterie." : 'La caméra regarde.') + puce + (S.film.erreur ? ' ' + S.film.erreur : ''));
+  $('noir').textContent = m || R.arret ? "Image en pause, pour ne pas chauffer la caméra. « Enregistrer » marche quand même." : "Pas d'image pour l'instant.";
   $('pause').textContent = m || R.arret ? 'Reprendre' : 'Pause 2 heures';
   $('pause').onclick = () => envoyer('reglages', {pause: m || R.arret ? 0 : 7200});
   $('prise').textContent = R.debranchee ? 'Elle est branchée' : 'Je la débranche';
@@ -175,6 +193,9 @@ $('zones').onclick = () => {
 };
 deuxFois($('tout'), () => envoyer('effacer', {tout: true}));
 const image = () => { if (!document.hidden) $('direct').src = 'camera.jpg?' + Date.now(); };
+// pas d'image (en pause, débranchée) : une phrase, au lieu du carré « ? » de Safari
+$('direct').onload = () => { $('direct').hidden = false; $('noir').hidden = true; };
+$('direct').onerror = () => { $('direct').hidden = true; $('noir').hidden = false; };
 setInterval(image, 2000);
 setInterval(() => { if (S && S.film.on) film(); }, 1000);
 setInterval(() => { if (!document.hidden) charger(); }, 10000);

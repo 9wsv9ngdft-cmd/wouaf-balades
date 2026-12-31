@@ -1165,7 +1165,7 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 📺 **Télé** (27/12, demandé par Eric) : `http://<mac>:8098/tele/etat.json` (`tele`, `pause` ; télécommande de la maison, sur le Mac), lu toutes les 20 s quand la maison est affichée. Scripts `tele` et `tele_dessin` : paysage qui bouge dans l'écran,
   deux barres en pause, noir sinon ou si le Mac ne répond pas depuis 3 min. Non vérifié : la télé reste peut-être joignable en veille (se corrige côté Mac).
 - 📷 **Caméra de dehors** (27/12, « Vas-y et colis et autre animaux ou autre » d'Eric) : `mac/guetteur.py` (port 8097, LaunchAgent `fr.maison.guetteur`, `sh mac/installer-guetteur.sh`) regarde `oiseaux.local/photo.jpg`
-  toutes les 1,5 s (moins si le Wi-Fi peine : le son des oiseaux passe avant), YOLOX-tiny seulement si l'image bouge : personne, chat, chien, oiseau, autre animal ; **« objet déposé » = quelque chose de nouveau et d'immobile
+  2 fois par seconde depuis le 28/12 à 15 h, en vrai 1,2 à 1,5 image reçue (à 3 demandées : 1,6 à 1,9 seulement et plus chaud ; `EVERY`, essais avec `GUETTEUR_CADENCE` ; analyse une fois par seconde, `LOOK` ; moins si le Wi-Fi peine : le son des oiseaux passe avant), YOLOX-tiny seulement si l'image bouge : personne, chat, chien, oiseau, autre animal ; **« objet déposé » = quelque chose de nouveau et d'immobile
   après le départ d'une personne** (« colis » n'est pas reconnu en tant que tel), « repris » s'il disparaît. Page `http://192.168.1.101:8097` (Wi-Fi de la maison) : photos 7 jours, alertes par sorte, pause, zones masquées (noircies avant l'analyse).
   Alerte ntfy = une phrase, **jamais la photo** ; adresse lue dans les réglages de BirdNET-Go sur le Mac, jamais dans le dépôt. Pas de reconnaissance de visage. Écran : `/ecran.json`, scripts `dehors` et `devant` (personnage 10 min, chat ou traces 15 min,
   objet posé jusqu'à minuit) ; toucher l'allée = fiche. Test : `tests/guetteur_test.py` (numpy, pillow).
@@ -1176,6 +1176,10 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 📺 Toucher la télé = chaîne, heure de fin, émission (`emission` de `/tele/etat.json`) ; seulement « allumée » si la télé ne les donne pas.
 - ⏺ **Enregistrer la caméra en un clic** (27/12, demandé par Eric) : page Dehors et fiche de la caméra dans la maison (`filmer`, `POST /filmer`). `Film` de `mac/guetteur.py` : ffmpeg, image + son, zones masquées noircies, 2 min au plus,
   coupé à 80 °C ; `~/.guetteur/videos`, gardées jusqu'à ce qu'on les efface, « Garder » = copie sur l'iPhone. Marche aussi quand la surveillance est arrêtée. Étiquette REC sous la caméra.
+  macOS interdit à ffmpeg le réseau de la maison (28/12) : le guetteur lit lui-même la caméra et lui passe le flux par une adresse du Mac (`Relay`). Même règle pour tout autre programme lancé par un service du Mac.
+- 🎞️ **Petite vidéo de chaque passage** (28/12, demandé par Eric : « 10 secondes avant, 10 secondes après ») : `Clips` de `mac/guetteur.py`. Faite avec les images **déjà reçues** pour la surveillance (environ 1,4 par seconde, mesuré le 28/12, sans le son), zones masquées comprises :
+  rien de plus n'est demandé à la caméra. Les 10 dernières secondes restent en mémoire, jamais sur le disque si personne ne passe ; 90 s au plus ; pas pour « objet déposé » (le geste est dans la vidéo de la personne).
+  `~/.guetteur/clips`, `/passage/<id>.mp4`, bouton « ▶ Vidéo » sur la page Dehors, prête environ 20 s après le départ ; effacée avec la photo (7 jours).
 - 🌡️ **La caméra ne doit plus chauffer** (27/12 : puce à 113 °C avec un Wi-Fi à -92 dBm, 66 °C une fois rapprochée) : le guetteur lit sa température chaque minute, même à l'arrêt. À 80 °C, il ne regarde plus l'image et envoie une alerte ;
   il ne reprend que si on touche « Reprendre ». Température inconnue depuis 5 min = il ne regarde pas non plus. Le son des oiseaux, lui, continue : si elle reste chaude, il faut la débrancher.
   Wi-Fi de la caméra sous -85 dBm (28/12) : il ne regarde plus l'image non plus, pour laisser la place au son ; reprend tout seul au-dessus de -80. Pastille rouge « Rapproche-la de la box ».
@@ -1189,6 +1193,20 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🪞 **L'écran dans Safari** (27/12, demandé par Eric) : `http://ecran-brief.local:8000`, Wi-Fi de la maison seulement (l'agenda y est visible, jamais par Internet). `esphome/miroir.h`, **à garder à côté de `ecran-brief.yaml`** :
   petit serveur à part dans l'écran, qui envoie la mémoire d'image telle quelle (`/image`, RGB565, 768 Ko, 3 à 5 s par image en Wi-Fi, seulement si quelqu'un regarde ; pause après 10 min) et rejoue toucher / glisser (`POST /geste?x0,y0,x1,y1,ms`, en-tête `X-Ecran`).
   Écran éteint : image assombrie, le premier toucher le rallume (la vraie lumière aussi). Sur ordinateur, l'image vient de `/tmp/fb.raw`.
+- 🌿 **Guide low-tech** (28/12, choix d'Eric, préparé par son projet « Low tech ») : `esphome/lowtech.yaml` (`packages:` en haut de `ecran-brief.yaml`, **à garder à côté**), page 14 `p_lowtech` et 5e tuile de la rangée du bas.
+  26 projets pas à pas, textes dans l'écran (marche sans Internet), avancement retenu après une coupure, séparé entre l'écran et l'iPhone. Il complète `aller`, `couleurs`, `vitrine` et `p_tuiles` par `!extend`.
+  Refabriqué là-bas : refaire ensuite les deux retouches écrites en tête du fichier (tableaux constants, doigt qui glisse).
+- 🥕 **Recettes et cuisine** (28/12, demandé par Eric : « sur le Waveshare » à la place du petit OLED, puis « rajouter une cuisine dans la maison, on sait que quelqu'un cuisine ») : `esphome/recettes.yaml` (`packages:`, **à garder à côté**),
+  page 15 `p_recettes`. Rien dans l'écran : tout est lu sur le Mac (`mac/atelier/atelier.py`, port 8104 ; `liste.json`, `recette.json`, `ecran.json`, `POST cours`). Recette en cours, étape et minuteurs partagés avec les téléphones.
+  Minuteur fini = bandeau rouge sur toutes les pages, écran rallumé ; **pas de son** (l'écran n'a pas de haut-parleur). En cuisine, l'écran reste sur la recette (pas de retour à la maison ni d'extinction).
+  Maison : cuisine en bas à droite, machine à laver montée à l'étage, chambre sous le toit ; feu, couvercle, vapeur et four s'animent (`rc_tic`) si `rc_cuit` : recette ouverte et du mouvement depuis moins de 90 min, ou un minuteur (une recette oubliée s'éteint).
+  Toucher la cuisine = la recette en cours, sinon la liste ; 5e panne = les recettes du Mac (bit 16). Tuile « Cuisine » dans la rangée du haut, à la place de Musique et Avions (qui ont leur onglet). Images : `tableau/scenes/`, JPEG en **yuvj420p** (l'écran ne lit pas le 4:4:4).
+- 🏠 **Vue 3D et volet** (31/12, demandé par Eric : « choisir la visualisation peintre ou 3D », « qu'on y voie aussi le volet roulant ») : `esphome/maison3d.yaml` (`packages:`, **à garder à côté**).
+  Le bouton 🖌 ouvre un choix : Monet, livre illustré, « Ta maison en 3D » (`style_tableau` = 2, retenu). La 3D = une image toute faite + une planche de morceaux (volet en 16 pas, télé, machine, cuisine, Mac), lues sur le Mac :
+  `mac/hub.py` `/maison3d/*.jpg` (`~/.ecran-hub/maison3d`, fabriquées dans le dépôt privé `scan`, `ecran/`). **Jamais ces images dans ce dépôt, qui est public.** Le Mac ne répond pas = tableau peint en attendant, nouvel essai après 10 min.
+  Tout nouvel objet de la maison a donc deux places : tableau peint et 3D (`placer`, et `O[2][6]` dans `pannes`). HomePod absent de la 3D : on ne sait pas où il est.
+  Volet du salon : `mac/hub.py` `/volet.json` cherche dans Home Assistant le volet nommé « Volet fenêtre du salon » (lecture seule) ; `absent` = « Pas encore relié », rien n'est dessiné. Mouvement dessiné à sa vraie vitesse (17 s / 18 s).
+  **Aucune commande du volet depuis l'écran.** `panne` = 6e pastille rouge (bit 32).
 - Test : `tests/brief.test.mjs`.
 
 ## Version 4.9.26 « Croquette » (APP_NUM 64, libellé 4.9.26 ; « Ok » d'Éric le 27/12 à 18 h 04 et essai réussi à 18 h 22, avec et sans Internet ; l'accord « Vas-y » d'Éric est demandé avant la mise en ligne)
@@ -1214,3 +1232,12 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   Départ à vide : prénom Éric à la maison = superviseur, sans code. Dehors, `api` abandonne après 5 s. Après un changement du Worker, relancer `installer.sh`.
 - Pas encore : comptes (écran sauté, `wouaf-acc-skip`), famille, notifications, reprise de l'historique de l'ancienne adresse, certificat durable.
 - Test : `tests/e2e_mac_appli.py` (vrai serveur, vrai https, Mac et Internet coupés).
+
+## 🧺 Machine finie (26/12, demandé par Eric)
+- Rien de commun avec Wouaf. `homeassistant/machine-a-laver.yaml` : modèle d'automatisation (blueprint) importé dans Home Assistant par son adresse GitHub ; prise Tapo P110 sur la lavante-séchante Candy (étiquette 1600 W).
+  Démarre à > 10 W pendant 3 min, relevé toutes les 30 s ; finie = 10 min sans consommer. Anomalies : arrêt avant 15 min, plus de 10 h de marche (un séchage seul peut dépasser 5 h, vu le 26/12), plus de 2 200 W pendant 2 min, prise injoignable 10 min.
+  **Ne coupe jamais la prise** sans l'accord d'Eric. Après une modification, il faut réimporter le modèle dans Home Assistant.
+- **Page Maison** (30/12, demandé par Eric) : `mac/accueil/accueil.py` `/machine.json` = état de la machine donné par le hub (`/capteurs`), affiché en haut du mur, watts en petit.
+  31/12 (l'écran 7 pouces est souvent débranché) : `mac/hub.py` lit l'historique des watts **directement dans Home Assistant** (`House`, `Washer`, mêmes seuils que l'écran ; mais une machine relancée après l'arrêt est un nouveau cycle, car Eric en enchaîne plusieurs dans l'heure : la règle « repart dans l'heure = même cycle » de l'écran donnait des cycles de 22 h), en lecture seule ; l'écran ne sert plus que
+  pour le thermomètre, ou de secours sans clé. Clé d'accès : `~/.ecran-hub/cle-ha` sur le Mac, rangée par `mac/cle-ha.command` (copier la clé puis ouvrir le fichier) ; **jamais dans le dépôt ni dans une discussion**. Test : `tests/hub_test.py`.
+  **Regarder seulement** : jamais de bouton ni d'accès à la prise ou à Home Assistant depuis cette page (toute la maison l'ouvre). Test : `tests/accueil_test.py`.

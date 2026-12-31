@@ -1,0 +1,637 @@
+# 🥕 Les recettes de l'Atelier Végétal sur l'écran 7 pouces : page p_recettes, numéro 15, et ce qui bouge dans la cuisine de la maison.
+# Rien n'est gardé dans l'écran : tout est lu sur le Mac (mac/atelier/atelier.py, port 8104, format en tête de ce fichier).
+# La recette en cours, son étape et les minuteurs sont ceux des téléphones : ce qu'on change ici se voit chez eux, et l'inverse.
+# Entrées : la cuisine dans la maison (page 12) et la tuile « Recettes ». À garder à côté de ecran-brief.yaml.
+font:
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: ico_rc
+    size: 44
+    bpp: 4
+    glyphs: ["\U000F065A"]
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: ico_rc_g
+    size: 88
+    bpp: 4
+    glyphs: ["\U000F065A"]
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: ico_rc_m
+    size: 24
+    bpp: 4
+    glyphs: ["\U000F051B", "\U000F009E"]
+
+globals:
+  - { id: rc_vue, type: int, initial_value: "0" }              # 0 la liste, 1 une fiche, 2 en cuisine
+  - { id: rc_filtre, type: int, initial_value: "0" }
+  - { id: rc_pg, type: int, initial_value: "0" }
+  - { id: rc_maison, type: bool, initial_value: "false" }      # ouvert depuis la maison : on y retourne
+  - { id: rc_msg, type: std::string, initial_value: '""' }     # pourquoi la page est vide
+  # la liste : id, nom, sous-titre, univers (en plus : « * » = favori, « + » = on a tous les ingrédients)
+  - { id: rc_liste, type: "std::vector<std::array<std::string, 4>>" }
+  # la fiche ouverte
+  - { id: rf_id, type: std::string }
+  - { id: rf_nom, type: std::string }
+  - { id: rf_sous, type: std::string }
+  - { id: rf_portion, type: std::string }
+  - { id: rf_pers, type: int, initial_value: "2" }
+  - { id: rf_ing, type: "std::vector<std::string>" }
+  # la recette en cours (id vide = aucune) ; rc_bouge = dernier changement
+  - { id: rc_id, type: std::string }
+  - { id: rc_nom, type: std::string }
+  - { id: rc_suivie, type: std::string }                       # déjà montrée en cuisine : la liste reste si on y revient
+  - { id: rc_portion, type: std::string }
+  - { id: rc_texte, type: std::string }
+  - { id: rc_ing, type: "std::vector<std::string>" }
+  - { id: rc_durees, type: "std::vector<float>" }
+  - { id: rc_etape, type: int, initial_value: "0" }
+  - { id: rc_total, type: int, initial_value: "0" }
+  - { id: rc_bouge, type: uint32_t, initial_value: "0" }
+  - { id: rc_cuit, type: bool, initial_value: "false" }        # quelqu'un cuisine
+  - { id: rc_ms, type: uint32_t, initial_value: "0" }          # dernière réponse du Mac (0 = jamais)
+  - { id: rc_ko, type: int, initial_value: "0" }
+  # les minuteurs : numéro, nom, fin (en millis)
+  - { id: rc_min, type: "std::vector<std::tuple<int, std::string, uint32_t>>" }
+  - { id: rc_sur, type: int, initial_value: "0" }              # minuteur touché une fois : « Arrêter ? »
+
+interval:
+  # la recette en cours : souvent en cuisine, rarement ailleurs (chaque demande fige l'image un instant)
+  - interval: 3s
+    startup_delay: 8s
+    then:
+      - lambda: |-
+          static int t = 0; t++;
+          if (!id(retroeclairage).current_values.is_on()) return;
+          const int tous = id(rc_ko) ? 10 : id(page) != 15 ? 10 : id(rc_vue) == 2 ? 1 : 3;
+          if (t % tous == 0) id(rc_lire).execute();
+  - interval: 500ms
+    then:
+      - script.execute: rc_tic
+
+script:
+  - id: rc_lire
+    mode: single
+    then:
+      - http_request.get:
+          url: http://${mac}:8104/atelier/ecran.json
+          capture_response: true
+          max_response_buffer_size: 8192
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code != 200) { id(rc_ko)++; return; }
+                  bool change = false;
+                  const bool lu = json::parse_json(body, [&](JsonObject r) -> bool {
+                    if (r["minuteurs"].isNull()) return false;
+                    JsonObject c = r["cours"];
+                    const std::string cle = c["id"] | "", tx = c["texte"] | "", po = c["portion"] | "";
+                    const int et = c["etape"] | 0, pe = c["pers"] | 0;
+                    const std::string por = pe ? std::to_string(pe) + " " + po : "";
+                    change = cle != id(rc_id) || et != id(rc_etape) || por != id(rc_portion) || tx != id(rc_texte);
+                    id(rc_id) = cle; id(rc_etape) = et; id(rc_texte) = tx; id(rc_portion) = por;
+                    id(rc_nom) = c["nom"] | ""; id(rc_total) = c["total"] | 0;
+                    id(rc_durees).clear(); id(rc_ing).clear();
+                    for (JsonVariant d : c["durees"].as<JsonArray>()) id(rc_durees).push_back(d.as<float>());
+                    for (JsonVariant i : c["ingredients"].as<JsonArray>()) id(rc_ing).push_back(i | "");
+                    const auto avant = id(rc_min);
+                    id(rc_min).clear();
+                    for (JsonObject m : r["minuteurs"].as<JsonArray>()) id(rc_min).push_back({ m["id"] | 0, m["nom"] | "", millis() + (int32_t) ((m["reste"] | 0.0f) * 1000) });
+                    if (avant.size() != id(rc_min).size() || (!avant.empty() && std::get<0>(avant.back()) != std::get<0>(id(rc_min).back()))) change = true;
+                    return true;
+                  });
+                  if (!lu) { id(rc_ko)++; return; }
+                  id(rc_ko) = 0; id(rc_ms) = std::max<uint32_t>(1, millis());
+                  if (change) id(rc_bouge) = millis();
+                  if (id(page) != 15) return;
+                  // choisie sur un téléphone pendant que la liste est affichée : l'écran suit, dès qu'on ne le touche plus
+                  if (id(rc_id).empty()) id(rc_suivie) = "";
+                  if (id(rc_vue) == 0 && !id(rc_id).empty() && id(rc_id) != id(rc_suivie) && millis() - id(touche) > 5000) { id(rc_vue) = 2; change = true; }
+                  if (id(rc_vue) == 2 && id(rc_id).empty()) { id(rc_vue) = 0; if (id(rc_liste).empty()) id(rc_charger).execute(); change = true; }
+                  if (change) id(rc_dessiner).execute();
+          on_error:
+            - lambda: id(rc_ko)++;
+      - script.execute: rc_tic
+
+  # dire quelque chose au Mac : étape suivante, minuteur…, puis relire aussitôt
+  - id: rc_dire
+    mode: queued
+    max_runs: 4
+    parameters: { quoi: string }
+    then:
+      - http_request.post:
+          url: http://${mac}:8104/atelier/cours
+          request_headers:
+            Content-Type: application/json
+          body: !lambda return quoi;
+          on_response:
+            then:
+              - lambda: if (response->status_code == 200) id(rc_bouge) = millis();
+          on_error:
+            - lambda: |-
+                id(rc_ko)++;
+                lv_label_set_text(id(rc_ou), "Le Mac ne répond pas, réessaie.");
+      - script.execute: rc_lire
+
+  - id: rc_charger
+    mode: single
+    then:
+      - lambda: |-
+          id(rc_msg) = id(rc_liste).empty() ? "Je cherche les recettes…" : "";
+      - script.execute: rc_dessiner
+      - delay: 50ms
+      - http_request.get:
+          url: http://${mac}:8104/atelier/liste.json
+          capture_response: true
+          max_response_buffer_size: 65536
+          on_response:
+            then:
+              - lambda: |-
+                  id(rc_msg) = "Le Mac n'a pas donné les recettes.\nRéessaie dans un instant.";
+                  if (response->status_code != 200) { id(rc_dessiner).execute(); return; }
+                  // une liste seule : on l'enveloppe pour la lire comme le reste
+                  std::vector<std::array<std::string, 4>> l;
+                  const bool lu = json::parse_json("{\"l\":" + body + "}", [&](JsonObject r) -> bool {
+                    for (JsonObject x : r["l"].as<JsonArray>()) {
+                      auto temps = [](int m) { return m < 60 ? std::to_string(m) + " min" : std::to_string(m / 60) + " h" + (m % 60 ? (m % 60 < 10 ? " 0" : " ") + std::to_string(m % 60) : ""); };
+                      std::string s = temps(x["minutes"] | 0);
+                      if ((x["repos"] | 0) > 0) s += " + repos " + temps(x["repos"] | 0);
+                      if (!x["niveau"].isNull()) s += ", " + std::string(x["niveau"] | "");
+                      l.push_back({ x["id"] | "", x["nom"] | "", s, std::string(x["univers"] | "") + ((x["favori"] | false) ? "*" : "") + (x["manque"].is<int>() && x["manque"].as<int>() == 0 ? "+" : "") });
+                    }
+                    return !l.empty();
+                  });
+                  if (lu) { id(rc_liste) = std::move(l); id(rc_msg) = ""; }
+                  id(rc_dessiner).execute();
+          on_error:
+            - lambda: |-
+                id(rc_msg) = "Le Mac ne répond pas.\nVérifie qu'il est allumé.";
+                id(rc_dessiner).execute();
+
+  # une fiche ; pers = 0 : le nombre de personnes de la recette
+  - id: rc_ouvrir
+    mode: restart
+    parameters: { cle: string, pers: int }
+    then:
+      - http_request.get:
+          url: !lambda return "http://${mac}:8104/atelier/recette.json?id=" + cle + "&pers=" + std::to_string(pers);
+          capture_response: true
+          max_response_buffer_size: 32768
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code != 200) { lv_label_set_text(id(rc_ou), "Je n'ai pas pu l'ouvrir."); return; }
+                  const bool lu = json::parse_json(body, [&](JsonObject r) -> bool {
+                    id(rf_id) = r["id"] | ""; id(rf_nom) = r["nom"] | ""; id(rf_pers) = r["pers"] | 2; id(rf_portion) = std::to_string(id(rf_pers)) + " " + (r["portion"] | "");
+                    id(rf_ing).clear();
+                    for (JsonVariant i : r["ingredients"].as<JsonArray>()) id(rf_ing).push_back(i | "");
+                    return !id(rf_id).empty();
+                  });
+                  if (!lu) return;
+                  for (auto &x : id(rc_liste)) if (x[0] == id(rf_id)) id(rf_sous) = x[2];
+                  id(rc_vue) = 1;
+                  id(rc_dessiner).execute();
+          on_error:
+            - lambda: lv_label_set_text(id(rc_ou), "Le Mac ne répond pas, réessaie.");
+
+  # le bouton de droite, celui de gauche, et le doigt qui glisse
+  - id: rc_tourner
+    parameters: { sens: int }
+    then:
+      - lambda: |-
+          if (id(rc_vue) == 0) {
+            id(rc_pg) += sens;                        // borné par rc_dessiner
+            id(rc_dessiner).execute();
+          } else if (id(rc_vue) == 1) {
+            if (sens > 0) { id(rc_vue) = 2; id(rc_dire).execute("{\"id\":\"" + id(rf_id) + "\",\"etape\":0,\"pers\":" + std::to_string(id(rf_pers)) + "}"); }
+            else id(rc_retour_a).execute();
+          } else if (sens > 0 && id(rc_etape) >= id(rc_total) - 1) {
+            // un minuteur tourne encore : « J'ai fini » demande deux touchers
+            static uint32_t la = 0;
+            if (!id(rc_min).empty() && (!la || millis() - la > 5000)) { la = millis(); lv_label_set_text(id(rc_ou), "Un minuteur tourne encore. Touche encore une fois pour tout arrêter."); return; }
+            la = 0;
+            id(rc_dire).execute("{\"fin\":true}");
+          } else if (sens > 0 || id(rc_etape) >= 0) id(rc_dire).execute(sens > 0 ? "{\"pas\":1}" : "{\"pas\":-1}");
+  - id: rc_retour_a
+    then:
+      - lambda: |-
+          if (id(rc_vue) == 0) { id(aller).execute(id(rc_maison) ? 12 : 6); return; }
+          id(rc_vue) = 0;
+          if (id(rc_liste).empty()) id(rc_charger).execute(); else id(rc_dessiner).execute();
+
+  - id: rc_dessiner
+    then:
+      - lambda: |-
+          if (id(page) != 15) return;
+          const bool nuit = (lv_color_to_u32(lv_obj_get_style_bg_color(id(p_vue)->obj, LV_PART_MAIN)) & 0xFFFFFF) == 0;
+          const uint32_t fond = nuit ? 0x000000 : 0xD8E9D6, carte = nuit ? 0x0B120E : 0xF8FCF7, texte = nuit ? 0x9DB3A4 : 0x183022, doux = nuit ? 0x6F8477 : 0x4B6856, vert = nuit ? 0x7FA88E : 0x24543A, tomate = nuit ? 0xCB7363 : 0xB4402C;
+          auto fondu = [](lv_obj_t *o, uint32_t k) { lv_obj_set_style_bg_color(o, lv_color_hex(k), 0); };
+          auto encre = [](lv_obj_t *o, uint32_t k) { lv_obj_set_style_text_color(o, lv_color_hex(k), 0); };
+          auto cache = [](lv_obj_t *o, bool c) { lv_obj_set_flag(o, LV_OBJ_FLAG_HIDDEN, c); };
+          static const char *const U[] = { "", "express", "quotidien", "bistrot", "etoile", "sucre", "+", "*", "perso" }, *const UN[] = { "Tout", "Express", "Confort", "Bistrot", "Étoilé", "Sucré", "J'ai tout", "Favoris", "Carnet" };
+          static lv_obj_t *F[9] = {}, *C[8], *N[8], *S[8];
+          static std::vector<int> vues;                          // les recettes du filtre
+          auto bouton = [](lv_obj_t *p, int x, int y, int w, int h, int r) {
+            lv_obj_t *o = lv_obj_create(p); lv_obj_remove_style_all(o); lv_obj_set_pos(o, x, y); lv_obj_set_size(o, w, h);
+            lv_obj_set_style_radius(o, r, 0); lv_obj_set_style_bg_opa(o, 255, 0); lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE); lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_style_opa(o, 160, LV_STATE_PRESSED);
+            return o;
+          };
+          auto ecrit = [](lv_obj_t *p, int x, int y, int w, const lv_font_t *f) {
+            lv_obj_t *l = lv_label_create(p); lv_obj_set_pos(l, x, y); lv_obj_set_style_text_font(l, f, 0);
+            if (w) { lv_label_set_long_mode(l, LV_LABEL_LONG_DOT); lv_obj_set_size(l, w, lv_font_get_line_height(f)); }
+            return l;
+          };
+          if (!F[0]) for (int i = 0; i < 9; i++) {
+            F[i] = bouton(id(rc_filtres), i * 74, 0, 70, 46, 14);
+            lv_obj_t *t = ecrit(F[i], 0, 0, 0, id(f15)->get_lv_font()); lv_label_set_text_static(t, UN[i]); lv_obj_center(t);
+            lv_obj_add_event_cb(F[i], [](lv_event_t *e) { id(rc_filtre) = (int) (intptr_t) lv_event_get_user_data(e); id(rc_pg) = 0; id(rc_dessiner).execute(); }, LV_EVENT_CLICKED, (void *) (intptr_t) i);
+            if (i == 8) break;
+            C[i] = bouton(id(rc_cartes), 12 + i % 2 * 394, i / 2 * 72, 382, 66, 16);
+            N[i] = ecrit(C[i], 18, 7, 348, id(f21)->get_lv_font()); S[i] = ecrit(C[i], 18, 38, 348, id(f15)->get_lv_font());
+            lv_obj_add_event_cb(C[i], [](lv_event_t *e) {
+              const size_t k = id(rc_pg) * 8 + (int) (intptr_t) lv_event_get_user_data(e);
+              if (k < vues.size() && vues[k] < (int) id(rc_liste).size()) { lv_label_set_text(id(rc_ou), "J'ouvre la recette…"); lv_obj_add_flag(id(rc_encours), LV_OBJ_FLAG_HIDDEN); id(rc_ouvrir).execute(id(rc_liste)[vues[k]][0], 0); }
+            }, LV_EVENT_CLICKED, (void *) (intptr_t) i);
+          }
+          int v = id(rc_vue);
+          if (v == 2) id(rc_suivie) = id(rc_id);
+          const bool attend = v == 2 && id(rc_id).empty();       // la réponse du Mac arrive
+          const bool ingr = v == 1 || (v == 2 && id(rc_etape) < 0);
+          fondu(id(p_recettes)->obj, fond);
+          for (auto *b : { id(rc_retour), id(rc_carte), id(rc_prec), id(rc_encours) }) fondu(b, carte);
+          for (auto *b : { id(rc_moins), id(rc_plus) }) { fondu(b, fond); encre(lv_obj_get_child(b, 0), vert); }
+          for (auto *l : { id(rc_retour_t), id(rc_prec_t), id(rc_titre), id(rc_num) }) encre(l, vert);
+          for (auto *l : { id(rc_x), id(rc_g), id(rc_d), id(rc_vide) }) encre(l, texte);
+          encre(id(rc_ou), doux); encre(id(rc_encours_t), tomate);
+          fondu(id(rc_suiv), vert); encre(id(rc_suiv_t), carte);
+          cache(id(rc_filtres), v != 0); cache(id(rc_cartes), v != 0); cache(id(rc_carte), v == 0); cache(id(rc_titre), v == 0);
+          cache(id(rc_encours), v != 0 || id(rc_id).empty()); cache(id(rc_vide), v != 0 || id(rc_msg).empty());
+          lv_label_set_text(id(rc_vide), id(rc_msg).c_str());
+          lv_label_set_text(id(rc_retour_t), v ? "‹ Recettes" : id(rc_maison) ? "‹ Maison" : "‹ Tuiles");
+          lv_label_set_text(id(rc_ou), "");
+          if (v == 0) {
+            vues.clear();
+            const char *u = U[id(rc_filtre)];
+            for (int i = 0; i < (int) id(rc_liste).size(); i++) if (id(rc_liste)[i][3].find(u) != std::string::npos) vues.push_back(i);
+            const int nb = vues.size(), pages = std::max(1, (nb + 7) / 8);
+            id(rc_pg) = std::clamp(id(rc_pg), 0, pages - 1);
+            for (int i = 0; i < 9; i++) {
+              const bool o = i == id(rc_filtre);
+              fondu(F[i], o ? vert : carte); encre(lv_obj_get_child(F[i], 0), o ? carte : vert);
+              if (i == 8) break;
+              const int k = id(rc_pg) * 8 + i;
+              cache(C[i], k >= nb);
+              if (k >= nb) continue;
+              // un nom long s'écrit un peu plus petit
+              lv_point_t t; const char *nom = id(rc_liste)[vues[k]][1].c_str();
+              lv_text_get_size(&t, nom, id(f21)->get_lv_font(), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+              lv_obj_set_style_text_font(N[i], t.x > 348 ? id(f17)->get_lv_font() : id(f21)->get_lv_font(), 0); lv_obj_set_y(N[i], t.x > 348 ? 10 : 7);
+              fondu(C[i], carte); encre(N[i], texte); encre(S[i], doux);
+              lv_label_set_text(N[i], id(rc_liste)[vues[k]][1].c_str()); lv_label_set_text(S[i], id(rc_liste)[vues[k]][2].c_str());
+            }
+            if (!nb && id(rc_msg).empty()) { cache(id(rc_vide), false); lv_label_set_text(id(rc_vide), id(rc_filtre) == 6 ? "Il manque quelque chose pour chaque recette.\nCoche ce que tu as chez toi sur ton téléphone." : id(rc_filtre) == 7 ? "Pas encore de favori.\nTouche le cœur d'une recette sur ton téléphone." : "Ton carnet est vide.\nAjoute une recette depuis ton téléphone."); }
+            cache(id(rc_prec), id(rc_pg) == 0); cache(id(rc_suiv), id(rc_pg) >= pages - 1);
+            lv_label_set_text(id(rc_prec_t), "Précédent"); lv_label_set_text(id(rc_suiv_t), "Suivant");
+            if (id(rc_id).empty()) { if (nb) lv_label_set_text(id(rc_ou), ("Page " + std::to_string(id(rc_pg) + 1) + " sur " + std::to_string(pages)).c_str()); }
+            else lv_label_set_text(id(rc_encours_t), ("En cours : " + id(rc_nom)).c_str());
+            return;
+          }
+          cache(id(rc_x), ingr); cache(id(rc_g), !ingr); cache(id(rc_d), !ingr); cache(id(rc_moins), v != 1); cache(id(rc_plus), v != 1);
+          lv_label_set_text(id(rc_titre), v == 1 ? id(rf_nom).c_str() : attend ? "" : id(rc_nom).c_str());
+          if (ingr) {
+            const auto &l = v == 1 ? id(rf_ing) : id(rc_ing);
+            lv_label_set_text(id(rc_num), attend ? "" : v == 1 ? (id(rf_sous) + ". Pour " + id(rf_portion)).c_str() : ("Les ingrédients, pour " + id(rc_portion)).c_str());
+            std::string g, d;
+            const size_t moitie = (l.size() + 1) / 2;
+            for (size_t i = 0; i < l.size(); i++) (i < moitie ? g : d) += "• " + l[i] + "\n";
+            lv_label_set_text(id(rc_g), g.c_str()); lv_label_set_text(id(rc_d), d.c_str());
+            // une longue liste passe dans la taille en dessous
+            for (auto *f : { id(f24), id(f21), id(f17), id(f15) }) {
+              for (auto *o : { id(rc_g), id(rc_d) }) { lv_obj_set_style_text_font(o, f->get_lv_font(), 0); lv_obj_update_layout(o); }
+              if (std::max(lv_obj_get_height(id(rc_g)), lv_obj_get_height(id(rc_d))) <= 226) break;
+            }
+            cache(id(rc_prec), true); cache(id(rc_suiv), attend);
+            lv_label_set_text(id(rc_suiv_t), v == 1 ? "Cuisiner" : "Commencer");
+            if (v == 1 && !id(rc_id).empty() && id(rc_id) != id(rf_id)) lv_label_set_text(id(rc_ou), ("Remplacera « " + id(rc_nom) + " »").c_str());
+          } else {
+            const int e = id(rc_etape), n = id(rc_total);
+            lv_label_set_text(id(rc_num), attend ? "" : ("Étape " + std::to_string(e + 1) + " sur " + std::to_string(n)).c_str());
+            lv_label_set_text(id(rc_x), attend ? "Je prépare la recette…" : id(rc_texte).c_str());
+            const int place = id(rc_durees).empty() && id(rc_min).empty() ? 226 : 166;
+            for (auto *f : { id(f34), id(f24), id(f21), id(f17) }) {
+              lv_obj_set_style_text_font(id(rc_x), f->get_lv_font(), 0); lv_obj_update_layout(id(rc_x));
+              if (lv_obj_get_height(id(rc_x)) <= place) break;
+            }
+            cache(id(rc_prec), attend); cache(id(rc_suiv), attend);
+            lv_label_set_text(id(rc_prec_t), e ? "Précédent" : "Ingrédients");
+            lv_label_set_text(id(rc_suiv_t), e >= n - 1 ? "J'ai fini" : "Suivant");
+          }
+          // minuteurs : ceux qu'on peut lancer à cette étape, puis ceux qui tournent
+          cache(id(rc_ligne), v != 2 || attend || ingr);
+          lv_obj_clean(id(rc_ligne));
+          auto pastille = [&](const char *ico, const std::string &t, uint32_t bg, uint32_t fg) {
+            lv_obj_t *o = bouton(id(rc_ligne), 0, 0, LV_SIZE_CONTENT, 48, 24);
+            lv_obj_set_style_pad_left(o, 14, 0); lv_obj_set_style_pad_right(o, 18, 0); lv_obj_set_style_pad_column(o, 7, 0);
+            lv_obj_set_flex_flow(o, LV_FLEX_FLOW_ROW); lv_obj_set_flex_align(o, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+            fondu(o, bg);
+            lv_obj_t *i = ecrit(o, 0, 0, 0, id(ico_rc_m)->get_lv_font()), *l = ecrit(o, 0, 0, 0, id(f21)->get_lv_font());
+            lv_label_set_text(i, ico); lv_label_set_text(l, t.c_str()); encre(i, fg); encre(l, fg);
+            return o;
+          };
+          if (v == 2 && !ingr && !attend) {
+            for (size_t i = 0; i < std::min<size_t>(3, id(rc_durees).size()); i++) {
+              const float d = id(rc_durees)[i];
+              char q[24];
+              if (d < 1) snprintf(q, sizeof q, "%d s", (int) lroundf(d * 60)); else if (d < 60) snprintf(q, sizeof q, "%g min", d);
+              else if ((int) d % 60) snprintf(q, sizeof q, "%d h %02d", (int) d / 60, (int) d % 60); else snprintf(q, sizeof q, "%d h", (int) d / 60);
+              lv_obj_add_event_cb(pastille("\U000F051B", q, vert, carte), [](lv_event_t *e) {
+                const size_t k = (size_t) lv_event_get_user_data(e);
+                if (k >= id(rc_durees).size()) return;
+                // le même nom que sur les téléphones, 60 lettres au plus
+                std::string nom = "Étape " + std::to_string(id(rc_etape) + 1), long_ = nom + " · ";
+                for (char c : id(rc_nom)) if (c != '"' && c != '\\') long_ += c;
+                if (long_.size() <= 60) nom = long_;
+                id(rc_dire).execute("{\"minuteur\":" + std::to_string((int) lroundf(id(rc_durees)[k] * 60)) + ",\"nom\":\"" + nom + "\"}");
+              }, LV_EVENT_CLICKED, (void *) i);
+            }
+            for (size_t i = 0; i < std::min<size_t>(3, id(rc_min).size()); i++)
+              lv_obj_add_event_cb(pastille("\U000F009E", "", fond, tomate), [](lv_event_t *e) {
+                const int k = (int) (intptr_t) lv_event_get_user_data(e);
+                if (id(rc_sur) != k) { id(rc_sur) = k; id(rc_oublie).execute(); id(rc_tic).execute(); return; }
+                id(rc_sur) = 0; id(rc_dire).execute("{\"arreter\":" + std::to_string(k) + "}");
+              }, LV_EVENT_CLICKED, (void *) (intptr_t) std::get<0>(id(rc_min)[i]));
+          }
+          id(rc_tic).execute();
+  - id: rc_oublie
+    mode: restart
+    then:
+      - delay: 4s
+      - lambda: id(rc_sur) = 0;
+
+  # deux fois par seconde : le temps qui reste, la sonnerie, et la cuisine de la maison
+  - id: rc_tic
+    then:
+      - lambda: |-
+          const bool allume = id(retroeclairage).current_values.is_on();
+          auto reste = [](uint32_t fin) -> int { return ((int32_t) (fin - millis()) + 999) / 1000; };
+          // quelqu'un cuisine : une recette ouverte et du mouvement depuis moins de 90 min, ou un minuteur ; une recette oubliée s'éteint toute seule
+          const bool sait = id(rc_ms) && millis() - id(rc_ms) < 180000;
+          id(rc_cuit) = sait && (!id(rc_min).empty() || (!id(rc_id).empty() && millis() - id(rc_bouge) < 90UL * 60000UL));
+          if (allume && id(page) == 15 && id(rc_vue) == 2 && !lv_obj_has_flag(id(rc_ligne), LV_OBJ_FLAG_HIDDEN)) {
+            const int nd = std::min<int>(3, id(rc_durees).size()), nm = std::min<int>(3, id(rc_min).size());
+            for (int i = 0; i < nm && nd + i < (int) lv_obj_get_child_count(id(rc_ligne)); i++) {
+              const auto &m = id(rc_min)[i];
+              const int s = reste(std::get<2>(m));
+              char q[24];
+              if (s <= 0) snprintf(q, sizeof q, "C'est prêt"); else if (s >= 3600) snprintf(q, sizeof q, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60); else snprintf(q, sizeof q, "%d:%02d", s / 60, s % 60);
+              lv_obj_t *l = lv_obj_get_child(lv_obj_get_child(id(rc_ligne), nd + i), 1);
+              const char *t = id(rc_sur) == std::get<0>(m) ? "Arrêter ?" : q;
+              if (strcmp(lv_label_get_text(l), t)) lv_label_set_text(l, t);
+            }
+          }
+          // un minuteur a fini : bandeau sur toutes les pages, écran rallumé une fois ; sans nouvelle du Mac, il se tait après 2 min comme lui
+          static int sonne = 0, reveille = 0;
+          int fini = 0; std::string nom;
+          for (auto &m : id(rc_min)) { const int s = reste(std::get<2>(m)); if (s <= 0 && s > -120) { fini = std::get<0>(m); nom = std::get<1>(m); break; } }
+          if (fini && fini != reveille) { reveille = fini; if (!allume) { id(touche) = millis(); id(rallumer).execute(); } }
+          if (fini != sonne) {
+            sonne = fini;
+            lv_anim_delete(id(rc_alarme), nullptr);
+            lv_obj_set_flag(id(rc_alarme), LV_OBJ_FLAG_HIDDEN, !fini);
+            if (fini) {
+              lv_label_set_text(id(rc_alarme_t), ("C'est prêt : " + nom).c_str());
+              lv_obj_move_foreground(id(rc_alarme));
+              lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, id(rc_alarme)); lv_anim_set_values(&a, 0, 100); lv_anim_set_duration(&a, 500); lv_anim_set_playback_duration(&a, 500); lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+              lv_anim_set_exec_cb(&a, [](void *o, int32_t v) { lv_obj_set_style_bg_color((lv_obj_t *) o, lv_color_mix(lv_color_hex(0xE0662A), lv_color_hex(0xB4301F), v * 255 / 100), 0); });
+              lv_anim_start(&a);
+            }
+          }
+          // la cuisine : le feu, le couvercle qui tremble, la vapeur et le four
+          static lv_obj_t *feu[4] = {}, *vap[5], *four, *couv;
+          static int montre = 0;
+          static bool vue = false;
+          const bool en3d = id(fond_vu).rfind("3d", 0) == 0;       // la vue 3D a sa casserole et son feu (maison3d.yaml) : ici, seulement la vapeur
+          const int moment = id(fond_vu).find("nuit") != std::string::npos ? 3 : id(fond_vu).find("soir") != std::string::npos ? 2 : 1, k = id(rc_cuit) && !id(fond_vu).empty() ? moment : 0;
+          if (k == montre && en3d == vue) return;
+          montre = k; vue = en3d;
+          auto piece = [&](int x, int y, int w, int h, int r, uint32_t c) {
+            lv_obj_t *o = lv_obj_create(id(m_cuisine)); lv_obj_remove_style_all(o); lv_obj_set_pos(o, x, y); lv_obj_set_size(o, w, h);
+            lv_obj_set_style_radius(o, r, 0); lv_obj_set_style_bg_opa(o, 255, 0); lv_obj_set_style_bg_color(o, lv_color_hex(c), 0); lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+            return o;
+          };
+          if (!feu[0]) {
+            four = piece(75, 69, 28, 17, 2, 0xFF9A3C);
+            for (int i = 0; i < 4; i++) feu[i] = piece(78 + i * 6, 46, 4, 7, 3, i % 2 ? 0xFFC83D : 0xFF7A2A);
+            couv = piece(76, 34, 26, 5, 3, 0xB23A28);
+            lv_obj_set_style_border_width(couv, 1, 0); lv_obj_set_style_border_color(couv, lv_color_hex(0x7A2418), 0);
+            for (int i = 0; i < 5; i++) vap[i] = piece(83, 26, 10, 9, 9, 0xFFFFFF);
+          }
+          for (uint32_t i = 0; i < lv_obj_get_child_count(id(m_cuisine)); i++) lv_anim_delete(lv_obj_get_child(id(m_cuisine), i), nullptr);
+          lv_obj_set_flag(id(m_cuisine), LV_OBJ_FLAG_HIDDEN, !k);
+          for (auto *o : { four, couv, feu[0], feu[1], feu[2], feu[3] }) lv_obj_set_flag(o, LV_OBJ_FLAG_HIDDEN, en3d);
+          if (!k) return;
+          lv_obj_set_style_bg_color(couv, lv_color_hex(k == 3 ? 0x8A3A34 : 0xC4422E), 0);
+          for (auto *o : vap) lv_obj_set_style_bg_color(o, lv_color_hex(k == 3 ? 0xB4A89C : k == 2 ? 0xF0DCD0 : 0xFFFFFF), 0);
+          auto anime = [](lv_obj_t *o, int de, int vers, int duree, int retard, bool revient, lv_anim_exec_xcb_t f) {
+            lv_anim_t a; lv_anim_init(&a); lv_anim_set_var(&a, o); lv_anim_set_values(&a, de, vers); lv_anim_set_duration(&a, duree); lv_anim_set_delay(&a, retard);
+            if (revient) lv_anim_set_playback_duration(&a, duree);
+            lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE); lv_anim_set_exec_cb(&a, f); lv_anim_start(&a);
+          };
+          anime(four, 90, 190, 1700, 0, true, [](void *o, int32_t v) { lv_obj_set_style_bg_opa((lv_obj_t *) o, v, 0); });
+          for (int i = 0; i < 4; i++) anime(feu[i], 5, 10, 230 + i * 45, 0, true, [](void *o, int32_t v) { lv_obj_set_height((lv_obj_t *) o, v); lv_obj_set_y((lv_obj_t *) o, 53 - v); });
+          anime(couv, 0, 100, 1900, 0, false, [](void *o, int32_t v) { lv_obj_set_style_translate_y((lv_obj_t *) o, v < 45 ? -(int) lroundf(1.5f + 1.5f * sinf(v * 0.9f)) : 0, 0); });
+          for (int i = 0; i < 5; i++) {
+            lv_obj_set_style_bg_opa(vap[i], 0, 0);
+            anime(vap[i], 0, 100, 3600, i * 720, false, [](void *q, int32_t v) {
+              lv_obj_t *o = (lv_obj_t *) q; const int g = 9 + v / 6;
+              lv_obj_set_size(o, g, g); lv_obj_set_pos(o, 89 - g / 2 + (int) lroundf(5 * sinf(v / 11.0f + lv_obj_get_index(o))), 30 - v * 28 / 100 - g / 2);
+              lv_obj_set_style_bg_opa(o, v < 12 ? v * 19 : (100 - v) * 228 / 88, 0);
+            });
+          }
+
+  - id: !extend aller
+    then:
+      - if:
+          condition: { lambda: "return n == 15;" }
+          then:
+            - lambda: |-
+                id(rc_vue) = id(rc_id).empty() ? 0 : 2;
+            - lvgl.page.show: p_recettes
+            - script.execute: rc_dessiner
+            - if: { condition: { lambda: "return id(rc_vue) == 0;" }, then: [ { script.execute: rc_charger } ] }
+            - script.execute: rc_lire
+  - id: !extend couleurs
+    then:
+      - if: { condition: { lambda: "return id(page) == 15;" }, then: [ { script.execute: rc_dessiner } ] }
+  # la tuile dit ce qui cuit
+  - id: !extend vitrine
+    then:
+      - lambda: |-
+          const std::string b = id(rc_cuit) && !id(rc_nom).empty() ? id(rc_nom) : "Recettes", s = id(rc_cuit) && !id(rc_nom).empty() ? (id(rc_etape) < 0 ? std::string("on prépare tout") : "étape " + std::to_string(id(rc_etape) + 1) + " sur " + std::to_string(id(rc_total))) : std::string("on mange quoi ?");
+          if (b != lv_label_get_text(id(tu_rec_b))) lv_label_set_text(id(tu_rec_b), b.c_str());
+          if (s != lv_label_get_text(id(tu_rec_s))) lv_label_set_text(id(tu_rec_s), s.c_str());
+
+lvgl:
+  top_layer:
+    widgets:
+      - obj:
+          id: rc_alarme
+          x: 120
+          y: 10
+          width: 560
+          height: 72
+          radius: 24
+          bg_color: 0xB4301F
+          border_width: 0
+          pad_all: 0
+          scrollable: false
+          hidden: true
+          clickable: true
+          on_click:
+            - lambda: |-
+                for (auto &m : id(rc_min)) if ((int32_t) (std::get<2>(m) - millis()) <= 0) { id(rc_dire).execute("{\"arreter\":" + std::to_string(std::get<0>(m)) + "}"); break; }
+          widgets:
+            - label: { x: 24, y: 21, text_font: ico_rc_m, text_color: 0xFFFFFF, text: "\U000F009E" }
+            - label: { id: rc_alarme_t, x: 62, y: 9, width: 480, height: 28, text_font: f21, text_color: 0xFFFFFF, long_mode: DOT, text: "" }
+            - label: { x: 62, y: 40, text_font: f17, text_color: 0xFFE9DC, text: "Touche pour arrêter le minuteur" }
+  pages:
+    - id: !extend p_tuiles
+      widgets:
+        - button:
+            id: tu_rec
+            x: 12
+            y: 12
+            width: 140
+            height: 198
+            radius: 22
+            bg_color: 0xC2412D
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            on_click:
+              - lambda: id(rc_maison) = false;
+              - script.execute: { id: aller, n: 15 }
+            widgets:
+              - label: { x: 14, y: 14, width: 60, text_font: ico_rc, text_color: 0xFFFFFF, text: "\U000F065A" }
+              - label: { x: 14, y: 66, width: 118, text_font: f17, text_color: 0xDDE3EA, text: "Cuisine" }
+              - label: { id: tu_rec_b, x: 14, y: 92, width: 120, height: 30, text_font: f21, text_color: 0xFFFFFF, long_mode: DOT, text: "Recettes" }
+              - label: { id: tu_rec_s, x: 14, y: 128, width: 118, max_height: 60, text_font: f15, text_color: 0xDDE3EA, long_mode: WRAP, text: "" }
+              - label: { x: 222, y: 52, width: 96, text_font: ico_rc_g, text_color: 0xFFFFFF, text: "\U000F065A", hidden: true, text_align: center }
+    - id: p_recettes
+      bg_color: 0xD8E9D6
+      scrollable: false
+      on_swipe_left:
+        - lambda: "if (lv_indev_active() != nullptr) lv_indev_wait_release(lv_indev_active()); if (id(rc_vue) == 0 || (id(rc_vue) == 2 && id(rc_etape) < id(rc_total) - 1)) id(rc_tourner).execute(1);"
+      on_swipe_right:
+        - lambda: "if (lv_indev_active() != nullptr) lv_indev_wait_release(lv_indev_active()); if ((id(rc_vue) == 0 && id(rc_pg) == 0) || id(rc_vue) == 1) id(rc_retour_a).execute(); else id(rc_tourner).execute(-1);"
+      widgets:
+        - button:
+            id: rc_retour
+            x: 12
+            y: 12
+            width: 104
+            height: 46
+            radius: 14
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: rc_retour_a
+            widgets:
+              - label: { id: rc_retour_t, align: CENTER, text_font: f17, text: "" }
+        - label: { id: rc_titre, x: 134, y: 16, width: 654, height: 38, text_font: f24, long_mode: DOT, text: "" }
+        - obj: { id: rc_filtres, x: 124, y: 12, width: 664, height: 46, styles: zone, scrollable: false }
+        - obj: { id: rc_cartes, x: 0, y: 70, width: 800, height: 286, styles: zone, scrollable: false }
+        - label: { id: rc_vide, x: 60, y: 170, width: 680, text_font: f24, text_align: center, long_mode: WRAP, text: "" }
+        - obj:
+            id: rc_carte
+            x: 12
+            y: 68
+            width: 776
+            height: 284
+            styles: carte
+            scrollable: false
+            hidden: true
+            widgets:
+              - label: { id: rc_num, x: 20, y: 12, width: 600, height: 24, text_font: f17, long_mode: DOT, text: "" }
+              - label: { id: rc_x, x: 20, y: 44, width: 736, text_font: f34, long_mode: WRAP, text: "" }
+              - label: { id: rc_g, x: 20, y: 52, width: 360, text_font: f21, long_mode: WRAP, text: "" }
+              - label: { id: rc_d, x: 396, y: 52, width: 360, text_font: f21, long_mode: WRAP, text: "" }
+              - button:
+                  id: rc_moins
+                  x: 640
+                  y: 6
+                  width: 56
+                  height: 42
+                  radius: 14
+                  border_width: 0
+                  pad_all: 0
+                  on_click:
+                    - lambda: if (id(rf_pers) > 1) id(rc_ouvrir).execute(id(rf_id), id(rf_pers) - 1);
+                  widgets:
+                    - label: { align: CENTER, text_font: f24, text: "–" }
+              - button:
+                  id: rc_plus
+                  x: 706
+                  y: 6
+                  width: 56
+                  height: 42
+                  radius: 14
+                  border_width: 0
+                  pad_all: 0
+                  on_click:
+                    - lambda: if (id(rf_pers) < 30) id(rc_ouvrir).execute(id(rf_id), id(rf_pers) + 1);
+                  widgets:
+                    - label: { align: CENTER, text_font: f24, text: "+" }
+              - obj:
+                  id: rc_ligne
+                  x: 20
+                  y: 222
+                  width: 740
+                  height: 50
+                  styles: zone
+                  scrollable: false
+                  hidden: true
+                  layout: { type: flex, flex_flow: ROW, pad_column: 10 }
+                  widgets:
+                    - label: { text_font: f17, text: "" }   # effacé au premier dessin ; il faut un objet pour que flex existe
+        - button:
+            id: rc_prec
+            x: 12
+            y: 360
+            width: 190
+            height: 54
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: { id: rc_tourner, sens: -1 }
+            widgets:
+              - label: { id: rc_prec_t, align: CENTER, text_font: f21, text: "Précédent" }
+        - label: { id: rc_ou, align: CENTER, y: 147, width: 376, max_height: 46, text_align: center, text_font: f17, long_mode: WRAP, text: "" }
+        - button:
+            id: rc_encours
+            x: 212
+            y: 360
+            width: 376
+            height: 54
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            hidden: true
+            on_click:
+              - lambda: id(rc_vue) = 2;
+              - script.execute: rc_dessiner
+            widgets:
+              - label: { id: rc_encours_t, align: CENTER, width: 350, height: 24, text_align: center, text_font: f17, long_mode: DOT, text: "" }
+        - button:
+            id: rc_suiv
+            x: 598
+            y: 360
+            width: 190
+            height: 54
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            on_click:
+              - script.execute: { id: rc_tourner, sens: 1 }
+            widgets:
+              - label: { id: rc_suiv_t, align: CENTER, text_font: f21, text: "" }
