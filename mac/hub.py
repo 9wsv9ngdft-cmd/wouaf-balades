@@ -12,7 +12,9 @@ Oiseaux (BirdNET-Go, sur ce même Mac ; ffmpeg, déjà installé pour lui) :
   GET  /oiseaux.json?r=jour&o=0         vue d'ensemble : jour, semaine, mois ou annee ; o=1 : la période d'avant
   GET  /oiseau/bilan.json?sp=…          tout ce qu'on sait d'une espèce depuis le début
   GET  /oiseau.jpg?sp=Turdus%20merula   photo de l'espèce, à la taille de l'écran (gardée dans ~/.ecran-hub/photos)
-  GET  /capteurs                        thermomètre et machine à laver, tels que l'écran les connaît (pour sa copie sur l'iPhone)
+  GET  /capteurs                        machine à laver et thermomètre, pour la page Maison, la maison en 3D et la copie de l'écran sur l'iPhone.
+                                        La machine est lue dans Home Assistant s'il y a une clé (~/.ecran-hub/cle-ha, posée par cle-ha.command) :
+                                        l'écran peut alors être débranché. Lire seulement : aucune commande n'est jamais envoyée à la prise.
   GET  /camera.jpg                      image de la caméra en ce moment, à la taille de l'écran (jamais gardée)
   GET  /oiseau.json?sp=Turdus%20merula  auteur et licence de cette photo
   GET  /oiseau.wav?id=123               extrait enregistré, volume remonté (pour une enceinte à part)
@@ -33,7 +35,7 @@ import time
 import urllib.request
 from calendar import monthrange
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit, urlunsplit
 
@@ -43,6 +45,9 @@ MAX = 60_000
 DAYS = 31
 BIRDNET = os.environ.get("HUB_BIRDNET", "http://127.0.0.1:8080/api/v2")
 ECRAN = os.environ.get("HUB_ECRAN", "http://ecran-brief.local:8000/capteurs")
+HA = os.environ.get("HUB_HA", "http://192.168.1.12")
+HA_KEY = os.path.join(os.path.dirname(FILE), "cle-ha")  # clé d'accès : jamais dans le dépôt, ni dans un message d'erreur
+HA_WATTS = "sensor.kessapeutfoot_kessapeutfoot_consommation_actuelle"
 CAMERA = os.environ.get("HUB_CAMERA", "http://oiseaux.local/photo.jpg")
 GUETTEUR = os.environ.get("HUB_GUETTEUR", "http://127.0.0.1:8097/ecran.json")
 PHOTOS = os.path.join(os.path.dirname(FILE), "photos")
@@ -150,13 +155,113 @@ def frame(raw, size, before=""):
     return ffmpeg(raw, "-frames:v", "1", "-vf", crop, "-pix_fmt", "yuvj420p", "-q:v", "4", "-f", "mjpeg")
 
 
-class Sensors:
-    """Thermomètre de dehors et machine à laver, lus sur l'écran (lui seul est relié à Home Assistant), pour sa copie sur l'iPhone."""
+class Washer:
+    """La machine à laver, d'après les watts de sa prise. Mêmes règles que l'écran et que l'alerte de Home Assistant : elle tourne après 3 min
+    au-dessus de 10 W, elle a fini après 10 min en dessous ; si elle repart dans l'heure, c'est le même cycle."""
 
-    raw, again, lock = b"", 0, threading.Lock()
+    def __init__(self, state=0, start=0, end=0, high=0, low=0):
+        self.state, self.start, self.end, self.high, self.low = state, start, end, high, low
+
+    def copy(self):
+        return Washer(self.state, self.start, self.end, self.high, self.low)
+
+    def feed(self, w, t0, t1):
+        """w watts de t0 à t1 ; None : prise ou Home Assistant muets, ni départ ni arrêt."""
+        if w is None:
+            self.high = self.low = 0
+        elif w > 10:
+            self.low, self.high = 0, self.high or t0
+            if self.state != 1 and t1 - self.high >= 180:
+                if self.state != 2 or self.high - self.end > 3600:
+                    self.start = self.high
+                self.state = 1
+            if self.state == 1:
+                self.end = t1
+        else:
+            self.high, self.low = 0, self.low or t0
+            if self.state == 1 and t1 - self.low >= 600:
+                self.state = 2
+
+    def line(self, w, now):
+        """Comme l'écran : watts, puis état, départ et fin ; linge oublié depuis 6 h = au repos."""
+        state = 0 if self.state == 2 and now - self.end > 6 * 3600 else self.state
+        return "nan" if w is None else f"{w:.1f}", state, int(self.start), 0 if self.state == 1 else int(self.end)
+
+
+class House:
+    """Home Assistant, en lecture seule. On relit l'historique des watts depuis la dernière fois : rien n'est manqué, même après un redémarrage."""
+
+    DAYS = 3
+    LAG = 30  # Home Assistant range ses mesures avec quelques secondes de retard : la fin est relue la fois d'après
+    washer, since, lock = Washer(), 0, threading.Lock()
+
+    @staticmethod
+    def key():
+        try:
+            with open(HA_KEY, encoding="ascii") as f:
+                return f.read().strip()
+        except (OSError, ValueError):
+            return ""
+
+    @staticmethod
+    def samples(key, start, end):
+        """[(heure, watts ou None)], le premier valant dès « start »."""
+        iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        url = f"{HA}/api/history/period/{iso(start)}?end_time={iso(end)}&filter_entity_id={HA_WATTS}&minimal_response&no_attributes"
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + key}), timeout=20 if end - start > 7200 else 4) as r:
+            rows = json.load(r)
+        out = []
+        for row in rows[0] if rows else []:
+            try:
+                w = float(row["state"])
+                w = w if 0 <= w < 1e5 else None
+            except ValueError:  # « unavailable », « unknown »
+                w = None
+            out.append((max(start, datetime.fromisoformat(row["last_changed"].replace("Z", "+00:00")).timestamp()), w))
+        return out
 
     @classmethod
-    def read(cls):
+    def read(cls, now=None):
+        """La fin de la ligne /capteurs, ou None sans clé ou sans réponse."""
+        with cls.lock:  # une seule relecture à la fois : les mesures ne sont comptées qu'une fois
+            return cls.catch_up(now)
+
+    @classmethod
+    def catch_up(cls, now):
+        key = cls.key()
+        if not key:
+            return None
+        now = int(now or time.time())
+        start = max(cls.since, now - cls.DAYS * 86400)
+        try:
+            rows = cls.samples(key, start, now + 1)
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        keep, w = max(start, now - cls.LAG), None
+        done, live = cls.washer.copy(), None
+        for (t, w), (after, _) in zip(rows, rows[1:] + [(now, None)]):
+            after = min(after, now)
+            if live is None and t < keep:
+                done.feed(w, t, min(after, keep))
+            if live is None and after >= keep:
+                live = done.copy()
+            if live is not None and after > keep:
+                live.feed(w, max(t, keep), after)
+        cls.washer, cls.since = done, keep
+        watts, state, begin, end = (live or done).line(w, now)
+        return f"{watts} nan 1 {state} {begin} {end} nan nan"
+
+
+class Sensors:
+    """La ligne /capteurs : température, son âge, humidité, watts, kWh, Home Assistant répond, état, départ, fin, compteur au départ et à la fin."""
+
+    raw, again, lock = b"", 0, threading.Lock()   # ce que dit l'écran
+    house, house_again = None, 0                  # ce que dit Home Assistant
+    asking = threading.Lock()
+
+    @classmethod
+    def screen(cls):
+        """L'écran est le seul à connaître le thermomètre de dehors."""
         with cls.lock:
             if time.monotonic() >= cls.again:
                 try:
@@ -165,9 +270,25 @@ class Sensors:
                     cls.again = time.monotonic() + 10
                 except OSError:  # écran débranché : on ne fait pas attendre l'iPhone à chaque fois
                     cls.raw, cls.again = b"", time.monotonic() + 60
-            if not cls.raw:
-                raise OSError("l'écran ne répond pas")
             return cls.raw
+
+    @classmethod
+    def read(cls):
+        with cls.asking:
+            if time.monotonic() >= cls.house_again:
+                cls.house = House.read()
+                cls.house_again = time.monotonic() + 10
+            house = cls.house
+        if not house:
+            raw = cls.screen()
+            if not raw:
+                raise OSError("ni Home Assistant ni l'écran ne répondent")
+            return raw
+        # la machine n'attend pas l'écran : on prend ce qu'il a dit la dernière fois
+        if time.monotonic() >= cls.again and not cls.lock.locked():
+            threading.Thread(target=cls.screen, daemon=True).start()
+        air = cls.raw.decode("ascii", "replace").split()[:3]
+        return (" ".join(air if len(air) == 3 else ["nan", "999999", "nan"]) + " " + house).encode()
 
 
 def camera():
@@ -505,4 +626,5 @@ class Hub(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"Hub de l'écran : port {PORT}", file=sys.stderr)
+    threading.Thread(target=House.read, daemon=True).start()  # les trois derniers jours, avant la première visite
     ThreadingHTTPServer(("0.0.0.0", PORT), Hub).serve_forever()
