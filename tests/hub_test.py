@@ -113,13 +113,18 @@ class Overview(unittest.TestCase):
 
 class FakeHouse(BaseHTTPRequestHandler):
     """Home Assistant : l'historique des watts, clé exigée, et la liste de ce qu'on lui demande."""
-    points, calls = [], []
+    points, calls, covers = [], [], []
 
     def do_GET(self):
         FakeHouse.calls.append((self.command, self.path))
         if self.headers["Authorization"] != "Bearer aaa.bbb.ccc":
             self.send_response(401)
             return self.end_headers()
+        if self.path.startswith("/api/states"):
+            found = self.covers if self.path == "/api/states" else next((c for c in self.covers if self.path == "/api/states/" + c["entity_id"]), None)
+            self.send_response(404 if found is None else 200)
+            self.end_headers()
+            return self.wfile.write(json.dumps(found).encode())
         iso = lambda x: datetime.fromisoformat(x.replace("Z", "+00:00")).timestamp()
         start = iso(self.path.split("/period/")[1].split("?")[0])
         end = iso(parse_qs(urlsplit(self.path).query)["end_time"][0])
@@ -209,6 +214,47 @@ class Laundry(unittest.TestCase):
         hub.Sensors.raw, hub.Sensors.again, hub.Sensors.house_again = b"", 0, 0
         self.assertEqual(len(hub.Sensors.read().split()), 11)
         self.assertTrue(FakeHouse.calls and all(c == "GET" and p.startswith("/api/history/period/") for c, p in FakeHouse.calls))
+
+    def cover(self, state, pos=None):
+        FakeHouse.covers = [
+            {"entity_id": "cover.brut", "state": "unknown", "attributes": {"friendly_name": "Volet fenêtre salon"}},
+            {"entity_id": "cover.volet_fenetre_du_salon", "state": state, "attributes": {"friendly_name": "Volet fenêtre du salon", **({} if pos is None else {"current_position": pos})}},
+        ]
+
+    def test_shutter(self):
+        hub.Shutter.entity, hub.Shutter.asked = "", 0
+        FakeHouse.covers = [{"entity_id": "cover.brut", "state": "open", "attributes": {"friendly_name": "Volet fenêtre salon"}}]
+        self.assertEqual(hub.Shutter.read(), {"etat": "absent"})  # le volet brut ne sait pas où il en est : pas lui
+        hub.Shutter.asked = 0
+        for state, pos, want in [("open", 100, {"etat": "ouvert", "pos": 100}), ("open", 42, {"etat": "ouvert", "pos": 42}), ("closing", 60, {"etat": "descend", "pos": 60}), ("closed", None, {"etat": "ferme", "pos": 0}),
+                                 ("opening", None, {"etat": "monte"}), ("unknown", 50, {"etat": "inconnu"}), ("unavailable", None, {"etat": "panne"})]:
+            self.cover(state, pos)
+            self.assertEqual(hub.Shutter.read(), want)
+        self.assertTrue(all(c == "GET" for c, _ in FakeHouse.calls))
+        FakeHouse.covers = []
+        self.assertEqual(hub.Shutter.read(), {"etat": "absent"})
+        self.cover("open", 100)
+        hub.Shutter.asked = 0
+        hub.Shutter.read()
+        hub.HA = "http://127.0.0.1:9"
+        self.assertEqual(hub.Shutter.read(), {"etat": "muet"})
+        os.remove(hub.HA_KEY)
+        self.assertEqual(hub.Shutter.read(), {"etat": "absent"})
+
+
+class Scenes(unittest.TestCase):
+    def test_tree_only_at_christmas(self):
+        with tempfile.TemporaryDirectory() as d:
+            hub.SCENES = d
+            os.mkdir(os.path.join(d, "sapin"))
+            for p, raw in (("3d-jour-clair.jpg", b"sans"), ("sapin/3d-jour-clair.jpg", b"avec")):
+                with open(os.path.join(d, p), "wb") as f:
+                    f.write(raw)
+            got = [hub.scene("3d-jour-clair.jpg", date(*x)) for x in ((2026, 11, 30), (2026, 12, 1), (2027, 1, 10), (2027, 1, 11))]
+            self.assertEqual(got, [b"sans", b"avec", b"avec", b"sans"])
+            self.assertIsNone(hub.scene("3d-nuit-clair.jpg"))
+        for bad in ("/maison3d/../cle-ha", "/maison3d/3d-jour-clair.jpg/..", "/maison3d/sapin/3d-jour-clair.jpg", "/maison3d/cle-ha"):
+            self.assertIsNone(hub.SCENE.fullmatch(bad))
 
 
 if __name__ == "__main__":

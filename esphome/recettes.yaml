@@ -407,9 +407,11 @@ script:
           // la cuisine : le feu, le couvercle qui tremble, la vapeur et le four
           static lv_obj_t *feu[4] = {}, *vap[5], *four, *couv;
           static int montre = 0;
+          static bool vue = false;
+          const bool en3d = id(fond_vu).rfind("3d", 0) == 0;       // la vue 3D a sa casserole et son feu (maison3d.yaml) : ici, seulement la vapeur
           const int moment = id(fond_vu).find("nuit") != std::string::npos ? 3 : id(fond_vu).find("soir") != std::string::npos ? 2 : 1, k = id(rc_cuit) && !id(fond_vu).empty() ? moment : 0;
-          if (k == montre) return;
-          montre = k;
+          if (k == montre && en3d == vue) return;
+          montre = k; vue = en3d;
           auto piece = [&](int x, int y, int w, int h, int r, uint32_t c) {
             lv_obj_t *o = lv_obj_create(id(m_cuisine)); lv_obj_remove_style_all(o); lv_obj_set_pos(o, x, y); lv_obj_set_size(o, w, h);
             lv_obj_set_style_radius(o, r, 0); lv_obj_set_style_bg_opa(o, 255, 0); lv_obj_set_style_bg_color(o, lv_color_hex(c), 0); lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
@@ -424,6 +426,7 @@ script:
           }
           for (uint32_t i = 0; i < lv_obj_get_child_count(id(m_cuisine)); i++) lv_anim_delete(lv_obj_get_child(id(m_cuisine), i), nullptr);
           lv_obj_set_flag(id(m_cuisine), LV_OBJ_FLAG_HIDDEN, !k);
+          for (auto *o : { four, couv, feu[0], feu[1], feu[2], feu[3] }) lv_obj_set_flag(o, LV_OBJ_FLAG_HIDDEN, en3d);
           if (!k) return;
           lv_obj_set_style_bg_color(couv, lv_color_hex(k == 3 ? 0x8A3A34 : 0xC4422E), 0);
           for (auto *o : vap) lv_obj_set_style_bg_color(o, lv_color_hex(k == 3 ? 0xB4A89C : k == 2 ? 0xF0DCD0 : 0xFFFFFF), 0);
