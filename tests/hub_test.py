@@ -3,8 +3,11 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "mac"))
@@ -106,6 +109,152 @@ class Overview(unittest.TestCase):
         self.assertEqual((x["c"], x["j"], x["d"], x["l"], x["id"], x["p"]), (7, 3, "le 25 décembre", "aujourd'hui à 10 h 42", 5, 97))
         self.assertEqual((x["h"][9], x["h"][10], x["h"][16]), (5, 1, 1))
         self.assertEqual(hub.species_story("Corvus corone", self.today)["c"], 0)
+
+
+class FakeHouse(BaseHTTPRequestHandler):
+    """Home Assistant : l'historique des watts, clé exigée, et la liste de ce qu'on lui demande."""
+    points, calls, covers = [], [], []
+
+    def do_GET(self):
+        FakeHouse.calls.append((self.command, self.path))
+        if self.headers["Authorization"] != "Bearer aaa.bbb.ccc":
+            self.send_response(401)
+            return self.end_headers()
+        if self.path.startswith("/api/states"):
+            found = self.covers if self.path == "/api/states" else next((c for c in self.covers if self.path == "/api/states/" + c["entity_id"]), None)
+            self.send_response(404 if found is None else 200)
+            self.end_headers()
+            return self.wfile.write(json.dumps(found).encode())
+        iso = lambda x: datetime.fromisoformat(x.replace("Z", "+00:00")).timestamp()
+        start = iso(self.path.split("/period/")[1].split("?")[0])
+        end = iso(parse_qs(urlsplit(self.path).query)["end_time"][0])
+        before = [p for p in self.points if p[0] <= start][-1:]
+        rows = [(start, w) for _, w in before] + [p for p in self.points if start < p[0] <= end]
+        raw = json.dumps([[{"state": str(w), "last_changed": datetime.fromtimestamp(t, timezone.utc).isoformat()} for t, w in rows]] if rows else []).encode()
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, *a):
+        pass
+
+
+class Laundry(unittest.TestCase):
+    T = 1798700000
+
+    def setUp(self):
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), FakeHouse)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.dir = tempfile.TemporaryDirectory()
+        hub.HA, hub.HA_KEY = f"http://127.0.0.1:{self.srv.server_port}", os.path.join(self.dir.name, "cle-ha")
+        with open(hub.HA_KEY, "w") as f:
+            f.write("aaa.bbb.ccc\n")
+        FakeHouse.calls = []
+        self.fresh()
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        self.dir.cleanup()
+
+    def fresh(self):
+        hub.House.washer, hub.House.since = hub.Washer(), 0
+
+    def at(self, minute):
+        """(watts, état, départ, fin) à cette minute, départ et fin en minutes."""
+        x = hub.House.read(self.T + minute * 60).split()
+        m = lambda v: None if v == "0" else (int(v) - self.T) // 60
+        return x[0], int(x[3]), m(x[4]), m(x[5])
+
+    def cycle(self):
+        FakeHouse.points = [(self.T + m * 60, w) for m, w in [(-600, 0.4), (0, 60), (30, 1100), (40, 3), (45, 900), (120, 0.4)]]
+
+    def test_whole_cycle_step_by_step(self):
+        self.cycle()
+        self.assertEqual(self.at(-5), ("0.4", 0, None, None))
+        self.assertEqual(self.at(2)[:2], ("60.0", 0))
+        self.assertEqual(self.at(4), ("60.0", 1, 0, None))
+        self.assertEqual(self.at(44), ("3.0", 1, 0, None))  # une pause courte n'est pas la fin
+        self.assertEqual(self.at(129), ("0.4", 1, 0, None))
+        self.assertEqual(self.at(131), ("0.4", 2, 0, 120))
+        self.assertEqual(self.at(131 + 6 * 60)[1], 0)
+
+    def test_same_answer_after_a_restart(self):
+        self.cycle()
+        for minute in range(-10, 200, 7):
+            step = self.at(minute)
+            kept = hub.House.washer, hub.House.since
+            self.fresh()
+            self.assertEqual(self.at(minute), step, minute)
+            hub.House.washer, hub.House.since = kept
+
+    def test_next_load_within_the_hour_is_a_new_cycle(self):
+        FakeHouse.points = [(self.T + m * 60, w) for m, w in [(-600, 0), (0, 60), (60, 0), (90, 60), (120, 0), (300, 60)]]
+        self.assertEqual(self.at(100)[1:3], (1, 90))
+        self.assertEqual(self.at(140)[1:], (2, 90, 120))
+        self.assertEqual(self.at(310)[1:3], (1, 300))
+
+    def test_silent_plug_is_neither_a_start_nor_an_end(self):
+        FakeHouse.points = [(self.T, 0), (self.T + 60, 60), (self.T + 1200, "unavailable")]
+        self.assertEqual(self.at(60), ("nan", 1, 1, None))
+
+    def test_no_key_bad_key_or_nobody_home(self):
+        self.cycle()
+        with open(hub.HA_KEY, "w") as f:
+            f.write("autre")
+        self.assertIsNone(hub.House.read())
+        os.remove(hub.HA_KEY)
+        FakeHouse.calls = []
+        self.assertIsNone(hub.House.read())
+        self.assertEqual(FakeHouse.calls, [])
+
+    def test_line_without_the_screen(self):
+        self.cycle()
+        hub.ECRAN = "http://127.0.0.1:9/capteurs"
+        hub.Sensors.raw, hub.Sensors.again, hub.Sensors.house_again = b"", 0, 0
+        self.assertEqual(len(hub.Sensors.read().split()), 11)
+        self.assertTrue(FakeHouse.calls and all(c == "GET" and p.startswith("/api/history/period/") for c, p in FakeHouse.calls))
+
+    def cover(self, state, pos=None):
+        FakeHouse.covers = [
+            {"entity_id": "cover.brut", "state": "unknown", "attributes": {"friendly_name": "Volet fenêtre salon"}},
+            {"entity_id": "cover.volet_fenetre_du_salon", "state": state, "attributes": {"friendly_name": "Volet fenêtre du salon", **({} if pos is None else {"current_position": pos})}},
+        ]
+
+    def test_shutter(self):
+        hub.Shutter.entity, hub.Shutter.asked = "", 0
+        FakeHouse.covers = [{"entity_id": "cover.brut", "state": "open", "attributes": {"friendly_name": "Volet fenêtre salon"}}]
+        self.assertEqual(hub.Shutter.read(), {"etat": "absent"})  # le volet brut ne sait pas où il en est : pas lui
+        hub.Shutter.asked = 0
+        for state, pos, want in [("open", 100, {"etat": "ouvert", "pos": 100}), ("open", 42, {"etat": "ouvert", "pos": 42}), ("closing", 60, {"etat": "descend", "pos": 60}), ("closed", None, {"etat": "ferme", "pos": 0}),
+                                 ("opening", None, {"etat": "monte"}), ("unknown", 50, {"etat": "inconnu"}), ("unavailable", None, {"etat": "panne"})]:
+            self.cover(state, pos)
+            self.assertEqual(hub.Shutter.read(), want)
+        self.assertTrue(all(c == "GET" for c, _ in FakeHouse.calls))
+        FakeHouse.covers = []
+        self.assertEqual(hub.Shutter.read(), {"etat": "absent"})
+        self.cover("open", 100)
+        hub.Shutter.asked = 0
+        hub.Shutter.read()
+        hub.HA = "http://127.0.0.1:9"
+        self.assertEqual(hub.Shutter.read(), {"etat": "muet"})
+        os.remove(hub.HA_KEY)
+        self.assertEqual(hub.Shutter.read(), {"etat": "absent"})
+
+
+class Scenes(unittest.TestCase):
+    def test_tree_only_at_christmas(self):
+        with tempfile.TemporaryDirectory() as d:
+            hub.SCENES = d
+            os.mkdir(os.path.join(d, "sapin"))
+            for p, raw in (("3d-jour-clair.jpg", b"sans"), ("sapin/3d-jour-clair.jpg", b"avec")):
+                with open(os.path.join(d, p), "wb") as f:
+                    f.write(raw)
+            got = [hub.scene("3d-jour-clair.jpg", date(*x)) for x in ((2026, 11, 30), (2026, 12, 1), (2027, 1, 10), (2027, 1, 11))]
+            self.assertEqual(got, [b"sans", b"avec", b"avec", b"sans"])
+            self.assertIsNone(hub.scene("3d-nuit-clair.jpg"))
+        for bad in ("/maison3d/../cle-ha", "/maison3d/3d-jour-clair.jpg/..", "/maison3d/sapin/3d-jour-clair.jpg", "/maison3d/cle-ha"):
+            self.assertIsNone(hub.SCENE.fullmatch(bad))
 
 
 if __name__ == "__main__":

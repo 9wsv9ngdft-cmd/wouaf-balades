@@ -8,4 +8,5 @@
       node atelier/dessiner.js /tmp/base [filtre] && python3 atelier/peindre.py /tmp/base /tmp/peint   # puis PNG → JPEG (ffmpeg -q:v 3)
       node atelier/petits.js /tmp/petits
 
+- La vue « 3D » (la vraie maison d'Eric) n'est **pas ici** : ce dépôt est public. Ses images sont dans son dépôt privé `scan` (`ecran/images/`) et sur le Mac (`~/.ecran-hub/maison3d/`) ; voir `../maison3d.yaml`.
 - Règle : ne rien dessiner qu'on ne sait pas. Les fonds ne montrent aucun état d'objet ; un objet relié plus tard = un petit dessin de plus, posé par le script `tableau` de `ecran-brief.yaml`.

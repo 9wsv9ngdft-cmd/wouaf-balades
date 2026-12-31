@@ -35,6 +35,20 @@ h2{font-size:14px;font-weight:500;margin:14px 4px 8px;color:#d5dbea}
 .toit{height:74px;margin:22px -8px 0;background:var(--toit);clip-path:polygon(17% 0,83% 0,100% 100%,0 100%);
   background-image:repeating-linear-gradient(transparent 0 15px,var(--toit2) 15px 17px)}
 .mur{flex:1;background:var(--mur);color:var(--encre);padding:16px 12px 20px;margin:0 6px}
+/* La lavante-séchante : on la regarde seulement, rien à toucher */
+#machine{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:12px 14px;border-radius:14px;background:#fffaf0;box-shadow:0 4px 0 #cdbb9b}
+.hublot{flex:none;position:relative;width:62px;height:62px;border-radius:50%;border:6px solid #9aa3b5;background:#cfe0ea;overflow:hidden}
+.hublot i{position:absolute;width:20px;height:14px;border-radius:7px;left:15px;top:33px;background:#e8785a}
+.hublot i+i{left:22px;top:27px;background:#7fb6dc}
+.hublot i+i+i{left:8px;top:28px;background:#f2d27a}
+.repos .hublot i,.inconnu .hublot i{display:none}
+.tourne .hublot,.demarre .hublot{border-color:#e59a2e}
+.tourne .hublot span,.demarre .hublot span{position:absolute;inset:0;animation:tambour 2.6s linear infinite}
+.finie .hublot{border-color:#3d9a57}
+@keyframes tambour{to{transform:rotate(1turn)}}
+#machine b{display:block;font-size:19px;line-height:1.2}
+#machine.finie b{color:#246b3a}
+#machine p{margin:3px 0 0;font-size:15px;color:#4d4438}
 #fenetres{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px}
 #fenetres a{display:block;text-align:center;min-width:0}
 .vitre{position:relative;display:flex;align-items:center;justify-content:center;height:74px;border:5px solid #fffaf0;border-radius:12px 12px 4px 4px;
@@ -46,7 +60,7 @@ a:active .vitre,#nuages a:active{transform:scale(.96)}
 .non .e{opacity:.45}
 #nuages .non{background:#8b95ab}
 .sol{height:calc(env(safe-area-inset-bottom) + 18px);background:var(--herbe)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -54,7 +68,8 @@ a:active .vitre,#nuages a:active{transform:scale(.96)}
   <div class="haut"><h1>Maison</h1><div id="dit" role="status">J'ouvre les volets…</div></div>
   <div id="cadreNuages"><h2>Ces applis ont besoin d'Internet</h2><nav id="nuages" aria-label="Applis par Internet"></nav></div>
   <div class="toit" aria-hidden="true"></div>
-  <div class="mur"><nav id="fenetres" aria-label="Applis de la maison"></nav></div>
+  <div class="mur"><section id="machine" aria-label="Lavante-séchante" hidden><div class="hublot" aria-hidden="true"><span><i></i><i></i><i></i></span></div><div><b id="mTitre"></b><p id="mDetail"></p><small id="mWatts"></small></div></section>
+    <nav id="fenetres" aria-label="Applis de la maison"></nav></div>
 </div>
 <div class="sol"></div>
 <script>
@@ -93,7 +108,31 @@ async function lire(adresse, ms) {
     return await r.json();
   } finally { clearTimeout(t); }
 }
+const duree = s => { const m = Math.max(0, Math.round(s / 60)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+function heure(s) {
+  const d = new Date(s * 1000), a = new Date(), hm = d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0");
+  const jours = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return (jours === 0 ? "à " : jours === 1 ? "hier à " : "le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " à ") + hm;
+}
+async function machine() {
+  let m;
+  try { m = await lire("machine.json", 9000); } catch (e) { m = { etat: "inconnu" }; }
+  const il = s => Date.now() / 1000 - s, vu = m.fin > 1e9;
+  const [titre, detail] = {
+    tourne: () => ["La machine tourne", "Depuis " + duree(il(m.debut))],
+    demarre: () => ["La machine démarre", "À confirmer dans quelques minutes"],
+    verifie: () => ["Peut-être finie", "Je vérifie pendant 10 minutes : c'est peut-être une pause"],
+    finie: () => ["La machine a fini", vu ? "Arrêtée " + heure(m.fin) + ", il y a " + duree(il(m.fin)) : ""],
+    repos: () => ["La machine est arrêtée", vu ? "Dernière fois finie " + heure(m.fin) : ""],
+  }[m.etat]?.() || ["Machine à laver", "Je ne la vois pas pour l'instant"];
+  $("machine").className = m.etat;
+  $("mTitre").textContent = titre;
+  $("mDetail").textContent = detail;
+  $("mWatts").textContent = m.watts > 10 ? m.watts + " W" : "";
+  $("machine").hidden = false;
+}
 async function rafraichir() {
+  machine();
   try {
     const d = await lire("applis.json", 6000);
     // nouvelle version de la page : l'icône la prend toute seule

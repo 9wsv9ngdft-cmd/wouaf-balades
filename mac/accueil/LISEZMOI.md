@@ -3,6 +3,10 @@
 Une seule icône sur l'iPhone, `http://<nom du Mac>.local:8103/`, servie par le Mac (Wi-Fi de la maison seulement, sans mot de passe).
 Une fenêtre par appli, allumée quand l'appli répond ; les nuages ont besoin d'Internet.
 
+En haut du mur, la **lavante-séchante** : elle tourne, ou elle a fini et depuis quand (watts en petit). On la regarde seulement : pas de bouton,
+et la page n'a aucun accès à la prise. Les infos viennent du hub (`http://127.0.0.1:8095/capteurs`), qui lit Home Assistant avec la clé rangée par `mac/cle-ha.command` ;
+sans clé, il demande à l'écran du salon. Ni l'un ni l'autre = « Je ne la vois pas ».
+
 ## Ajouter un bouton (sur le Mac, sans rien relancer)
 
     python3 ~/.accueil/accueil.py ajouter --id plantes --nom "Plantes" --emoji 🪴 --url 'http://{mac}:8104/' --note "Arrosage"

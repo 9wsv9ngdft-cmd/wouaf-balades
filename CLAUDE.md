@@ -1201,4 +1201,19 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   Minuteur fini = bandeau rouge sur toutes les pages, écran rallumé ; **pas de son** (l'écran n'a pas de haut-parleur). En cuisine, l'écran reste sur la recette (pas de retour à la maison ni d'extinction).
   Maison : cuisine en bas à droite, machine à laver montée à l'étage, chambre sous le toit ; feu, couvercle, vapeur et four s'animent (`rc_tic`) si `rc_cuit` : recette ouverte et du mouvement depuis moins de 90 min, ou un minuteur (une recette oubliée s'éteint).
   Toucher la cuisine = la recette en cours, sinon la liste ; 5e panne = les recettes du Mac (bit 16). Tuile « Cuisine » dans la rangée du haut, à la place de Musique et Avions (qui ont leur onglet). Images : `tableau/scenes/`, JPEG en **yuvj420p** (l'écran ne lit pas le 4:4:4).
+- 🏠 **Vue 3D et volet** (31/12, demandé par Eric : « choisir la visualisation peintre ou 3D », « qu'on y voie aussi le volet roulant ») : `esphome/maison3d.yaml` (`packages:`, **à garder à côté**).
+  Le bouton 🖌 ouvre un choix : Monet, livre illustré, « Ta maison en 3D » (`style_tableau` = 2, retenu). La 3D = une image toute faite + une planche de morceaux (volet en 16 pas, télé, machine, cuisine, Mac), lues sur le Mac :
+  `mac/hub.py` `/maison3d/*.jpg` (`~/.ecran-hub/maison3d`, fabriquées dans le dépôt privé `scan`, `ecran/`). **Jamais ces images dans ce dépôt, qui est public.** Le Mac ne répond pas = tableau peint en attendant, nouvel essai après 10 min.
+  Tout nouvel objet de la maison a donc deux places : tableau peint et 3D (`placer`, et `O[2][6]` dans `pannes`). HomePod absent de la 3D : on ne sait pas où il est.
+  Volet du salon : `mac/hub.py` `/volet.json` cherche dans Home Assistant le volet nommé « Volet fenêtre du salon » (lecture seule) ; `absent` = « Pas encore relié », rien n'est dessiné. Mouvement dessiné à sa vraie vitesse (17 s / 18 s).
+  **Aucune commande du volet depuis l'écran.** `panne` = 6e pastille rouge (bit 32).
 - Test : `tests/brief.test.mjs`.
+
+## 🧺 Machine finie (26/12, demandé par Eric)
+- Rien de commun avec Wouaf. `homeassistant/machine-a-laver.yaml` : modèle d'automatisation (blueprint) importé dans Home Assistant par son adresse GitHub ; prise Tapo P110 sur la lavante-séchante Candy (étiquette 1600 W).
+  Démarre à > 10 W pendant 3 min, relevé toutes les 30 s ; finie = 10 min sans consommer. Anomalies : arrêt avant 15 min, plus de 10 h de marche (un séchage seul peut dépasser 5 h, vu le 26/12), plus de 2 200 W pendant 2 min, prise injoignable 10 min.
+  **Ne coupe jamais la prise** sans l'accord d'Eric. Après une modification, il faut réimporter le modèle dans Home Assistant.
+- **Page Maison** (30/12, demandé par Eric) : `mac/accueil/accueil.py` `/machine.json` = état de la machine donné par le hub (`/capteurs`), affiché en haut du mur, watts en petit.
+  31/12 (l'écran 7 pouces est souvent débranché) : `mac/hub.py` lit l'historique des watts **directement dans Home Assistant** (`House`, `Washer`, mêmes seuils que l'écran ; mais une machine relancée après l'arrêt est un nouveau cycle, car Eric en enchaîne plusieurs dans l'heure : la règle « repart dans l'heure = même cycle » de l'écran donnait des cycles de 22 h), en lecture seule ; l'écran ne sert plus que
+  pour le thermomètre, ou de secours sans clé. Clé d'accès : `~/.ecran-hub/cle-ha` sur le Mac, rangée par `mac/cle-ha.command` (copier la clé puis ouvrir le fichier) ; **jamais dans le dépôt ni dans une discussion**. Test : `tests/hub_test.py`.
+  **Regarder seulement** : jamais de bouton ni d'accès à la prise ou à Home Assistant depuis cette page (toute la maison l'ouvre). Test : `tests/accueil_test.py`.
