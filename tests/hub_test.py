@@ -183,10 +183,10 @@ class Laundry(unittest.TestCase):
             self.assertEqual(self.at(minute), step, minute)
             hub.House.washer, hub.House.since = kept
 
-    def test_starts_again_within_the_hour_is_the_same_cycle(self):
+    def test_next_load_within_the_hour_is_a_new_cycle(self):
         FakeHouse.points = [(self.T + m * 60, w) for m, w in [(-600, 0), (0, 60), (60, 0), (90, 60), (120, 0), (300, 60)]]
-        self.assertEqual(self.at(100)[1:3], (1, 0))
-        self.assertEqual(self.at(140)[1:], (2, 0, 120))
+        self.assertEqual(self.at(100)[1:3], (1, 90))
+        self.assertEqual(self.at(140)[1:], (2, 90, 120))
         self.assertEqual(self.at(310)[1:3], (1, 300))
 
     def test_silent_plug_is_neither_a_start_nor_an_end(self):

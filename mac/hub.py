@@ -156,8 +156,8 @@ def frame(raw, size, before=""):
 
 
 class Washer:
-    """La machine à laver, d'après les watts de sa prise. Mêmes règles que l'écran et que l'alerte de Home Assistant : elle tourne après 3 min
-    au-dessus de 10 W, elle a fini après 10 min en dessous ; si elle repart dans l'heure, c'est le même cycle."""
+    """La machine à laver, d'après les watts de sa prise. Mêmes règles que l'alerte de Home Assistant : elle tourne après 3 min au-dessus
+    de 10 W, elle a fini après 10 min en dessous. Si elle repart ensuite, c'est une nouvelle machine : Eric en enchaîne plusieurs dans l'heure."""
 
     def __init__(self, state=0, start=0, end=0, high=0, low=0):
         self.state, self.start, self.end, self.high, self.low = state, start, end, high, low
@@ -172,9 +172,7 @@ class Washer:
         elif w > 10:
             self.low, self.high = 0, self.high or t0
             if self.state != 1 and t1 - self.high >= 180:
-                if self.state != 2 or self.high - self.end > 3600:
-                    self.start = self.high
-                self.state = 1
+                self.state, self.start = 1, self.high
             if self.state == 1:
                 self.end = t1
         else:
