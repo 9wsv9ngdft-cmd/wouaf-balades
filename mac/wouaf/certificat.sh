@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fabrique le certificat de l'essai : sh certificat.sh <nom>.local <dossier>
+# Fabrique le certificat du Mac pour Wouaf Balades : sh certificat.sh <nom>.local <dossier>
 # L'autorité ne peut valoir que pour ce nom (nameConstraints), et sa clé est détruite aussitôt : personne ne peut s'en servir pour autre chose.
 set -eu
 NOM=$1; DIR=$2; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

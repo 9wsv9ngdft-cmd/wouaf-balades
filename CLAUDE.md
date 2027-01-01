@@ -1209,6 +1209,30 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   **Aucune commande du volet depuis l'écran.** `panne` = 6e pastille rouge (bit 32).
 - Test : `tests/brief.test.mjs`.
 
+## Version 4.9.26 « Croquette » (APP_NUM 64, libellé 4.9.26 ; « Ok » d'Éric le 27/12 à 18 h 04 et essai réussi à 18 h 22, avec et sans Internet ; l'accord « Vas-y » d'Éric est demandé avant la mise en ligne)
+- 🏠 **Le Mac de la maison garde aussi les balades** (Éric, 27/12 : données chez lui, et ne plus dépendre d'Internet), **en plus** du Worker, qui ne change pas. Seulement sur un téléphone relié :
+  Superviseur › 🏠 Mac de la maison (`sheetMac`, adresse `….local` à coller), clé `wouaf-mac` = `{ host, tel, at, n, tr }`. Sans adresse, l'app ne cherche rien : rien ne change pour les autres.
+- `macSync` (ouverture, retour dans l'app, 3 s après une balade ; jamais pendant) : demande ce que le Mac a déjà (`/wouaf/etat`), envoie ce qui manque (`/wouaf/garder`) : chemins `wouaf-traces`, carnet **avec les trajets**
+  (renvoyé s'il change : balade annulée), jeu et tirelire. Dehors, le Mac ne répond pas : silence, nouvel essai à la prochaine ouverture. `tel` = numéro secret du téléphone ; aucun trajet ne ressort du Mac.
+- Mac : `mac/wouaf/serveur.py` (https 8443, page d'aide 8100, SQLite `~/.wouaf-maison/wouaf.db`, LaunchAgent `fr.maison.wouaf`, `sh mac/wouaf/installer.sh`) ; copie chaque jour dans `copies/` (30 jours) et sur une clé USB
+  si son nom est dans `~/.wouaf-maison/cle.txt` et qu'elle est branchée. La remise à zéro de l'app n'efface rien sur le Mac.
+- 🔐 L'iPhone refuse une page https qui écrit en http : certificat maison (`certificat.sh`), valable pour le seul nom du Mac, clé d'autorité détruite, installé une fois par iPhone. **Celui de l'essai finit le 27/03/2027 :
+  en faire un durable avant de passer à la famille.** L'adresse du Mac n'est pas écrite dans l'app (dépôt public).
+- Étapes suivantes, chacune avec l'accord d'Éric : la famille (réécrire alors `PRIVACY_TXT`, qui dit que les trajets ne quittent jamais le téléphone), app qui s'ouvre sans Internet, partie Wouaf du Worker sur le Mac ; ne pas éteindre
+  le Worker (brief, douches, météo, radio).
+- Tests : `tests/wouaf_mac_test.py` (Mac), `tests/e2e_v82.py` (navigateur).
+
+## 🏠 Wouaf entière servie par le Mac (essai, 27/12, demandé par Éric : « Je pensais que tout allait être sur le Mac »)
+- But final d'Éric : plus rien de Wouaf sur Internet. Essai **à côté** de l'appli actuelle : `https://<mac>.local:8443/`, icône « Wouaf Mac », vide au départ. L'appli de GitHub et le Worker ne changent pas.
+- `mac/wouaf/fabriquer.py` fabrique `~/.wouaf-maison/appli/` à partir de `index.html` (lancé par `installer.sh`, **à relancer après chaque changement de l'appli**) : bibliothèques et polices sur place, `PUSH_API` = `/api` du Mac,
+  balades envoyées au Mac d'où vient la page, pas d'amendes pendant l'essai. Un remplacement introuvable arrête tout et le dit.
+- `appli-sw.js` : toute l'appli gardée dans le téléphone, **le téléphone d'abord** (l'ouverture n'attend jamais le Mac) ; nouvelle version prise à la maison (`?v=`). Météo, fond de carte et plan du quartier viennent encore d'Internet.
+- 🔑 **Partie serveur sur le Mac** (28/12, Éric : « j'ai pas mon compte superviseur ») : `mac/wouaf/maison.mjs` fait tourner **le même `worker/wouaf-rappels.js`** (Node pris sur nodejs.org dans `~/.wouaf-maison`, somme vérifiée ;
+  LaunchAgent `fr.maison.wouaf-serveur`, port 8444 sur le Mac seulement) ; sa KV = table `kv` de `wouaf.db`, donc dans la copie de chaque jour. L'appli l'appelle par `/api/…` (`serveur.py` relaie ; douches, brief, météo, écrans et radio refusés : ils restent chez Cloudflare).
+  Départ à vide : prénom Éric à la maison = superviseur, sans code. Dehors, `api` abandonne après 5 s. Après un changement du Worker, relancer `installer.sh`.
+- Pas encore : comptes (écran sauté, `wouaf-acc-skip`), famille, notifications, reprise de l'historique de l'ancienne adresse, certificat durable.
+- Test : `tests/e2e_mac_appli.py` (vrai serveur, vrai https, Mac et Internet coupés).
+
 ## 🧺 Machine finie (26/12, demandé par Eric)
 - Rien de commun avec Wouaf. `homeassistant/machine-a-laver.yaml` : modèle d'automatisation (blueprint) importé dans Home Assistant par son adresse GitHub ; prise Tapo P110 sur la lavante-séchante Candy (étiquette 1600 W).
   Démarre à > 10 W pendant 3 min, relevé toutes les 30 s ; finie = 10 min sans consommer. Anomalies : arrêt avant 15 min, plus de 10 h de marche (un séchage seul peut dépasser 5 h, vu le 26/12), plus de 2 200 W pendant 2 min, prise injoignable 10 min.
