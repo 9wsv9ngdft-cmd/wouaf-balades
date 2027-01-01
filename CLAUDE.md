@@ -1209,6 +1209,15 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
   **Aucune commande du volet depuis l'écran.** `panne` = 6e pastille rouge (bit 32).
 - Test : `tests/brief.test.mjs`.
 
+## 🎮 Page « PS4 » (29/12, demandé par Eric)
+- Rien de commun avec Wouaf. `mac/ps4/` : page servie par le Mac (port 8106, service `fr.maison.ps4`, `sh mac/ps4/installer.sh`), Wi-Fi de la maison seulement. La PS4 répond d'elle-même (UDP 987, sans mot de passe) :
+  allumée / en veille / absente, depuis quand, jeu ouvert (`/etat.json`). Seule la session en cours est gardée, pas d'historique. La première PS4 vue est retenue (`~/.ps4/console.txt`, jamais dans le dépôt : il est public).
+- Bouton **Stop / Remettre le Wi-Fi** (30/12, `mac/ps4/box.py`) : allume / éteint seulement l'interrupteur du filtre MAC de la SFR Box 8 (`PUT /fwmngt.cmd?request=mac-filtering`, `mode_2_4` : 2 refusés, 0 éteint, **jamais 1** = coupe tous les autres),
+  jamais la liste ; relit la box ensuite. Refuse s'il y a un autre appareil dans la liste ou si la PS4 n'y est pas. « Remettre » demande un code (5 ratés = 10 min). Sans l'en-tête `X-XSRF-TOKEN`, la box répond 200 avec sa page de connexion.
+  Mot de passe tapé par Eric sur le Mac (`open ~/.ps4/relier.command`), gardé dans le Trousseau ; refusé une fois = plus aucun essai (la box se bloque). **Chaque appui fait sauter le Wi-Fi de toute la maison** (mesuré le 30/12 : 20 à 60 s) ; la PS4 revient seule environ 30 s après « Remettre ». La page ne voit pas un changement fait à la main sur la box.
+  Essayé le 30/12 : filtre toujours allumé et PS4 ajoutée / retirée de la liste (`POST` / `DELETE` `mac-filtering-rule`) : la PS4 est bien coupée, mais le Wi-Fi de la maison saute pareil. Ne pas refaire.
+- Tests : `python3 mac/ps4/tests/essai.py` (fausse PS4), `essai_box.py` (fausse box).
+
 ## 🧺 Machine finie (26/12, demandé par Eric)
 - Rien de commun avec Wouaf. `homeassistant/machine-a-laver.yaml` : modèle d'automatisation (blueprint) importé dans Home Assistant par son adresse GitHub ; prise Tapo P110 sur la lavante-séchante Candy (étiquette 1600 W).
   Démarre à > 10 W pendant 3 min, relevé toutes les 30 s ; finie = 10 min sans consommer. Anomalies : arrêt avant 15 min, plus de 10 h de marche (un séchage seul peut dépasser 5 h, vu le 26/12), plus de 2 200 W pendant 2 min, prise injoignable 10 min.
