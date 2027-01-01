@@ -56,13 +56,11 @@ script:
             { id(m_colis), { 738, 398, 0, 0 }, { 672, 352, 0, 0 } }, { id(m_traces), { 470, 425, 0, 0 }, { 575, 350, 0, 0 } }, { id(m_chat), { 648, 418, 0, 0 }, { 650, 338, 0, 0 } },
             { id(m_personne), { 560, 378, 0, 0 }, { 596, 286, 0, 0 } }, { id(m_rec), { 104, 274, 0, 0 }, { 532, 346, 0, 0 } }, { id(m_cuisine), { 572, 300, 0, 0 }, { 107, 104, 0, 0 } },
             { id(z_meteo), { 0, 0, 300, 136 }, { 560, 62, 240, 128 } }, { id(z_oiseau), { 100, 196, 130, 76 }, { 526, 206, 110, 66 } }, { id(z_camera), { 110, 226, 60, 54 }, { 534, 268, 70, 82 } },
-            { id(z_roxy), { 188, 300, 130, 120 }, { 424, 352, 130, 124 } }, { id(z_mac), { 410, 212, 112, 72 }, { 428, 124, 54, 60 } }, { id(z_tele), { 344, 304, 102, 90 }, { 482, 118, 70, 66 } },
+            { id(z_roxy), { 188, 300, 130, 120 }, { 424, 352, 130, 124 } }, { id(z_mac), { 410, 212, 112, 72 }, { 428, 120, 46, 60 } }, { id(z_homepod), { 450, 330, 34, 64 }, { 470, 146, 30, 42 } }, { id(z_tele), { 344, 304, 102, 90 }, { 482, 118, 70, 66 } },
             { id(z_machine), { 560, 212, 134, 72 }, { 6, 296, 226, 180 } }, { id(z_cuisine), { 570, 300, 142, 94 }, { 130, 50, 124, 150 } }, { id(z_dehors), { 440, 396, 360, 84 }, { 556, 290, 190, 186 } },
             { id(z_volet), { 494, 304, 60, 56 }, { 460, 184, 62, 92 } },
           };
           for (auto &l : L) { const int *q = d ? l.t : l.p; lv_obj_set_pos(l.o, q[0], q[1]); if (q[2]) lv_obj_set_size(l.o, q[2], q[3]); }
-          // le HomePod n'est pas dans la vue 3D : le scan ne dit pas où il est
-          lv_obj_set_flag(id(z_homepod), LV_OBJ_FLAG_HIDDEN, d);
           lv_obj_set_flag(id(m_vie_peinte), LV_OBJ_FLAG_HIDDEN, d);
           lv_obj_set_flag(id(m_3d), LV_OBJ_FLAG_HIDDEN, !d);
           id(rc_tic).execute();
