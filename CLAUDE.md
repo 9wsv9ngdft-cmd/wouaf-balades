@@ -1204,7 +1204,7 @@ Web app (un seul `index.html`) publiée sur GitHub Pages : https://9wsv9ngdft-cm
 - 🏠 **Vue 3D et volet** (31/12, demandé par Eric : « choisir la visualisation peintre ou 3D », « qu'on y voie aussi le volet roulant ») : `esphome/maison3d.yaml` (`packages:`, **à garder à côté**).
   Le bouton 🖌 ouvre un choix : Monet, livre illustré, « Ta maison en 3D » (`style_tableau` = 2, retenu). La 3D = une image toute faite + une planche de morceaux (volet en 16 pas, télé, machine, cuisine, Mac), lues sur le Mac :
   `mac/hub.py` `/maison3d/*.jpg` (`~/.ecran-hub/maison3d`, fabriquées dans le dépôt privé `scan`, `ecran/`). **Jamais ces images dans ce dépôt, qui est public.** Le Mac ne répond pas = tableau peint en attendant, nouvel essai après 10 min.
-  Tout nouvel objet de la maison a donc deux places : tableau peint et 3D (`placer`, et `O[2][6]` dans `pannes`). HomePod absent de la 3D : on ne sait pas où il est.
+  Tout nouvel objet de la maison a donc deux places : tableau peint et 3D (`placer`, et `O[2][6]` dans `pannes`). HomePod (Eric, 1/1 : « dans le salon ») : sur le meuble télé, place supposée.
   Volet du salon : `mac/hub.py` `/volet.json` cherche dans Home Assistant le volet nommé « Volet fenêtre du salon » (lecture seule) ; `absent` = « Pas encore relié », rien n'est dessiné. Mouvement dessiné à sa vraie vitesse (17 s / 18 s).
   **Aucune commande du volet depuis l'écran.** `panne` = 6e pastille rouge (bit 32).
 - Test : `tests/brief.test.mjs`.
